@@ -35,6 +35,8 @@ import 'package:fluffychat/pages/chat/recording_view_model.dart';
 import 'package:fluffychat/pages/chat/seen_by_row.dart';
 import 'package:fluffychat/pages/chat/trust_user_key_dialog.dart';
 import 'package:fluffychat/pages/chat_list/chat_removal.dart';
+import 'package:fluffychat/presentation/presentation_events.dart';
+import 'package:fluffychat/presentation/stage_host.dart';
 import 'package:fluffychat/suggestions/suggestion_chips.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
@@ -2147,6 +2149,21 @@ class _PersonChatPageState extends State<PersonChatPage>
                     enabled: banner != RoomStateBanner.invite,
                     child: Column(
                       children: [
+                        // Messenger (Präsentation): in einem Präsentationsraum
+                        // steht die Bühne über dem Verlauf; der Host besitzt
+                        // den Controller des Raums (Key: neuer Raum, neuer
+                        // Controller).
+                        if (_channel?.room case final room?
+                            when banner == RoomStateBanner.none &&
+                                isPresentationRoom(room))
+                          PresentationStageHost(
+                            key: ValueKey('stage-${room.id}'),
+                            room: room,
+                            input: _input,
+                            onSend: _send,
+                            events: () =>
+                                _timelines[room.id]?.events ?? const <Event>[],
+                          ),
                         // Messenger (Bewegung): Einladung und Verlauf blenden
                         // ineinander über, Zustandsleiste und Eingabe klappen
                         // auf und zu (etwa beim Annehmen einer Einladung).

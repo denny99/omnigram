@@ -7041,5 +7041,29 @@
                 "type": "String"
             }
         }
+    },
+    "presentationGmTyping": "Game master is writing …",
+    "@presentationGmTyping": {
+        "description": "Pill on the presentation stage while the AI game master is typing"
+    },
+    "presentationPaused": "The game is paused",
+    "@presentationPaused": {
+        "description": "Overlay text on the presentation stage while the game master has paused the game"
+    },
+    "presentationStage": "Stage",
+    "@presentationStage": {
+        "description": "Label of the collapsed presentation stage above the chat when the scene has no title"
+    },
+    "presentationCollapseStage": "Hide stage",
+    "@presentationCollapseStage": {
+        "description": "Tooltip of the button that collapses the presentation stage above the chat"
+    },
+    "presentationExpandStage": "Show stage",
+    "@presentationExpandStage": {
+        "description": "Tooltip of the button that expands the collapsed presentation stage"
+    },
+    "presentationOpenFullscreen": "Full screen",
+    "@presentationOpenFullscreen": {
+        "description": "Tooltip and screen-reader label: opens the presentation stage in full screen"
     }
 }

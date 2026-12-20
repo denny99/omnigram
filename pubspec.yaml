@@ -133,6 +133,8 @@ flutter:
     # Messenger: Logo für leere Seiten und Partyhut (Quelle: assets/logo/empty/_src/gen.py, nicht gebündelt)
     - assets/logo/empty/
     - assets/networks/
+    # Messenger (Präsentation): Blut- und Schlammspritzer aus D&D Studio (app/fx).
+    - assets/presentation/fx/
     # Messenger: Saison-Szenen, je Saison ein Ordner mit scene.json (Quellen unter assets/seasons/_src, nicht
     # mitgeliefert). Flutter liest Asset-Ordner nicht rekursiv, darum jeder Ordner einzeln.
     - assets/seasons/newyear/

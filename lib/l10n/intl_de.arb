@@ -3626,5 +3626,11 @@
     "officeConverterDescription": "Adresse deines eigenen Konverter-Dienstes. Word-, Excel- und PowerPoint-Dateien gehen dorthin, um sie als PDF zu zeigen.",
     "officeConverterNotSet": "Nicht eingerichtet",
     "officeConverterInvalid": "Gib eine Adresse ein, die mit https:// beginnt",
-    "suggestionSendAnswer": "Antworten: {option}"
+    "suggestionSendAnswer": "Antworten: {option}",
+    "presentationGmTyping": "Spielleitung schreibt …",
+    "presentationPaused": "Das Spiel ist pausiert",
+    "presentationStage": "Bühne",
+    "presentationCollapseStage": "Bühne einklappen",
+    "presentationExpandStage": "Bühne aufklappen",
+    "presentationOpenFullscreen": "Vollbild"
 }
