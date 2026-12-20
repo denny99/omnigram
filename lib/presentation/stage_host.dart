@@ -9,8 +9,10 @@ import 'dart:async';
 
 import 'package:fluffychat/config/app_colors.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/presentation/presentation_events.dart';
 import 'package:fluffychat/presentation/stage_state.dart';
 import 'package:fluffychat/presentation/stage_view.dart';
+import 'package:fluffychat/presentation/stage_voice.dart';
 import 'package:fluffychat/suggestions/suggestion_chips.dart';
 import 'package:fluffychat/widgets/motion.dart';
 import 'package:material_ui/material_ui.dart';
@@ -273,6 +275,9 @@ class PresentationFullscreen extends StatefulWidget {
   /// Von selbst im Querformat geöffnet: im Hochformat wieder schließen.
   final bool closeOnPortrait;
 
+  /// Spielt die Stimme einer Antwort ab (Tests geben eine Attrappe).
+  final StageVoice Function() voice;
+
   const PresentationFullscreen({
     required this.controller,
     required this.input,
@@ -282,13 +287,40 @@ class PresentationFullscreen extends StatefulWidget {
     this.precache,
     this.layers = const {},
     this.closeOnPortrait = false,
+    this.voice = _justAudio,
     super.key,
   });
+
+  static StageVoice _justAudio() => JustAudioStageVoice();
+
+  /// Die Stimme stumm: gilt für jedes Vollbild, bis man sie wieder anmacht.
+  static final muted = ValueNotifier<bool>(false);
+
+  static const muteKey = ValueKey('stage-mute');
+
+  /// Wann die Abschnitte einer Antwort enden, ab ihrem Eintreffen: jeder
+  /// steht seine `seconds` (ohne: nach seiner Länge geschätzt). Ohne
+  /// Abschnitte ein Eintrag, die Lesezeit der Zeile.
+  static List<Duration> partEnds(NarrationLine line) {
+    final parts = line.line?.parts ?? const <LinePart>[];
+    if (parts.isEmpty) return [readingTime(line)];
+    var end = Duration.zero;
+    return [
+      for (final p in parts)
+        end += readingTime(
+          NarrationLine(LineBlock(seconds: p.seconds), p.text),
+        ),
+    ];
+  }
 
   /// Wie lange eine Zeile ohne `seconds` steht: 2,5 s + 60 ms je Zeichen,
   /// höchstens 12 s.
   static Duration readingTime(NarrationLine line) {
+    final parts = line.line?.parts ?? const <LinePart>[];
     final seconds = line.seconds;
+    if ((seconds == null || seconds <= 0) && parts.isNotEmpty) {
+      return partEnds(line).last;
+    }
     if (seconds != null && seconds > 0) {
       return Duration(milliseconds: (seconds * 1000).round());
     }
@@ -308,11 +340,30 @@ class _PresentationFullscreenState extends State<PresentationFullscreen> {
   String? _lineId;
   Timer? _lineTimer;
 
+  /// Der Abschnitt der Antwort, der gerade als Untertitel steht.
+  int _part = 0;
+
+  late final StageVoice _voice = widget.voice();
+
+  /// Antworten, deren Stimme schon lief (oder beim Öffnen schon da war):
+  /// jede spielt höchstens einmal von selbst.
+  final _played = <String>{};
+
   @override
   void initState() {
     super.initState();
+    // Was beim Öffnen schon steht, spielt nicht von selbst (es kam nicht
+    // live in diesem Vollbild an).
+    final open = widget.controller.line?.event.eventId;
+    if (open != null) _played.add(open);
     widget.controller.addListener(_onChange);
+    PresentationFullscreen.muted.addListener(_onMute);
     _onChange();
+  }
+
+  void _onMute() {
+    if (PresentationFullscreen.muted.value) _voice.stop();
+    if (mounted) setState(() {});
   }
 
   @override
@@ -331,7 +382,9 @@ class _PresentationFullscreenState extends State<PresentationFullscreen> {
   @override
   void dispose() {
     widget.controller.removeListener(_onChange);
+    PresentationFullscreen.muted.removeListener(_onMute);
     _lineTimer?.cancel();
+    _voice.dispose();
     _focus.dispose();
     super.dispose();
   }
@@ -343,21 +396,55 @@ class _PresentationFullscreenState extends State<PresentationFullscreen> {
     final id = line?.event.eventId;
     if (id != _lineId) {
       _lineId = id;
-      _lineTimer?.cancel();
-      // Eine Zeile von vorhin steht nur noch ihre Restzeit.
-      final left = line == null
-          ? Duration.zero
-          : line.arrivedAt
-                .add(PresentationFullscreen.readingTime(line.block))
-                .difference(DateTime.now());
-      _line = left > Duration.zero ? line : null;
-      if (_line != null) {
-        _lineTimer = Timer(left, () {
-          if (mounted) setState(() => _line = null);
-        });
+      _line = line;
+      _step();
+      // Die Stimme einer live angekommenen Antwort spielt einmal von selbst
+      // (live beim Eintreffen festgehalten: PresentationMoment.live).
+      if (line != null &&
+          line.live &&
+          _line != null &&
+          line.event.messageType == MessageTypes.Audio &&
+          !PresentationFullscreen.muted.value &&
+          _played.add(line.event.eventId)) {
+        _voice.play(line.event);
       }
     }
     if (mounted) setState(() {});
+  }
+
+  /// Der Abschnitt, der jetzt dran ist, und ein Wecker für den nächsten; eine
+  /// Zeile von vorhin steht nur noch ihre Restzeit.
+  void _step() {
+    _lineTimer?.cancel();
+    final line = _line;
+    if (line == null) return;
+    final elapsed = DateTime.now().difference(line.arrivedAt);
+    final ends = PresentationFullscreen.partEnds(line.block);
+    if (elapsed >= ends.last) {
+      _line = null;
+      return;
+    }
+    var i = 0;
+    while (i < ends.length - 1 && elapsed >= ends[i]) {
+      i++;
+    }
+    _show(i, ends[i] - elapsed, ends);
+  }
+
+  /// Abschnitt [i] für [left]; danach der nächste (jeder seine Zeit), nach
+  /// dem letzten verschwindet der Untertitel.
+  void _show(int i, Duration left, List<Duration> ends) {
+    _part = i;
+    _lineTimer = Timer(left, () {
+      if (!mounted) return;
+      setState(() {
+        if (i + 1 < ends.length) {
+          _show(i + 1, ends[i + 1] - ends[i], ends);
+        } else {
+          _line = null;
+        }
+      });
+    });
   }
 
   /// Höhe von Vorschlägen und Eingabe unten (samt sicherem Rand), damit die
@@ -384,6 +471,9 @@ class _PresentationFullscreenState extends State<PresentationFullscreen> {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
     final line = _line;
+    final parts = line?.block.line?.parts ?? const <LinePart>[];
+    final part = parts.isEmpty ? null : parts[_part.clamp(0, parts.length - 1)];
+    final muted = PresentationFullscreen.muted.value;
     final c = widget.controller;
     return Scaffold(
       backgroundColor: colors.mediaBackground,
@@ -401,19 +491,34 @@ class _PresentationFullscreenState extends State<PresentationFullscreen> {
           SafeArea(
             child: Column(
               children: [
-                Align(
-                  alignment: Alignment.topLeft,
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: IconButton(
-                      tooltip: l10n.close,
-                      style: IconButton.styleFrom(
-                        backgroundColor: Colors.black.withAlpha(110),
-                        foregroundColor: colors.onMedia,
+                Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: l10n.close,
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.black.withAlpha(110),
+                          foregroundColor: colors.onMedia,
+                        ),
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.of(context).maybePop(),
                       ),
-                      icon: const Icon(Icons.close),
-                      onPressed: () => Navigator.of(context).maybePop(),
-                    ),
+                      const Spacer(),
+                      IconButton(
+                        key: PresentationFullscreen.muteKey,
+                        tooltip: muted
+                            ? l10n.presentationUnmuteVoice
+                            : l10n.presentationMuteVoice,
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.black.withAlpha(110),
+                          foregroundColor: colors.onMedia,
+                        ),
+                        icon: Icon(muted ? Icons.volume_off : Icons.volume_up),
+                        onPressed: () =>
+                            PresentationFullscreen.muted.value = !muted,
+                      ),
+                    ],
                   ),
                 ),
                 const Spacer(),
@@ -421,6 +526,12 @@ class _PresentationFullscreenState extends State<PresentationFullscreen> {
                   duration: Motion.of(context, Motion.medium),
                   child: line == null
                       ? const SizedBox.shrink()
+                      : part != null
+                      ? _Subtitle(
+                          key: ValueKey('${line.event.eventId}#$_part'),
+                          speaker: part.who,
+                          text: part.text,
+                        )
                       : _Subtitle(
                           key: ValueKey(line.event.eventId),
                           speaker:

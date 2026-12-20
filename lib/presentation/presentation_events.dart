@@ -481,13 +481,48 @@ class LineBlock {
   /// Lesezeit in Sekunden, oder null.
   final double? seconds;
 
-  const LineBlock({this.who, this.seconds});
+  /// Die Abschnitte einer Antwort der Spielleitung (Erzähler, NPC, Erzähler
+  /// …), leer bei einer Zeile ohne `parts`.
+  final List<LinePart> parts;
+
+  const LineBlock({this.who, this.seconds, this.parts = const []});
 
   static LineBlock? ofContent(Map<String, Object?> content) {
     final m = _map(content[PresentationKeys.line]);
     if (m == null) return null;
-    return LineBlock(who: _string(m['who']), seconds: _double(m['seconds']));
+    return LineBlock(
+      who: _string(m['who']),
+      seconds: _double(m['seconds']),
+      parts: [
+        for (final p in _maps(m['parts']))
+          if ((_string(p['text']) ?? '').trim().isNotEmpty)
+            LinePart(
+              who: _string(p['who']) ?? '',
+              text: _string(p['text'])!.trim(),
+              avatar: _string(p['avatar']),
+              seconds: _double(p['seconds']),
+            ),
+      ],
+    );
   }
+}
+
+/// Ein Abschnitt einer Antwort: [who] leer ist der Erzähler; [avatar] das
+/// mxc des NPC, wenn die Bridge es kennt.
+class LinePart {
+  final String who;
+  final String text;
+  final String? avatar;
+  final double? seconds;
+
+  const LinePart({
+    required this.who,
+    required this.text,
+    this.avatar,
+    this.seconds,
+  });
+
+  bool get isNarrator => who.isEmpty;
 }
 
 /// Ein Würfel eines Wurfs.

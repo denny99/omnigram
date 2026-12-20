@@ -510,7 +510,12 @@ class PresentationController extends ChangeNotifier {
           continue;
         }
       }
-      if (lineEvent == null && event.messageType == MessageTypes.Text) {
+      // Eine Antwort mit Stimme ist m.audio mit dem Block (der Text als
+      // Bildunterschrift).
+      if (lineEvent == null &&
+          (event.messageType == MessageTypes.Text ||
+              (event.messageType == MessageTypes.Audio &&
+                  LineBlock.ofContent(event.content) != null))) {
         lineEvent = event;
       }
     }

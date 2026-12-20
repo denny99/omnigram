@@ -72,9 +72,38 @@ events) and uses the room state; nothing animates then.
 
 ## 5. Narration
 
-Ordinary `m.text` from the game master's ghost (`@dndstudio_gm`) or an NPC's ghost (name and portrait on the ghost).
-Optional `"com.deltastone.presentation.line": {"who": "Brór", "seconds": 6.4}`: in full screen the line shows as a
-subtitle for at least `seconds`.
+One message per answer of the game master (one `say_line` call), from the game master's ghost (`@dndstudio_gm`). The
+answer's parts (narrator, an NPC's quote, narrator …) are sections of it:
+
+```json
+{
+  "msgtype": "m.text",
+  "body": "Die Tür knarrt.\n\nHorst: „Wer da?“\n\nStille.",
+  "format": "org.matrix.custom.html",
+  "formatted_body": "<p>Die Tür knarrt.</p><p><strong>Horst</strong>: „Wer da?“</p><p>Stille.</p>",
+  "com.deltastone.presentation.line": {
+    "who": "",
+    "seconds": 6.4,
+    "parts": [
+      {"who": "", "text": "Die Tür knarrt.", "avatar": null, "seconds": 2.1},
+      {"who": "Horst", "text": "Wer da?", "avatar": "mxc://…", "seconds": 2.2},
+      {"who": "", "text": "Stille.", "avatar": null, "seconds": 2.1}
+    ]
+  }
+}
+```
+
+- `body`/`formatted_body` are for other clients. Omnigram shows one bubble with the sections: a narrator section
+  plain, an NPC section under a small label row (`avatar`, the NPC ghost's portrait, else the initial, and the name).
+- `who` on top is the speaker of a line with one part (`""` for the narrator, and for several parts); `seconds` is the
+  sum of the parts'.
+- In full screen the parts show one after another as subtitles, each for its `seconds`, with its speaker.
+- **With voice** (the campaign is not in impro mode): `m.audio` with the same block, `body` the text as a caption
+  (MSC2530), `filename` `antwort.wav`, `info.duration` in ms, the audio of the whole answer. The parts' `seconds` are
+  then the spoken lengths. Omnigram shows the text bubble with a small play button; full screen plays it by itself
+  for an answer that arrived while it was open (mute button in its top bar).
+- Older events without `parts` (an `m.text` per line, also from an NPC's ghost, block `{"who", "seconds"}`) still show
+  as before.
 
 ## 6. Dice
 

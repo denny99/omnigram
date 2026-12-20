@@ -3633,6 +3633,8 @@
     "presentationCollapseStage": "Bühne einklappen",
     "presentationExpandStage": "Bühne aufklappen",
     "presentationOpenFullscreen": "Vollbild",
+    "presentationMuteVoice": "Stimme stumm",
+    "presentationUnmuteVoice": "Stimme abspielen",
     "presentationFoes": "Gegner",
     "presentationShowStatus": "Werte zeigen",
     "presentationHideStatus": "Werte ausblenden",

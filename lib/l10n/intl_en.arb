@@ -7066,6 +7066,14 @@
     "@presentationOpenFullscreen": {
         "description": "Tooltip and screen-reader label: opens the presentation stage in full screen"
     },
+    "presentationMuteVoice": "Mute voice",
+    "@presentationMuteVoice": {
+        "description": "Tooltip in the presentation full screen: stops the game master's voice from playing by itself"
+    },
+    "presentationUnmuteVoice": "Play voice",
+    "@presentationUnmuteVoice": {
+        "description": "Tooltip in the presentation full screen: the game master's voice plays by itself again"
+    },
     "presentationFoes": "Foes",
     "@presentationFoes": {
         "description": "Separator above the foes in the status list on the presentation stage"
