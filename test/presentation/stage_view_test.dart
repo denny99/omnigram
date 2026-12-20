@@ -163,9 +163,14 @@ void main() {
   });
 
   testWidgets('Übergang title: Titelkarte, dann die Szene', (tester) async {
-    final c = FakeStage(room)..stage = picture('\$s1', title: 'Archet');
+    final c = FakeStage(room)
+      ..stage = picture('\$s1', title: 'Archet', weather: 'rain');
     await tester.pumpWidget(_stage(c));
     await tester.pump(const Duration(milliseconds: 100));
+    WeatherSim sim() =>
+        (tester.widget<CustomPaint>(weatherPainter).painter! as WeatherPainter)
+            .sim;
+    final rain = sim();
     final next = picture('\$s2', title: 'Die Höhle');
     c
       ..stage = StageState(
@@ -176,17 +181,46 @@ void main() {
         sceneChanged: true,
         transition: 'title',
         title: 'Die Höhle',
+        weather: 'rain',
       )
       ..animateStage = true
       ..push();
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.byKey(PresentationStage.titleCardKey), findsOneWidget);
+    final pic = tester.element(find.byKey(const ValueKey('pic-\$s2')));
     await tester.pump(const Duration(seconds: 4));
     await tester.pump();
     expect(find.byKey(PresentationStage.titleCardKey), findsNothing);
-    expect(find.byKey(const ValueKey('pic-\$s2')), findsOneWidget);
     expect(find.byKey(const ValueKey('pic-\$s1')), findsNothing);
+    // Bild und Wetter bleiben dieselben Elemente: nichts lädt neu.
+    expect(
+      identical(tester.element(find.byKey(const ValueKey('pic-\$s2'))), pic),
+      isTrue,
+    );
+    expect(identical(sim(), rain), isTrue);
+  });
+
+  testWidgets('Beim Öffnen kein Übergang, auch wenn er live kam', (
+    tester,
+  ) async {
+    final s = picture('\$s2', title: 'Die Höhle');
+    final c = FakeStage(room)
+      ..stage = StageState(
+        kind: s.kind,
+        pictureEvent: s.pictureEvent,
+        sceneEventId: s.sceneEventId,
+        changeEventId: s.changeEventId,
+        sceneChanged: true,
+        transition: 'title',
+        effect: 'flash',
+        title: 'Die Höhle',
+      )
+      ..animateStage = true;
+    await tester.pumpWidget(_stage(c));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(PresentationStage.titleCardKey), findsNothing);
+    expect(find.byKey(const ValueKey('pic-\$s2')), findsOneWidget);
   });
 
   testWidgets('Tipp öffnet das Vollbild mit Untertitel', (tester) async {

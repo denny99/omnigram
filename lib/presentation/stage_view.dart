@@ -22,7 +22,9 @@ import 'package:matrix/matrix.dart';
 typedef StagePictureBuilder =
     Widget Function(BuildContext context, Event picture);
 
-/// Eine weitere Schicht der Bühne; null = an dieser Stelle nichts.
+/// Eine weitere Schicht der Bühne; null = an dieser Stelle nichts. Jede
+/// Schicht braucht einen festen Key, damit sie und ihre Nachbarn nicht neu
+/// aufgebaut werden, wenn andere Schichten kommen oder gehen.
 typedef StageLayerBuilder =
     Widget? Function(BuildContext context, PresentationController controller);
 
@@ -112,6 +114,10 @@ class _PresentationStageState extends State<PresentationStage>
   StageState? _old;
   ({double t, bool flip})? _oldKb;
   String _txKind = 'fade';
+
+  /// Zählt Übergänge: ein abgebrochener räumt die alte Szene des neuen
+  /// nicht weg.
+  int _txGeneration = 0;
   bool _softFlash = false;
 
   late StageState _shown = widget.controller.stage;
@@ -165,6 +171,7 @@ class _PresentationStageState extends State<PresentationStage>
         if (live && s.sceneChanged && !_reduced) {
           _startTransition(s);
         } else {
+          _txGeneration++;
           _old = null;
           _tx.value = 1;
         }
@@ -186,8 +193,11 @@ class _PresentationStageState extends State<PresentationStage>
     _old = _shown;
     _oldKb = (t: _kb.value, flip: _kbFlip);
     _tx.duration = Duration(milliseconds: _txTotal[kind]!);
+    final generation = ++_txGeneration;
     _tx.forward(from: 0).whenCompleteOrCancel(() {
-      if (mounted) setState(() => _old = null);
+      if (mounted && generation == _txGeneration) {
+        setState(() => _old = null);
+      }
     });
   }
 
@@ -326,38 +336,42 @@ class _PresentationStageState extends State<PresentationStage>
     final weather = StageWeather(kind: s.weather);
     final kbActive = _kbActive;
 
+    // Jedes Kind trägt einen festen Key und immer dieselbe Hülle
+    // (Opacity → Drift): sonst ordnet Flutter die Elemente am Anfang und
+    // Ende eines Übergangs falsch zu, das Bild lädt neu und das Wetter
+    // springt.
     final stage = AnimatedBuilder(
       animation: Listenable.merge([_tx, _kb]),
       builder: (context, _) {
         final (oldO, newO, cardO) = _txOpacity();
-        Widget drifting(Widget child) =>
-            kbActive ? _drift(_kb.value, _kbFlip, child) : child;
+        final t = kbActive ? _kb.value : 0.0;
         return Stack(
           fit: StackFit.expand,
           children: [
-            if (oldScene != null && oldKb != null && oldO > 0)
+            if (oldScene != null && oldKb != null)
               Opacity(
+                key: ValueKey('scene-${old!.sceneEventId}'),
                 opacity: oldO,
-                child: s.still || _reduced
-                    ? oldScene
-                    : _drift(oldKb.t, oldKb.flip, oldScene),
+                child: _drift(oldKb.t, oldKb.flip, oldScene),
               ),
-            if (newO > 0)
-              Opacity(
-                opacity: newO,
-                child: KeyedSubtree(
-                  key: kbActive ? PresentationStage.kenBurnsKey : null,
-                  child: drifting(current),
-                ),
-              ),
+            Opacity(
+              key: ValueKey('scene-${s.sceneEventId}'),
+              opacity: newO,
+              child: _drift(t, _kbFlip, current),
+            ),
+            if (kbActive)
+              const SizedBox.shrink(key: PresentationStage.kenBurnsKey),
             // Das Wetter bleibt über den Übergang und driftet mit.
-            drifting(weather),
+            KeyedSubtree(
+              key: const ValueKey('stage-weather'),
+              child: _drift(t, _kbFlip, weather),
+            ),
             ..._slot(context, StageSlot.overWeather),
-            if (newO > 0)
-              Opacity(
-                opacity: newO,
-                child: _StageCaption(stage: s, showTitle: widget.showTitle),
-              ),
+            Opacity(
+              key: const ValueKey('stage-caption'),
+              opacity: newO,
+              child: _StageCaption(stage: s, showTitle: widget.showTitle),
+            ),
             if (cardO > 0)
               Opacity(
                 key: PresentationStage.titleCardKey,
@@ -376,6 +390,7 @@ class _PresentationStageState extends State<PresentationStage>
           fit: StackFit.expand,
           children: [
             AnimatedBuilder(
+              key: const ValueKey('stage-scene-layer'),
               animation: _shake,
               builder: (context, child) => Transform.translate(
                 offset: _shakeAt(_shake.value),
@@ -384,11 +399,13 @@ class _PresentationStageState extends State<PresentationStage>
               child: stage,
             ),
             _LowVignette(
+              key: const ValueKey('stage-vignette-layer'),
               active: _c.status.entries.any((e) => e.isLow),
               reduced: _reduced,
             ),
             ..._slot(context, StageSlot.hud),
             Positioned(
+              key: const ValueKey('stage-typing-layer'),
               top: 8,
               left: 0,
               right: 0,
@@ -402,6 +419,7 @@ class _PresentationStageState extends State<PresentationStage>
               ),
             ),
             AnimatedSwitcher(
+              key: const ValueKey('stage-pause-layer'),
               duration: Motion.of(context, Motion.medium),
               child: _c.paused
                   ? const _PauseOverlay(key: PresentationStage.pauseKey)
@@ -409,6 +427,7 @@ class _PresentationStageState extends State<PresentationStage>
             ),
             ..._slot(context, StageSlot.front),
             IgnorePointer(
+              key: const ValueKey('stage-flash-layer'),
               child: AnimatedBuilder(
                 animation: _flash,
                 builder: (context, _) {
@@ -565,7 +584,7 @@ class _LowVignette extends StatefulWidget {
   final bool active;
   final bool reduced;
 
-  const _LowVignette({required this.active, required this.reduced});
+  const _LowVignette({required this.active, required this.reduced, super.key});
 
   @override
   State<_LowVignette> createState() => _LowVignetteState();

@@ -34,6 +34,10 @@ class PresentationStageHost extends StatefulWidget {
   final PresentationController? controller;
   final StagePictureBuilder pictureBuilder;
 
+  /// Weitere Schichten der Bühne (siehe [StageSlot]), im Chat und im
+  /// Vollbild.
+  final Map<StageSlot, List<StageLayerBuilder>> layers;
+
   const PresentationStageHost({
     required this.room,
     required this.input,
@@ -41,6 +45,7 @@ class PresentationStageHost extends StatefulWidget {
     required this.events,
     this.controller,
     this.pictureBuilder = PresentationStage.defaultPicture,
+    this.layers = const {},
     super.key,
   });
 
@@ -78,9 +83,18 @@ class _PresentationStageHostState extends State<PresentationStageHost> {
 
   @override
   void dispose() {
-    final route = _route;
-    if (route != null && route.isActive) _navigator?.removeRoute(route);
-    if (widget.controller == null) _controller.dispose();
+    // Erst nach dem Frame: removeRoute ruft setState im Overlay, und das
+    // Vollbild meldet sich beim Controller erst beim eigenen dispose ab.
+    final route = _route, navigator = _navigator;
+    final owned = widget.controller == null ? _controller : null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (route != null && route.isActive && navigator != null) {
+        navigator.removeRoute(route);
+        WidgetsBinding.instance.addPostFrameCallback((_) => owned?.dispose());
+      } else {
+        owned?.dispose();
+      }
+    });
     super.dispose();
   }
 
@@ -91,7 +105,9 @@ class _PresentationStageHostState extends State<PresentationStageHost> {
   }
 
   Future<void> _openFullscreen({bool auto = false}) async {
-    final navigator = _navigator = Navigator.of(context);
+    // Messenger: der Personen-Chat liegt in einer ShellRoute; das Vollbild
+    // gehört über alles, nicht nur über die Chat-Spalte.
+    final navigator = _navigator = Navigator.of(context, rootNavigator: true);
     final route = _route = PageRouteBuilder<void>(
       transitionDuration: Motion.of(context, Motion.medium),
       reverseTransitionDuration: Motion.of(context, Motion.exit),
@@ -101,6 +117,7 @@ class _PresentationStageHostState extends State<PresentationStageHost> {
         onSend: widget.onSend,
         events: widget.events,
         pictureBuilder: widget.pictureBuilder,
+        layers: widget.layers,
         closeOnPortrait: auto,
       ),
       transitionsBuilder: (context, animation, _, child) =>
@@ -175,6 +192,7 @@ class _PresentationStageHostState extends State<PresentationStageHost> {
                             child: PresentationStage(
                               controller: _controller,
                               pictureBuilder: widget.pictureBuilder,
+                              layers: widget.layers,
                             ),
                           ),
                         ),
@@ -243,6 +261,7 @@ class PresentationFullscreen extends StatefulWidget {
   final Future<void> Function() onSend;
   final StageEvents events;
   final StagePictureBuilder pictureBuilder;
+  final Map<StageSlot, List<StageLayerBuilder>> layers;
 
   /// Von selbst im Querformat geöffnet: im Hochformat wieder schließen.
   final bool closeOnPortrait;
@@ -253,6 +272,7 @@ class PresentationFullscreen extends StatefulWidget {
     required this.onSend,
     required this.events,
     this.pictureBuilder = PresentationStage.defaultPicture,
+    this.layers = const {},
     this.closeOnPortrait = false,
     super.key,
   });
@@ -316,9 +336,15 @@ class _PresentationFullscreenState extends State<PresentationFullscreen> {
     if (id != _lineId) {
       _lineId = id;
       _lineTimer?.cancel();
-      _line = line;
-      if (line != null) {
-        _lineTimer = Timer(PresentationFullscreen.readingTime(line.block), () {
+      // Eine Zeile von vorhin steht nur noch ihre Restzeit.
+      final left = line == null
+          ? Duration.zero
+          : line.arrivedAt
+                .add(PresentationFullscreen.readingTime(line.block))
+                .difference(DateTime.now());
+      _line = left > Duration.zero ? line : null;
+      if (_line != null) {
+        _lineTimer = Timer(left, () {
           if (mounted) setState(() => _line = null);
         });
       }
@@ -346,6 +372,7 @@ class _PresentationFullscreenState extends State<PresentationFullscreen> {
           PresentationStage(
             controller: c,
             pictureBuilder: widget.pictureBuilder,
+            layers: widget.layers,
             showTitle: line == null,
           ),
           SafeArea(
