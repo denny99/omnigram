@@ -269,12 +269,27 @@ schreibt oder antippt, geht als Zug an den Tisch zurück. Claude leitet dabei ga
 - **Einrichten** steht im README der Bridge: Compose-Dienst `dndstudio-bridge` im Netz der anderen Bridges, `setup.sh`
   legt Config, Registrierung und Datenbank an (Relay an, damit auch Mitspieler ohne eigenen Login schreiben können),
   Synapse neu starten.
-- **Anmelden** im Chat mit `@dndstudiobot` (`login`): Gate-Adresse und Schlüssel; die Nachricht mit dem Schlüssel
-  wird gelöscht.
+- **Anmelden** in der App unter „Netze verbinden“ → D&D Studio (Provisioning der Bridge): Gate-Adresse und
+  Schlüssel. Zur Not im Chat mit `@dndstudiobot` (`login`); die Nachricht mit dem Schlüssel wird gelöscht.
 - **Spieler zuordnen:** Jeder schreibt im Raum `held <Name>` (oder `ich bin <Name>`). Die Bridge trägt die Matrix-ID
   im Studio beim Helden ein (`POST /dnd/table/account`, dieselbe Liste wie die Discord-Konten).
 - Die Bühne bauen die Events aus `docs/PRESENTATION_EVENTS.md`; die Bühnenwechsel ohne neues Bild sind Raum-State,
   damit sie am iPhone nicht pushen.
+- **Ohne Stimme (Impro) oder mit:** Im Impro-Modus kommt der Text sofort und das Bild hinterher; ohne Impro kommen
+  Text, Stimme (eine Sprechblase je Antwort) und Bild zusammen. Der State `com.deltastone.presentation.table` sagt mit
+  `doing`, woran die Spielleitung gerade ist; die App zeigt es in der Pille über dem Bild.
+- **In einer Gruppe einer anderen Bridge spielen** (Signal, WhatsApp, Google Chat …), für Mitspieler ohne Omnigram:
+  1. Relay in der anderen Bridge erlauben: `bridge.relay.enabled: true`, Nachrichtenformat mit dem Namen vorne
+     (`m.text: "<b>{{ .Sender.DisambiguatedName }}</b>: {{ .Message }}"`, bei `m.image` ohne „sent an image“),
+     Bridge neu starten. Bei mautrix-googlechat (Python) steht der Block `relay:` unter `bridge:` mit
+     `$sender_displayname` und `$message`.
+  2. Gruppe anlegen (in der App „Neue Gruppe“ auf dem Netz, oder Provisioning `POST /v3/create_group/{type}`).
+  3. Im Raum der Gruppe `@dndstudiobot` und `@dndstudio_gm` einladen und `!signal set-relay` (bzw. `!wa …`) schreiben.
+  4. In der Config der D&D-Bridge `network.tables: {"<Kampagne>": "<Raum-ID>"}`, Bridge neu starten.
+  5. Helden zuordnen: jeder schreibt einmal `held <Name>` in die Gruppe.
+
+  Die Gruppe sieht dann „**SL:** …“ als Text, Szenen als Bild mit Titel, Vorschläge als nummerierte Liste (eine
+  Zahl als Antwort wählt), Würfe als Text. Einzelheiten im README der Bridge.
 
 ## 4. Push
 

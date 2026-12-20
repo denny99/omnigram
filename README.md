@@ -62,8 +62,11 @@ itself, installation, translations, community, bug reports about the base app) p
   crossfades and title cards, weather (rain, snow, ash, fog), one-shot effects, lens overlays, maps with markers and
   fog, clips, recaps and credits; narration runs below and as subtitles in full screen. The first source is
   [D&D Studio](https://github.com/denny99/dnd-character-creator): with the bridge `mautrix-dndstudio` (private
-  repository) its AI game master's table plays as a chat, so a text adventure with pictures works from the phone. The
-  events are open (`docs/PRESENTATION_EVENTS.md`), so other sources such as slide decks can use them too.
+  repository) its AI game master's table plays as a chat, so a text adventure with pictures works from the phone: one
+  bubble per answer with the game master's voice, the pill on the stage says what the game master is doing (speaking,
+  drawing, thinking). A campaign can also be played in a Signal, WhatsApp or Google Chat group through that bridge's
+  relay, so friends without Omnigram play along in plain text and pictures. The events are open
+  (`docs/PRESENTATION_EVENTS.md`), so other sources such as slide decks can use them too.
 - **Answer suggestions:** a bot can attach up to four suggested answers to a message; they show as chips above the
   composer, in any chat. Other clients see them as a numbered list.
 - **Link cards for logins-only links:** a small server-side service, `server/bridges/vorschau/`, builds cards for
