@@ -17,6 +17,7 @@ const bridgeInviteSenderPatterns = <String, String>{
   'email': '@email_*',
   'teamspeak': '@teamspeak_*',
   'zuhause': '@zuhause_*',
+  'dndstudio': '@dndstudio_*',
   'claudecode': '@claudecode_*',
 };
 
