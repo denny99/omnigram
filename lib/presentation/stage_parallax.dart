@@ -327,8 +327,10 @@ class _ParallaxPainter extends CustomPainter {
       ..setFloat(6, v.off.dx)
       ..setFloat(7, v.off.dy)
       ..setFloat(8, ParallaxMath.focus)
-      ..setImageSampler(0, picture)
-      ..setImageSampler(1, depth);
+      // Linear gefiltert (wie im Studio), sonst springt die Verschiebung
+      // an jedem Texel der Tiefenkarte.
+      ..setImageSampler(0, picture, filterQuality: FilterQuality.low)
+      ..setImageSampler(1, depth, filterQuality: FilterQuality.low);
     canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
   }
 

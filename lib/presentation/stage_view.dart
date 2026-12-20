@@ -467,6 +467,22 @@ class _PresentationStageState extends State<PresentationStage>
     final kbActive = _kbActive;
     // Einmal je Aufbau, nicht in jedem Ken-Burns-Bild.
     final overWeather = _slot(context, StageSlot.overWeather);
+    // Die Karte & Co. der ausgehenden Szene blenden mit ihr aus.
+    final oldOverWeather = old == null || oldKb == null
+        ? null
+        : StageScope(
+            shown: old,
+            pictureBuilder: widget.pictureBuilder,
+            reduced: _reduced,
+            liveChangeId: null,
+            kenBurnsFlip: oldKb.flip,
+            child: Builder(
+              builder: (context) => Stack(
+                fit: StackFit.expand,
+                children: _slot(context, StageSlot.overWeather),
+              ),
+            ),
+          );
 
     // Jedes Kind trägt einen festen Key und immer dieselbe Hülle
     // (Opacity → Drift): sonst ordnet Flutter die Elemente am Anfang und
@@ -498,6 +514,12 @@ class _PresentationStageState extends State<PresentationStage>
               key: const ValueKey('stage-weather'),
               child: _drift(t, _kbFlip, weather),
             ),
+            if (oldOverWeather != null)
+              Opacity(
+                key: ValueKey('stage-over-weather-${old!.sceneEventId}'),
+                opacity: oldO,
+                child: oldOverWeather,
+              ),
             // Die Karte & Co. blenden mit der Szene ein (wie die
             // Bildunterschrift); die Hülle bleibt immer gleich, damit ihr
             // State (Tippen, Gleiten) hält.
@@ -640,6 +662,9 @@ class StageScope extends InheritedWidget {
 abstract final class StageCaption {
   /// Text einer Textszene als Band unten (wenn eine Karte da ist).
   static const bandKey = ValueKey('stage-caption-band');
+
+  /// Anteil der Bühnenhöhe, den das Band höchstens nimmt.
+  static const bandShare = 0.3;
 }
 
 /// Titel unten über einem Verlauf, oder Titel und Text groß (Textszene,
@@ -668,47 +693,60 @@ class _StageCaption extends StatelessWidget {
         stage.map?.image != null &&
         (title.isNotEmpty || text.isNotEmpty)) {
       return IgnorePointer(
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          child: Container(
-            key: StageCaption.bandKey,
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(16, 28, 16, 12),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Colors.black.withAlpha(199)],
-                stops: const [0, 0.35],
+        child: LayoutBuilder(
+          builder: (context, box) => Align(
+            alignment: Alignment.bottomCenter,
+            child: Container(
+              key: StageCaption.bandKey,
+              width: double.infinity,
+              // Höchstens ein Drittel der Bühne; längerer Text wird kleiner
+              // statt abgeschnitten.
+              constraints: BoxConstraints(
+                maxHeight: (box.maxHeight * StageCaption.bandShare).clamp(
+                  64.0,
+                  double.infinity,
+                ),
               ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (title.isNotEmpty)
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: colors.onMedia,
-                      fontWeight: FontWeight.w600,
-                      shadows: shadows,
-                    ),
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.transparent, Colors.black.withAlpha(199)],
+                  stops: const [0, 0.35],
+                ),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.bottomCenter,
+                child: SizedBox(
+                  width: (box.maxWidth - 32).clamp(1, 900),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (title.isNotEmpty)
+                        Text(
+                          title,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: colors.onMedia,
+                            fontWeight: FontWeight.w600,
+                            shadows: shadows,
+                          ),
+                        ),
+                      if (text.isNotEmpty)
+                        Text(
+                          text,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: colors.onMedia,
+                            shadows: shadows,
+                          ),
+                        ),
+                    ],
                   ),
-                if (text.isNotEmpty)
-                  Text(
-                    text,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: colors.onMedia,
-                      shadows: shadows,
-                    ),
-                  ),
-              ],
+                ),
+              ),
             ),
           ),
         ),

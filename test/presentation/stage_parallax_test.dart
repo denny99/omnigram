@@ -267,8 +267,19 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(opacity(), closeTo(0.5, 0.05));
+      // Die alte Karte blendet gleichzeitig aus, statt sofort zu fehlen.
+      final oldMap = find.byKey(const ValueKey(r'stage-over-weather-$a'));
+      expect(tester.widget<Opacity>(oldMap).opacity, closeTo(0.5, 0.05));
+      expect(
+        find.descendant(
+          of: oldMap,
+          matching: find.byKey(const ValueKey('stage-map-layer')),
+        ),
+        findsOneWidget,
+      );
       await tester.pump(const Duration(milliseconds: 400));
       expect(opacity(), 1);
+      expect(oldMap, findsNothing);
     });
 
     testWidgets('Textszene: Text als Band, Karte bleibt sichtbar', (
@@ -287,6 +298,30 @@ void main() {
       expect(find.byKey(StageCaption.bandKey), findsOneWidget);
       expect(find.text('Regen über dem Pony.'), findsOneWidget);
       expect(find.byKey(StageMapView.bigKey).hitTestable(), findsOneWidget);
+      // Ohne Karte deckt der Text die Bühne, mit Karte nur ein Band.
+      final band = tester.getRect(find.byKey(StageCaption.bandKey));
+      expect(band.height, lessThanOrEqualTo(450 * StageCaption.bandShare));
+    });
+
+    testWidgets('langer Text: Band bleibt klein, Text wird kleiner', (
+      tester,
+    ) async {
+      final long = List.filled(60, 'Regen über dem Pony.').join(' ');
+      final c = FakeStage(room)
+        ..stage = StageState(
+          kind: StageKind.text,
+          sceneEventId: r'$t',
+          changeEventId: r'$t',
+          text: long,
+          map: map('karte'),
+        );
+      await open(tester, c);
+      final band = tester.getRect(find.byKey(StageCaption.bandKey));
+      expect(band.height, lessThanOrEqualTo(450 * StageCaption.bandShare));
+      final text = tester.widget<Text>(find.text(long));
+      expect(text.maxLines, isNull);
+      expect(find.byType(FittedBox), findsWidgets);
+      expect(tester.takeException(), isNull);
     });
   });
 }
