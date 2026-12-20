@@ -19,6 +19,7 @@ import 'package:fluffychat/presentation/presentation_events.dart';
 import 'package:fluffychat/presentation/stage_state.dart';
 import 'package:fluffychat/presentation/stage_view.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:matrix/matrix.dart';
 
 /// Rückblick im Platz [StageSlot.scene]. Die Bühne legt die Szene unter
 /// einen Key je Szene: jede neue Folienszene bekommt einen frischen State.
@@ -78,6 +79,22 @@ class _StageSlidesState extends State<StageSlides>
     super.dispose();
   }
 
+  /// Folien, deren Bild schon vorgeladen wird.
+  final _preloaded = <int>{};
+
+  /// Lädt die Folie [i] vorab (nur mit den Standard-Bildern), damit sie
+  /// nicht leer einblendet.
+  void _preload(StageState s, int i, {required bool defaults}) {
+    if (!defaults || i >= s.slides.length || !_preloaded.add(i)) return;
+    final image = s.slides[i].image;
+    if (image == null) return;
+    final event = s.mediaEvent(widget.controller.room, image, 'slide$i');
+    PresentationStage.defaultPrecache(context, event).catchError(
+      (Object e, StackTrace st) =>
+          Logs().w('Präsentation: Folie nicht vorgeladen', e, st),
+    );
+  }
+
   static Duration _secs(RecapSlide s) =>
       Duration(milliseconds: (max(s.seconds, 0.5) * 1000).round());
 
@@ -107,6 +124,7 @@ class _StageSlidesState extends State<StageSlides>
         while (i + 1 < slides.length && starts[i + 1] <= ms) {
           i++;
         }
+        if (_live) _preload(s, i + 1, defaults: scope.defaultPictures);
         final fadeMs = StageSlides.crossfade.inMilliseconds;
         final since = ms - starts[i];
         final fading = _live && !_reduced && i > 0 && since < fadeMs;

@@ -48,6 +48,9 @@ class _StageMapViewState extends State<StageMapView> {
   bool _tapped = false;
   String? _tappedScene;
 
+  /// Hält die Karte (Bilder, Gleiten) beim Wechsel klein ↔ groß.
+  final _boardKey = GlobalKey();
+
   @override
   Widget build(BuildContext context) {
     final scope = StageScope.of(context);
@@ -67,57 +70,62 @@ class _StageMapViewState extends State<StageMapView> {
       _tappedScene = s.sceneEventId;
     });
 
-    return LayoutBuilder(
-      builder: (context, box) {
-        final board = _MapBoard(
-          map: map,
-          stage: s,
-          controller: widget.controller,
-          glide: scope.reduced || !scope.isLive
-              ? Duration.zero
-              : StageMapView.glide,
-          big: big,
-        );
-        if (big) {
-          return ColoredBox(
-            key: StageMapView.bigKey,
-            color: AppColors.of(context).mediaBackground,
+    // Eigene Ebene: die Bühne zeichnet in jedem Ken-Burns-Bild neu, die
+    // Karte (mit dem unscharfen Nebel) nicht.
+    return RepaintBoundary(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final board = _MapBoard(
+            key: _boardKey,
+            map: map,
+            stage: s,
+            controller: widget.controller,
+            glide: scope.reduced || !scope.isLive
+                ? Duration.zero
+                : StageMapView.glide,
+            big: big,
+          );
+          if (big) {
+            return ColoredBox(
+              key: StageMapView.bigKey,
+              color: AppColors.of(context).mediaBackground,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 44, 12, 52),
+                child: Center(
+                  child: Tooltip(
+                    message: canToggle ? l10n.presentationMapSmall : '',
+                    child: GestureDetector(
+                      onTap: canToggle ? toggle : null,
+                      child: board,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+          final compact = box.maxWidth < kStageCompactWidth;
+          return Align(
+            alignment: Alignment.bottomRight,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 44, 12, 52),
-              child: Center(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 52),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: box.maxWidth * (compact ? 0.38 : 0.33),
+                  maxHeight: max(box.maxHeight * 0.6 - 52, 40),
+                ),
                 child: Tooltip(
-                  message: canToggle ? l10n.presentationMapSmall : '',
+                  message: l10n.presentationMapLarge,
                   child: GestureDetector(
-                    onTap: canToggle ? toggle : null,
+                    key: StageMapView.cardKey,
+                    onTap: toggle,
                     child: board,
                   ),
                 ),
               ),
             ),
           );
-        }
-        final compact = box.maxWidth < kStageCompactWidth;
-        return Align(
-          alignment: Alignment.bottomRight,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 52),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: box.maxWidth * (compact ? 0.38 : 0.33),
-                maxHeight: max(box.maxHeight * 0.6 - 52, 40),
-              ),
-              child: Tooltip(
-                message: l10n.presentationMapLarge,
-                child: GestureDetector(
-                  key: StageMapView.cardKey,
-                  onTap: toggle,
-                  child: board,
-                ),
-              ),
-            ),
-          ),
-        );
-      },
+        },
+      ),
     );
   }
 }
@@ -137,6 +145,7 @@ class _MapBoard extends StatelessWidget {
     required this.controller,
     required this.glide,
     required this.big,
+    super.key,
   });
 
   @override

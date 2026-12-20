@@ -39,6 +39,14 @@ class StageClip extends StatefulWidget {
   static const afterKey = ValueKey('stage-clip-after');
   static const soundKey = ValueKey('stage-clip-sound');
 
+  /// Szenen, deren Ton an ist: geteilt zwischen der Bühne im Chat und dem
+  /// Vollbild, damit beide denselben Knopf zeigen.
+  static final _soundOn = <String>{};
+
+  /// Für Tests: alle Clips wieder stumm.
+  @visibleForTesting
+  static void debugResetSound() => _soundOn.clear();
+
   @override
   State<StageClip> createState() => _StageClipState();
 }
@@ -48,18 +56,37 @@ class _StageClipState extends State<StageClip> {
   String? _scene;
   bool _failed = false;
   bool _ended = false;
-  bool _muted = true;
   bool _loop = false;
   int _generation = 0;
+
+  /// Sichtbar? Unter dem Vollbild (Route darüber) hält der Clip an.
+  bool _visible = true;
+
+  bool get _muted => !StageClip._soundOn.contains(_scene);
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (visible != _visible) {
+      _visible = visible;
+      final v = _video;
+      if (v != null && v.value.isInitialized && !_ended) {
+        if (visible) {
+          v.setVolume(_muted ? 0 : 1);
+          v.play();
+        } else {
+          v.pause();
+        }
+      }
+    }
     final scope = StageScope.of(context);
     final s = scope.shown;
     if (s.kind != StageKind.video || s.sceneEventId == _scene) {
-      _loop = s.loop;
-      _video?.setLooping(_loop);
+      if (s.loop != _loop) {
+        _loop = s.loop;
+        _video?.setLooping(_loop);
+      }
       return;
     }
     _scene = s.sceneEventId;
@@ -99,7 +126,7 @@ class _StageClipState extends State<StageClip> {
       await controller.setVolume(_muted ? 0 : 1);
       await controller.setLooping(_loop);
       controller.addListener(_onTick);
-      await controller.play();
+      if (_visible) await controller.play();
       if (mounted) setState(() {});
     } catch (e, s) {
       Logs().w('Präsentation: Clip nicht abspielbar', e, s);
@@ -114,9 +141,10 @@ class _StageClipState extends State<StageClip> {
   void _onTick() {
     final v = _video?.value;
     if (v == null || _loop || _ended || !v.isInitialized) return;
-    if (v.duration > Duration.zero &&
-        v.position >= v.duration &&
-        !v.isPlaying) {
+    if (v.isCompleted ||
+        (v.duration > Duration.zero &&
+            v.position >= v.duration &&
+            !v.isPlaying)) {
       setState(() => _ended = true);
     }
   }
@@ -139,7 +167,15 @@ class _StageClipState extends State<StageClip> {
   }
 
   void _toggleSound() {
-    setState(() => _muted = !_muted);
+    final scene = _scene;
+    if (scene == null) return;
+    setState(() {
+      if (!StageClip._soundOn.remove(scene)) {
+        StageClip._soundOn
+          ..clear()
+          ..add(scene);
+      }
+    });
     _video?.setVolume(_muted ? 0 : 1);
   }
 

@@ -232,7 +232,7 @@ class _PresentationStageState extends State<PresentationStage>
     if (s.sceneEventId == _preloadingScene) return true;
     if (!live || !s.sceneChanged || _reduced) return false;
     if (s.sceneEventId == _shown.sceneEventId) return false;
-    final picture = _pictureOf(s);
+    final picture = _firstPictureOf(s);
     final precache = _precache;
     if (picture == null || precache == null) return false;
     _preloadingScene = s.sceneEventId;
@@ -347,6 +347,21 @@ class _PresentationStageState extends State<PresentationStage>
     if (s.kind == StageKind.video && s.after == null) return null;
     if (s.kind == StageKind.empty || s.kind == StageKind.text) return null;
     return s.standingPicture(_c.room);
+  }
+
+  /// Das Bild, mit dem eine Szene beginnt (zum Vorladen): beim Rückblick
+  /// die erste Folie, beim Clip keins (er zeigt beim Laden sein
+  /// Vorschaubild; `after` braucht er erst am Ende).
+  Event? _firstPictureOf(StageState s) {
+    if (s.kind == StageKind.video) return null;
+    if (s.kind == StageKind.slides) {
+      for (final (i, slide) in s.slides.indexed) {
+        final image = slide.image;
+        if (image != null) return s.mediaEvent(_c.room, image, 'slide$i');
+      }
+      return null;
+    }
+    return _pictureOf(s);
   }
 
   List<Widget> _slot(BuildContext context, StageSlot slot) => [

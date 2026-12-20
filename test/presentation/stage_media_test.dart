@@ -28,6 +28,41 @@ class FakeStage extends PresentationController {
   }
 }
 
+/// Spielt ohne Plattform: setzt nur [value].
+class FakeVideo extends VideoPlayerController {
+  FakeVideo() : super.networkUrl(Uri.parse('https://x/clip.mp4'));
+
+  double volume = 0;
+  bool looping = false;
+
+  @override
+  Future<void> initialize() async {
+    value = value.copyWith(
+      isInitialized: true,
+      duration: const Duration(seconds: 4),
+      size: const Size(160, 90),
+    );
+  }
+
+  @override
+  Future<void> play() async => value = value.copyWith(isPlaying: true);
+
+  @override
+  Future<void> pause() async => value = value.copyWith(isPlaying: false);
+
+  @override
+  Future<void> setVolume(double volume) async => this.volume = volume;
+
+  @override
+  Future<void> setLooping(bool looping) async => this.looping = looping;
+
+  void end() => value = value.copyWith(
+    position: value.duration,
+    isPlaying: false,
+    isCompleted: true,
+  );
+}
+
 Widget _picture(BuildContext context, Event e) =>
     SizedBox.expand(key: ValueKey('pic-${e.eventId}'));
 
@@ -69,7 +104,10 @@ void main() {
     client = await presentationTestClient('stage_media_test');
   });
   setUp(() => room = presentationRoom(client));
-  tearDown(() => StageClip.debugOpener = null);
+  tearDown(() {
+    StageClip.debugOpener = null;
+    StageClip.debugResetSound();
+  });
 
   Event image(String id) => ev(room, bot, {
     'msgtype': MessageTypes.Image,
@@ -193,19 +231,21 @@ void main() {
   });
 
   group('Clip', () {
-    StageState clip({bool after = true, bool loop = false}) => StageState(
-      kind: StageKind.video,
-      pictureEvent: ev(room, bot, {
-        'msgtype': MessageTypes.Video,
-        'body': 'clip.mp4',
-        'url': 'mxc://x/clip',
-      }, id: r'$v1'),
-      sceneEventId: r'$v1',
-      changeEventId: r'$v1',
-      sceneChanged: true,
-      loop: loop,
-      after: after ? _media('after') : null,
-    );
+    StageState clip({bool after = true, bool loop = false, String? weather}) =>
+        StageState(
+          weather: weather,
+          kind: StageKind.video,
+          pictureEvent: ev(room, bot, {
+            'msgtype': MessageTypes.Video,
+            'body': 'clip.mp4',
+            'url': 'mxc://x/clip',
+          }, id: r'$v1'),
+          sceneEventId: r'$v1',
+          changeEventId: r'$v1',
+          sceneChanged: true,
+          loop: loop,
+          after: after ? _media('after') : null,
+        );
     const afterPic = ValueKey(r'pic-$v1#mxc://x/after');
 
     testWidgets('der Platz ersetzt das Bild, solange der Clip lädt', (
@@ -223,6 +263,48 @@ void main() {
       // Das Bild danach zeigt die Bühne erst am Ende des Clips.
       expect(find.byKey(afterPic), findsNothing);
       expect(find.byKey(PresentationStage.kenBurnsKey), findsNothing);
+    });
+
+    testWidgets('spielt stumm, Ton-Knopf auch bei Wetter; am Ende after', (
+      tester,
+    ) async {
+      final video = FakeVideo();
+      StageClip.debugOpener = (_) async => video;
+      final c = FakeStage(room)..stage = StageState.empty;
+      await open(tester, c);
+      c.live(clip(weather: 'rain'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(find.byKey(StageClip.videoKey), findsOneWidget);
+      expect(video.value.isPlaying, isTrue);
+      expect(video.volume, 0);
+      expect(find.byTooltip('Ton an'), findsOneWidget);
+      await tester.tap(find.byKey(StageClip.soundKey));
+      await tester.pump();
+      expect(video.volume, 1);
+      expect(find.byTooltip('Ton aus'), findsOneWidget);
+
+      video.end();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(find.byKey(StageClip.afterKey), findsOneWidget);
+      expect(find.byKey(StageClip.soundKey), findsNothing);
+    });
+
+    testWidgets('loop: spielt weiter, kein Bild danach', (tester) async {
+      final video = FakeVideo();
+      StageClip.debugOpener = (_) async => video;
+      final c = FakeStage(room)..stage = StageState.empty;
+      await open(tester, c);
+      c.live(clip(loop: true));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(video.looping, isTrue);
+      video.end();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(find.byKey(StageClip.videoKey), findsOneWidget);
+      expect(find.byKey(StageClip.afterKey), findsNothing);
     });
 
     testWidgets('ohne Player: Bild danach, sonst Vorschaubild', (tester) async {
