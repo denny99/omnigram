@@ -258,6 +258,32 @@ class StageState {
     PresentationMarker marker,
   ) => eventsOldestFirst.fold(empty, (s, e) => s.fold(e, marker));
 
+  /// Wie [foldAll], dazu das `stage`-Event aus dem Raum-State [state]
+  /// (Spezifikation §12: die Bridge schickt es als State-Event). Steht es
+  /// nicht im geladenen Verlauf (der Gang zurück hörte vorher auf), wird es
+  /// nach seiner Serverzeit eingereiht: eine spätere Szene (`m.image`)
+  /// ersetzt es dann wie im Verlauf, sonst gilt es.
+  static StageState foldWithState(
+    List<Event> eventsOldestFirst,
+    Event? state,
+    PresentationMarker marker,
+  ) {
+    if (state == null ||
+        state.type != PresentationTypes.stage ||
+        eventsOldestFirst.any((e) => e.eventId == state.eventId)) {
+      return foldAll(eventsOldestFirst, marker);
+    }
+    var at = eventsOldestFirst.indexWhere(
+      (e) => e.originServerTs.isAfter(state.originServerTs),
+    );
+    if (at < 0) at = eventsOldestFirst.length;
+    return foldAll([
+      ...eventsOldestFirst.take(at),
+      state,
+      ...eventsOldestFirst.skip(at),
+    ], marker);
+  }
+
   /// Reicht der Verlauf [eventsNewestFirst], um den Stand sicher zu kennen?
   /// Ja, sobald rückwärts ein `clear` kommt oder eine neue Szene, nachdem
   /// (oder bei der) das Wetter feststeht.
@@ -440,7 +466,12 @@ class PresentationController extends ChangeNotifier {
     if (timeline == null || marker == null || _disposed) return;
     final events = timeline.events;
     final previous = stage.changeEventId;
-    stage = StageState.foldAll(events.reversed, marker);
+    final stateStage = room.getState(PresentationTypes.stage);
+    stage = StageState.foldWithState(
+      events.reversed.toList(),
+      stateStage is Event ? stateStage : null,
+      marker,
+    );
     animateStage = loaded && stage.changeEventId != previous;
 
     PresentationMoment<T>? moment<T>(
