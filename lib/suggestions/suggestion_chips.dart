@@ -18,10 +18,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
 /// Schickt die Antwort; Standard: `room.sendEvent(content)`.
-typedef SuggestionSend = Future<void> Function(
-  Room room,
-  Map<String, Object?> content,
-);
+typedef SuggestionSend =
+    Future<void> Function(Room room, Map<String, Object?> content);
 
 Future<void> sendSuggestionReply(Room room, Map<String, Object?> content) =>
     room.sendEvent(content);
@@ -239,6 +237,8 @@ class _OptionRow extends StatefulWidget {
 }
 
 class _OptionRowState extends State<_OptionRow> {
+  /// Im State gehalten, damit die Position jeden Neubau übersteht.
+  final _controller = ScrollController();
   bool _more = false;
 
   bool _update(ScrollMetrics m) {
@@ -248,33 +248,44 @@ class _OptionRowState extends State<_OptionRow> {
   }
 
   @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final row = NotificationListener<ScrollMetricsNotification>(
-      onNotification: (n) => _update(n.metrics),
-      child: NotificationListener<ScrollNotification>(
-        onNotification: (n) => _update(n.metrics),
-        child: SingleChildScrollView(
-          key: const Key('suggestion_row'),
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (var i = 0; i < widget.children.length; i++) ...[
-                if (i > 0) const SizedBox(width: 6),
-                widget.children[i],
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-    if (!_more) return row;
+    // Die ShaderMask bleibt immer im Baum, nur ihr Verlauf wechselt: ein
+    // Wechsel der Baumstruktur beim Scrollen (Maske an/aus) baut die
+    // ScrollView neu, und die Zeile springt zurück an den Anfang.
     return ShaderMask(
       blendMode: BlendMode.dstIn,
       shaderCallback: (rect) => LinearGradient(
-        colors: [Colors.black.withAlpha(255), Colors.transparent],
+        colors: [
+          Colors.black.withAlpha(255),
+          _more ? Colors.transparent : Colors.black.withAlpha(255),
+        ],
         stops: const [0.85, 1],
       ).createShader(rect),
-      child: row,
+      child: NotificationListener<ScrollMetricsNotification>(
+        onNotification: (n) => _update(n.metrics),
+        child: NotificationListener<ScrollNotification>(
+          onNotification: (n) => _update(n.metrics),
+          child: SingleChildScrollView(
+            key: const Key('suggestion_row'),
+            controller: _controller,
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (var i = 0; i < widget.children.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 6),
+                  widget.children[i],
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
