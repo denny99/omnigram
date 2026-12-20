@@ -286,4 +286,52 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Wer da?'), findsNothing);
   });
+
+  testWidgets('Offene Tastatur klappt die Bühne auf die Titelleiste ein', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final c = FakeStage(room)..stage = picture('\$s1', title: 'Archet');
+    final input = TextEditingController();
+    addTearDown(input.dispose);
+    await tester.pumpWidget(
+      _app(
+        Column(
+          children: [
+            PresentationStageHost(
+              room: room,
+              controller: c,
+              input: input,
+              onSend: () async {},
+              events: () => const <Event>[],
+              pictureBuilder: _picture,
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(PresentationStage), findsOneWidget);
+    expect(find.byKey(PresentationStageHost.barKey), findsNothing);
+    // Höchstens 30 % der Höhe.
+    expect(
+      tester.getSize(find.byType(PresentationStage)).height,
+      lessThanOrEqualTo(844 * 0.3),
+    );
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 336);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(PresentationStage), findsNothing);
+    expect(find.byKey(PresentationStageHost.barKey), findsOneWidget);
+    expect(find.text('Archet'), findsOneWidget);
+
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(PresentationStage), findsOneWidget);
+    expect(find.byKey(PresentationStageHost.barKey), findsNothing);
+  });
 }

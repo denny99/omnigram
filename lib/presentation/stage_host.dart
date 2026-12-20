@@ -1,7 +1,8 @@
 // Messenger (Präsentation): die Bühne im Personen-Chat. Der Host besitzt den
 // PresentationController des Raums (Start in initState, dispose beim
 // Verlassen), zeigt die Bühne über dem Verlauf in 16:9 (mindestens 180 px,
-// höchstens 45 % der Höhe, einklappbar) und öffnet sie auf Tipp, am Handy
+// höchstens 30 % der Höhe, einklappbar; bei offener Tastatur nur die
+// Titelleiste, damit die Eingabe frei bleibt) und öffnet sie auf Tipp, am Handy
 // im Querformat von selbst, im Vollbild: mit der letzten Zeile der
 // Erzählung als Untertitel, den Antwortvorschlägen und einer kleinen
 // Eingabe.
@@ -59,11 +60,15 @@ class PresentationStageHost extends StatefulWidget {
     super.key,
   });
 
+  /// Die eingeklappte Titelleiste.
+  static const barKey = ValueKey('stage-bar');
+
   @override
   State<PresentationStageHost> createState() => _PresentationStageHostState();
 }
 
-class _PresentationStageHostState extends State<PresentationStageHost> {
+class _PresentationStageHostState extends State<PresentationStageHost>
+    with WidgetsBindingObserver {
   late final PresentationController _controller =
       widget.controller ??
       PresentationController(widget.room, foreign: widget.foreign);
@@ -72,15 +77,40 @@ class _PresentationStageHostState extends State<PresentationStageHost> {
   NavigatorState? _navigator;
   bool _wasLandscapePhone = false;
 
+  /// Die Tastatur ist offen: die Bühne steht nur als Titelleiste da.
+  bool _keyboard = false;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (widget.controller == null) unawaited(_controller.start());
+  }
+
+  /// Ob die Tastatur offen ist. Das Scaffold des Chats nimmt die Insets aus
+  /// dem MediaQuery seines Körpers (resizeToAvoidBottomInset), darum zählt
+  /// auch der View selbst.
+  bool _keyboardOpen() =>
+      MediaQuery.viewInsetsOf(context).bottom > 0 ||
+      View.of(context).viewInsets.bottom > 0;
+
+  @override
+  void didChangeMetrics() {
+    if (!mounted) return;
+    final open = _keyboardOpen();
+    if (open != _keyboard) setState(() => _keyboard = open);
+  }
+
+  /// Aufklappen; bei offener Tastatur geht sie dafür zu.
+  void _expand() {
+    if (_keyboard) FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _collapsed = false);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _keyboard = _keyboardOpen();
     final landscapePhone = isLandscapePhone(context);
     if (landscapePhone && !_wasLandscapePhone && _route == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -94,6 +124,7 @@ class _PresentationStageHostState extends State<PresentationStageHost> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     // Erst nach dem Frame: removeRoute ruft setState im Overlay, und das
     // Vollbild meldet sich beim Controller erst beim eigenen dispose ab.
     final route = _route, navigator = _navigator;
@@ -143,18 +174,21 @@ class _PresentationStageHostState extends State<PresentationStageHost> {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     final colors = AppColors.of(context);
-    final maxHeight = MediaQuery.sizeOf(context).height * 0.45;
+    // Bühne und Vorschläge zusammen höchstens etwa 40 % der Höhe.
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.3;
+    final collapsed = _collapsed || _keyboard;
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, _) => AnimatedSize(
         duration: Motion.of(context, Motion.medium),
         curve: Motion.curve,
         alignment: Alignment.topCenter,
-        child: _collapsed
+        child: collapsed
             ? Material(
+                key: PresentationStageHost.barKey,
                 color: colors.mediaBackground,
                 child: InkWell(
-                  onTap: () => setState(() => _collapsed = false),
+                  onTap: _expand,
                   child: SizedBox(
                     height: 40,
                     child: Row(
@@ -176,7 +210,7 @@ class _PresentationStageHostState extends State<PresentationStageHost> {
                           tooltip: l10n.presentationExpandStage,
                           color: colors.onMedia,
                           icon: const Icon(Icons.expand_more),
-                          onPressed: () => setState(() => _collapsed = false),
+                          onPressed: _expand,
                         ),
                       ],
                     ),
@@ -186,8 +220,8 @@ class _PresentationStageHostState extends State<PresentationStageHost> {
             : LayoutBuilder(
                 builder: (context, box) {
                   final height = (box.maxWidth * 9 / 16).clamp(
-                    180.0,
-                    maxHeight < 180 ? 180.0 : maxHeight,
+                    maxHeight < 180 ? maxHeight : 180.0,
+                    maxHeight,
                   );
                   return SizedBox(
                     height: height,
