@@ -222,9 +222,11 @@ class _PresentationStageState extends State<PresentationStage>
   /// stehen. Danach läuft der Übergang mit dem dann aktuellen Stand.
   /// true = der Wechsel wartet aufs Bild.
   bool _preload(StageState s, bool live) {
+    // Spätere Meldungen zur selben Szene (der Controller setzt
+    // animateStage dann wieder auf false) warten mit.
+    if (s.sceneEventId == _preloadingScene) return true;
     if (!live || !s.sceneChanged || _reduced) return false;
     if (s.sceneEventId == _shown.sceneEventId) return false;
-    if (s.sceneEventId == _preloadingScene) return true;
     final picture = _pictureOf(s);
     final precache = _precache;
     if (picture == null || precache == null) return false;

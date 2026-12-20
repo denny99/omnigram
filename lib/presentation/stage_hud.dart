@@ -9,6 +9,7 @@ import 'package:fluffychat/presentation/stage_state.dart';
 import 'package:fluffychat/widgets/motion.dart';
 import 'package:fluffychat/widgets/mxc_image.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:matrix/matrix.dart';
 
 /// Ab dieser Breite der Bühne gelten die Werte nicht mehr als „Telefon“
 /// (dort lassen sie sich zu einem Knopf zuklappen).
@@ -551,16 +552,32 @@ class StageSpotlight extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final spot = controller.spotlight;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final on = scheme.onInverseSurface;
     final avatar = spot.avatar;
     final avatarEvent = avatar == null || avatar.mxc == null
         ? null
         : avatar.toEvent(controller.room, 'spotlight#${avatar.mxc}');
+    // Auf schmaler Bühne frei von Werte-Knopf (links) und den Knöpfen des
+    // Hosts (rechts).
+    return LayoutBuilder(
+      builder: (context, box) {
+        final side = box.maxWidth < kStageCompactWidth ? 56.0 : 8.0;
+        return _pill(context, spot, avatarEvent, side);
+      },
+    );
+  }
+
+  Widget _pill(
+    BuildContext context,
+    Spotlight spot,
+    Event? avatarEvent,
+    double side,
+  ) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final on = scheme.onInverseSurface;
     return AnimatedPadding(
       duration: Motion.of(context, Motion.medium),
-      padding: EdgeInsets.only(top: controller.gmTyping ? 48 : 8),
+      padding: EdgeInsets.fromLTRB(side, controller.gmTyping ? 48 : 8, side, 0),
       child: Align(
         alignment: Alignment.topCenter,
         child: AnimatedSwitcher(

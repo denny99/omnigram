@@ -301,6 +301,14 @@ void main() {
       // Noch nicht geladen: die alte Szene steht allein.
       expect(find.byKey(const ValueKey('pic-\$s1')), findsOneWidget);
       expect(find.byKey(const ValueKey('pic-\$s2')), findsNothing);
+      // Eine weitere Meldung (der echte Controller setzt animateStage dann
+      // wieder auf false) wartet mit.
+      c
+        ..animateStage = false
+        ..push();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byKey(const ValueKey('pic-\$s1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('pic-\$s2')), findsNothing);
 
       done.complete();
       await tester.pump();
