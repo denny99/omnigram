@@ -73,12 +73,17 @@ class PresentationStage extends StatefulWidget {
   /// laufen).
   final bool showTitle;
 
+  /// Platz unten, den etwas über der Bühne verdeckt (im Vollbild die
+  /// Eingabe): Die Bildunterschrift steht darüber.
+  final double captionInset;
+
   const PresentationStage({
     required this.controller,
     this.pictureBuilder = defaultPicture,
     this.precache,
     this.layers = const {},
     this.showTitle = true,
+    this.captionInset = 0,
     super.key,
   });
 
@@ -531,7 +536,10 @@ class _PresentationStageState extends State<PresentationStage>
             Opacity(
               key: const ValueKey('stage-caption'),
               opacity: newO,
-              child: _StageCaption(stage: s, showTitle: widget.showTitle),
+              child: Padding(
+                padding: EdgeInsets.only(bottom: widget.captionInset),
+                child: _StageCaption(stage: s, showTitle: widget.showTitle),
+              ),
             ),
             if (cardO > 0)
               Opacity(

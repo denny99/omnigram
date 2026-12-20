@@ -360,6 +360,18 @@ class _PresentationFullscreenState extends State<PresentationFullscreen> {
     if (mounted) setState(() {});
   }
 
+  /// Höhe von Vorschlägen und Eingabe unten (samt sicherem Rand), damit die
+  /// Bildunterschrift darüber steht statt darunter.
+  final _bottomKey = GlobalKey();
+  double _bottomHeight = 0;
+
+  void _measureBottom() {
+    final box = _bottomKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || !mounted) return;
+    final h = box.size.height + MediaQuery.paddingOf(context).bottom;
+    if ((h - _bottomHeight).abs() > 0.5) setState(() => _bottomHeight = h);
+  }
+
   Future<void> _send() async {
     if (widget.input.text.trim().isEmpty) return;
     await widget.onSend();
@@ -367,6 +379,7 @@ class _PresentationFullscreenState extends State<PresentationFullscreen> {
 
   @override
   Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measureBottom());
     final l10n = L10n.of(context);
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
@@ -383,6 +396,7 @@ class _PresentationFullscreenState extends State<PresentationFullscreen> {
             precache: widget.precache,
             layers: widget.layers,
             showTitle: line == null,
+            captionInset: _bottomHeight,
           ),
           SafeArea(
             child: Column(
@@ -416,41 +430,46 @@ class _PresentationFullscreenState extends State<PresentationFullscreen> {
                           text: line.block.text,
                         ),
                 ),
-                SuggestionChips(room: c.room, events: widget.events()),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-                  child: Material(
-                    color: theme.colorScheme.surfaceContainerHigh.withValues(
-                      alpha: 0.92,
-                    ),
-                    shape: const StadiumBorder(),
-                    child: Row(
-                      children: [
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: TextField(
-                            controller: widget.input,
-                            focusNode: _focus,
-                            minLines: 1,
-                            maxLines: 3,
-                            textInputAction: TextInputAction.send,
-                            onSubmitted: (_) => _send(),
-                            decoration: InputDecoration(
-                              hintText: l10n.writeAMessage,
-                              border: InputBorder.none,
-                              isDense: true,
+                Column(
+                  key: _bottomKey,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SuggestionChips(room: c.room, events: widget.events()),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+                      child: Material(
+                        color: theme.colorScheme.surfaceContainerHigh
+                            .withValues(alpha: 0.92),
+                        shape: const StadiumBorder(),
+                        child: Row(
+                          children: [
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: TextField(
+                                controller: widget.input,
+                                focusNode: _focus,
+                                minLines: 1,
+                                maxLines: 3,
+                                textInputAction: TextInputAction.send,
+                                onSubmitted: (_) => _send(),
+                                decoration: InputDecoration(
+                                  hintText: l10n.writeAMessage,
+                                  border: InputBorder.none,
+                                  isDense: true,
+                                ),
+                              ),
                             ),
-                          ),
+                            IconButton(
+                              tooltip: l10n.send,
+                              icon: const Icon(Icons.send),
+                              color: theme.colorScheme.primary,
+                              onPressed: _send,
+                            ),
+                          ],
                         ),
-                        IconButton(
-                          tooltip: l10n.send,
-                          icon: const Icon(Icons.send),
-                          color: theme.colorScheme.primary,
-                          onPressed: _send,
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ],
             ),
