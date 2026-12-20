@@ -180,6 +180,25 @@ void main() {
     expect(plain(me), isFalse);
   });
 
+  test(
+    'Eigenständiges Event: Block als ganzer Inhalt oder unter Schlüssel',
+    () {
+      final whole = ev(room, '@bot:x', {
+        'id': '18',
+        'entries': [all],
+      }, type: PresentationTypes.suggestions);
+      expect(SuggestionOffer.ofEvent(whole)!.id, '18');
+      expect(open([whole]), [0]);
+      final nested = ev(room, '@bot:x', {
+        PresentationKeys.suggestions: {
+          'id': '19',
+          'entries': [mine],
+        },
+      }, type: PresentationTypes.suggestions);
+      expect(SuggestionOffer.ofEvent(nested)!.id, '19');
+    },
+  );
+
   test('Antwort-Inhalt', () {
     final o = SuggestionOffer.ofEvent(offer([all, mine]))!;
     expect(suggestionReplyContent(o, 1, 0), {

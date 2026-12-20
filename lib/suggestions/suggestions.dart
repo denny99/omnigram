@@ -52,7 +52,13 @@ class SuggestionOffer {
   /// Das Angebot an [event] (an einer Nachricht oder als eigenes Event).
   static SuggestionOffer? ofEvent(Event event) {
     if (event.redacted) return null;
-    final block = event.content[PresentationKeys.suggestions];
+    // Als eigenes Event darf der Block der ganze Inhalt sein, an einer
+    // Nachricht steht er unter seinem Schlüssel.
+    final block =
+        event.type == PresentationTypes.suggestions &&
+            event.content['entries'] is List
+        ? event.content
+        : event.content[PresentationKeys.suggestions];
     if (block is! Map) return null;
     final id = block['id'];
     final entries = block['entries'];

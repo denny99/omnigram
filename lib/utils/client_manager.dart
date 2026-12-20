@@ -7,6 +7,7 @@ import 'package:collection/collection.dart';
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/presentation/presentation_events.dart';
 import 'package:fluffychat/utils/custom_http_client.dart';
 import 'package:fluffychat/utils/custom_image_resizer.dart';
 import 'package:fluffychat/utils/init_with_restore.dart';
@@ -138,6 +139,9 @@ abstract class ClientManager {
         'im.ponies.room_emotes',
         // To display call state in chat list
         MatrixRtcCallMember.eventType,
+        // Messenger (Präsentationsmodus): der Raum-Marker, damit
+        // `isPresentationRoom` auch für noch nicht geöffnete Räume stimmt.
+        PresentationTypes.marker,
       },
       customImageResizer: PlatformInfos.supportsCustomImageResizer
           ? customImageResizer

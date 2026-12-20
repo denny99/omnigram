@@ -287,6 +287,13 @@ void main() {
         ]);
         expect(off.overlay, isNull);
         expect(off.map, isNotNull);
+        // Medien-IDs hängen an der Adresse: neue Karte, neues Event.
+        final a = s.mediaEvent(room, s.map!.image!);
+        final b = s.mediaEvent(
+          room,
+          const PresentationMedia({'url': 'mxc://x/m2'}),
+        );
+        expect(a.eventId, isNot(b.eventId));
       },
     );
 

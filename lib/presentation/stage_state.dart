@@ -108,10 +108,12 @@ class StageState {
   /// Füllt die Karte die Bühne (ohne Bild)?
   bool get bigMap => map?.big ?? false;
 
-  /// Ein künstliches Bild-Event für ein Medium dieser Szene, mit fester ID
-  /// (`<scene>#<path>`), für `MxcImage(event:)`.
-  Event mediaEvent(Room room, PresentationMedia media, String path) =>
-      media.toEvent(room, '${sceneEventId ?? 'stage'}#$path');
+  /// Ein künstliches Bild-Event für ein Medium dieser Szene, für
+  /// `MxcImage(event:)`. Die ID hängt an der mxc-Adresse (`<scene>#<mxc>`),
+  /// damit ein neues Bild (etwa eine neue Karte bei `keep`) nie aus dem Cache
+  /// des alten kommt; [path] nur, wenn das Medium keine Adresse hat.
+  Event mediaEvent(Room room, PresentationMedia media, [String path = '']) =>
+      media.toEvent(room, '${sceneEventId ?? 'stage'}#${media.mxc ?? path}');
 
   /// Das Bild, das steht: das Szenen-Event, nach einem Rückblick die letzte
   /// Folie, nach einem Clip [after] (wenn da).
@@ -346,6 +348,9 @@ class PresentationController extends ChangeNotifier {
   bool gmTyping = false;
 
   Future<void> start() async {
+    // Vor getTimeline (das postLoad aufruft) ist nur wichtiger State geladen.
+    await room.postLoad();
+    if (_disposed) return;
     _marker = PresentationMarker.of(room);
     _readState();
     final timeline = await room.getTimeline(
