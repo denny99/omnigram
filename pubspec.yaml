@@ -127,6 +127,9 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+  # Messenger (Präsentation): 2.5D-Parallaxe der Bühne.
+  shaders:
+    - shaders/stage_parallax.frag
   assets:
     - assets/
     - assets/logo/mini/

@@ -9,8 +9,10 @@
 // Rückblick, Abspann, Status, Spotlight).
 import 'package:fluffychat/config/app_colors.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/presentation/stage_layers.dart';
 import 'package:fluffychat/presentation/stage_overlays.dart';
 import 'package:fluffychat/presentation/stage_palette.dart';
+import 'package:fluffychat/presentation/stage_parallax.dart';
 import 'package:fluffychat/presentation/stage_state.dart';
 import 'package:fluffychat/presentation/stage_weather.dart';
 import 'package:fluffychat/widgets/motion.dart';
@@ -326,12 +328,18 @@ class _PresentationStageState extends State<PresentationStage>
     }
   }
 
-  // Ein Clip spielt, wie er ist (ohne Drift).
+  // Ein Clip spielt, wie er ist (ohne Drift); die Parallaxe zeichnet ihren
+  // Ken Burns selbst.
   bool get _kbActive =>
       !_reduced &&
       !_shown.still &&
       _shown.kind != StageKind.video &&
+      !_parallax &&
       _pictureOf(_shown) != null;
+
+  bool get _parallax =>
+      StageParallax.wants(_shown, reduced: _reduced) &&
+      (widget.layers[StageSlot.scene]?.contains(parallaxLayer) ?? false);
 
   void _syncKb() {
     if (_kbActive) {
@@ -444,6 +452,7 @@ class _PresentationStageState extends State<PresentationStage>
         pictureBuilder: widget.pictureBuilder,
         reduced: _reduced,
         liveChangeId: _liveChangeId,
+        kenBurnsFlip: _kbFlip,
         child: Builder(builder: (context) => _build(context, s)),
       ),
     );
@@ -489,7 +498,14 @@ class _PresentationStageState extends State<PresentationStage>
               key: const ValueKey('stage-weather'),
               child: _drift(t, _kbFlip, weather),
             ),
-            ...overWeather,
+            // Die Karte & Co. blenden mit der Szene ein (wie die
+            // Bildunterschrift); die Hülle bleibt immer gleich, damit ihr
+            // State (Tippen, Gleiten) hält.
+            Opacity(
+              key: const ValueKey('stage-over-weather'),
+              opacity: newO,
+              child: Stack(fit: StackFit.expand, children: overWeather),
+            ),
             Opacity(
               key: const ValueKey('stage-caption'),
               opacity: newO,
@@ -586,11 +602,15 @@ class StageScope extends InheritedWidget {
   /// `animateStage` beim nächsten Refold wieder auf false.
   final String? liveChangeId;
 
+  /// Richtung des Ken Burns der gezeigten Szene (wechselt je Szene).
+  final bool kenBurnsFlip;
+
   const StageScope({
     required this.shown,
     required this.pictureBuilder,
     required this.reduced,
     required this.liveChangeId,
+    this.kenBurnsFlip = false,
     required super.child,
     super.key,
   });
@@ -612,11 +632,18 @@ class StageScope extends InheritedWidget {
       !identical(old.shown, shown) ||
       old.pictureBuilder != pictureBuilder ||
       old.reduced != reduced ||
-      old.liveChangeId != liveChangeId;
+      old.liveChangeId != liveChangeId ||
+      old.kenBurnsFlip != kenBurnsFlip;
+}
+
+/// Test-Keys der Bildunterschrift.
+abstract final class StageCaption {
+  /// Text einer Textszene als Band unten (wenn eine Karte da ist).
+  static const bandKey = ValueKey('stage-caption-band');
 }
 
 /// Titel unten über einem Verlauf, oder Titel und Text groß (Textszene,
-/// `show_text`).
+/// `show_text`); mit Karte Titel und Text als Band unten.
 class _StageCaption extends StatelessWidget {
   final StageState stage;
   final bool showTitle;
@@ -635,6 +662,58 @@ class _StageCaption extends StatelessWidget {
     ];
     final textScene =
         stage.kind == StageKind.text || (stage.showText && text.isNotEmpty);
+    // Mit Karte wird der Text ein Band unten, damit die Karte sichtbar
+    // bleibt (die Karte füllt in einer Textszene die Bühne).
+    if (textScene &&
+        stage.map?.image != null &&
+        (title.isNotEmpty || text.isNotEmpty)) {
+      return IgnorePointer(
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: Container(
+            key: StageCaption.bandKey,
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(16, 28, 16, 12),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.transparent, Colors.black.withAlpha(199)],
+                stops: const [0, 0.35],
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (title.isNotEmpty)
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: colors.onMedia,
+                      fontWeight: FontWeight.w600,
+                      shadows: shadows,
+                    ),
+                  ),
+                if (text.isNotEmpty)
+                  Text(
+                    text,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: colors.onMedia,
+                      shadows: shadows,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     if (textScene && (title.isNotEmpty || text.isNotEmpty)) {
       return ColoredBox(
         color: stage.kind == StageKind.text

@@ -18,6 +18,7 @@ import 'package:fluffychat/presentation/stage_clip.dart';
 import 'package:fluffychat/presentation/stage_film.dart';
 import 'package:fluffychat/presentation/stage_hud.dart';
 import 'package:fluffychat/presentation/stage_map.dart';
+import 'package:fluffychat/presentation/stage_parallax.dart';
 import 'package:fluffychat/presentation/stage_state.dart';
 import 'package:fluffychat/presentation/stage_view.dart';
 import 'package:material_ui/material_ui.dart';
@@ -43,6 +44,16 @@ Widget? slidesLayer(BuildContext context, PresentationController c) =>
     ? StageSlides(key: const ValueKey('stage-slides-layer'), controller: c)
     : null;
 
+/// Die 2.5D-Parallaxe einer Bildszene mit Tiefenkarte (ersetzt das Bild;
+/// zeichnet ihren eigenen Ken Burns, die Bühne nimmt sie darum aus ihrem
+/// aus).
+Widget? parallaxLayer(BuildContext context, PresentationController c) {
+  final scope = StageScope.of(context);
+  return StageParallax.wants(scope.shown, reduced: scope.reduced)
+      ? StageParallax(key: StageParallax.layerKey, controller: c)
+      : null;
+}
+
 Widget mapLayer(BuildContext context, PresentationController c) =>
     StageMapView(key: const ValueKey('stage-map-layer'), controller: c);
 
@@ -51,7 +62,7 @@ Widget creditsLayer(BuildContext context, PresentationController c) =>
 
 /// Alle Standard-Schichten je Platz.
 const Map<StageSlot, List<StageLayerBuilder>> stageLayers = {
-  StageSlot.scene: [clipLayer, slidesLayer],
+  StageSlot.scene: [clipLayer, slidesLayer, parallaxLayer],
   StageSlot.overWeather: [mapLayer],
   StageSlot.hud: [statusLayer, spotlightLayer, diceLayer],
   StageSlot.front: [creditsLayer],

@@ -56,6 +56,11 @@ class MxcImage extends StatefulWidget {
     }
   }
 
+  /// Messenger (Präsentation): die Bytes unter [cacheKey] im Cache
+  /// [cacheName], oder null.
+  static Uint8List? cachedData(String cacheName, String cacheKey) =>
+      _MxcImageState._imageDataCaches[cacheName]?[cacheKey];
+
   const MxcImage({
     this.uri,
     this.event,
