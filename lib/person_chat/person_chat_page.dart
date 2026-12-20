@@ -37,6 +37,7 @@ import 'package:fluffychat/pages/chat/trust_user_key_dialog.dart';
 import 'package:fluffychat/pages/chat_list/chat_removal.dart';
 import 'package:fluffychat/presentation/presentation_events.dart';
 import 'package:fluffychat/presentation/stage_host.dart';
+import 'package:fluffychat/presentation/stage_layers.dart';
 import 'package:fluffychat/suggestions/suggestion_chips.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
@@ -2163,6 +2164,7 @@ class _PersonChatPageState extends State<PersonChatPage>
                             onSend: _send,
                             events: () =>
                                 _timelines[room.id]?.events ?? const <Event>[],
+                            layers: stageLayers,
                           ),
                         // Messenger (Bewegung): Einladung und Verlauf blenden
                         // ineinander über, Zustandsleiste und Eingabe klappen

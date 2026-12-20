@@ -3632,5 +3632,9 @@
     "presentationStage": "Bühne",
     "presentationCollapseStage": "Bühne einklappen",
     "presentationExpandStage": "Bühne aufklappen",
-    "presentationOpenFullscreen": "Vollbild"
+    "presentationOpenFullscreen": "Vollbild",
+    "presentationFoes": "Gegner",
+    "presentationShowStatus": "Werte zeigen",
+    "presentationHideStatus": "Werte ausblenden",
+    "presentationSpotlightTurn": "{name} ist dran"
 }

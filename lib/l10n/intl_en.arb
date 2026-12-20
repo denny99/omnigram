@@ -7065,5 +7065,26 @@
     "presentationOpenFullscreen": "Full screen",
     "@presentationOpenFullscreen": {
         "description": "Tooltip and screen-reader label: opens the presentation stage in full screen"
+    },
+    "presentationFoes": "Foes",
+    "@presentationFoes": {
+        "description": "Separator above the foes in the status list on the presentation stage"
+    },
+    "presentationShowStatus": "Show values",
+    "@presentationShowStatus": {
+        "description": "Button on the presentation stage (phone) that opens the heroes' and foes' values"
+    },
+    "presentationHideStatus": "Hide values",
+    "@presentationHideStatus": {
+        "description": "Button on the presentation stage (phone) that folds the values back into a small button"
+    },
+    "presentationSpotlightTurn": "{name}'s turn",
+    "@presentationSpotlightTurn": {
+        "description": "Spotlight pill on the presentation stage: whose turn it is",
+        "placeholders": {
+            "name": {
+                "type": "String"
+            }
+        }
     }
 }

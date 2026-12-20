@@ -34,6 +34,9 @@ class PresentationStageHost extends StatefulWidget {
   final PresentationController? controller;
   final StagePictureBuilder pictureBuilder;
 
+  /// Lädt ein neues Bild vor dem Übergang (siehe [PresentationStage.precache]).
+  final StagePicturePrecache? precache;
+
   /// Weitere Schichten der Bühne (siehe [StageSlot]), im Chat und im
   /// Vollbild.
   final Map<StageSlot, List<StageLayerBuilder>> layers;
@@ -45,6 +48,7 @@ class PresentationStageHost extends StatefulWidget {
     required this.events,
     this.controller,
     this.pictureBuilder = PresentationStage.defaultPicture,
+    this.precache,
     this.layers = const {},
     super.key,
   });
@@ -117,6 +121,7 @@ class _PresentationStageHostState extends State<PresentationStageHost> {
         onSend: widget.onSend,
         events: widget.events,
         pictureBuilder: widget.pictureBuilder,
+        precache: widget.precache,
         layers: widget.layers,
         closeOnPortrait: auto,
       ),
@@ -192,6 +197,7 @@ class _PresentationStageHostState extends State<PresentationStageHost> {
                             child: PresentationStage(
                               controller: _controller,
                               pictureBuilder: widget.pictureBuilder,
+                              precache: widget.precache,
                               layers: widget.layers,
                             ),
                           ),
@@ -261,6 +267,7 @@ class PresentationFullscreen extends StatefulWidget {
   final Future<void> Function() onSend;
   final StageEvents events;
   final StagePictureBuilder pictureBuilder;
+  final StagePicturePrecache? precache;
   final Map<StageSlot, List<StageLayerBuilder>> layers;
 
   /// Von selbst im Querformat geöffnet: im Hochformat wieder schließen.
@@ -272,6 +279,7 @@ class PresentationFullscreen extends StatefulWidget {
     required this.onSend,
     required this.events,
     this.pictureBuilder = PresentationStage.defaultPicture,
+    this.precache,
     this.layers = const {},
     this.closeOnPortrait = false,
     super.key,
@@ -372,6 +380,7 @@ class _PresentationFullscreenState extends State<PresentationFullscreen> {
           PresentationStage(
             controller: c,
             pictureBuilder: widget.pictureBuilder,
+            precache: widget.precache,
             layers: widget.layers,
             showTitle: line == null,
           ),

@@ -22,6 +22,10 @@ import 'package:matrix/matrix.dart';
 typedef StagePictureBuilder =
     Widget Function(BuildContext context, Event picture);
 
+/// Lädt das Bild einer neuen Szene, bevor der Übergang beginnt.
+typedef StagePicturePrecache =
+    Future<void> Function(BuildContext context, Event picture);
+
 /// Eine weitere Schicht der Bühne; null = an dieser Stelle nichts. Jede
 /// Schicht braucht einen festen Key, damit sie und ihre Nachbarn nicht neu
 /// aufgebaut werden, wenn andere Schichten kommen oder gehen.
@@ -39,10 +43,10 @@ enum StageSlot {
   /// (Tiefen-Parallaxe).
   drifting,
 
-  /// Über dem Wetter, unter Titel und Vignette (Karte, Würfel, Fundstück).
+  /// Über dem Wetter, unter Titel und Vignette (Karte, Fundstück).
   overWeather,
 
-  /// Über Titel und Vignette (Status-Chips, Spotlight).
+  /// Über Titel und Vignette (Status-Chips, Spotlight, Würfel).
   hud,
 
   /// Ganz vorn, nur unter dem Blitz (Abspann, „Was bisher geschah“).
@@ -55,6 +59,11 @@ class PresentationStage extends StatefulWidget {
   /// Wie das Bild gezeichnet wird; Standard: [MxcImage] in voller Größe.
   final StagePictureBuilder pictureBuilder;
 
+  /// Lädt ein live gekommenes Bild, bevor sein Übergang beginnt (höchstens
+  /// [precacheCap] lang). null = [defaultPrecache], wenn [pictureBuilder]
+  /// der Standard ist, sonst ohne Vorladen (Tests mit eigenem Bild).
+  final StagePicturePrecache? precache;
+
   /// Weitere Schichten je Platz.
   final Map<StageSlot, List<StageLayerBuilder>> layers;
 
@@ -65,6 +74,7 @@ class PresentationStage extends StatefulWidget {
   const PresentationStage({
     required this.controller,
     this.pictureBuilder = defaultPicture,
+    this.precache,
     this.layers = const {},
     this.showTitle = true,
     super.key,
@@ -83,11 +93,33 @@ class PresentationStage extends StatefulWidget {
   static Widget defaultPicture(BuildContext context, Event picture) => MxcImage(
     key: ValueKey(picture.eventId),
     event: picture,
+    // Über den Cache findet das Bild die Bytes, die [defaultPrecache] schon
+    // geladen hat, und steht im ersten Frame.
+    cacheKey: picture.eventId,
+    cacheName: pictureCacheName,
     isThumbnail: false,
     fit: BoxFit.cover,
     width: double.infinity,
     height: double.infinity,
   );
+
+  /// Cache der Bühnenbilder in [MxcImage].
+  static const pictureCacheName = 'presentation-stage';
+
+  /// Wie lange ein Übergang höchstens auf sein Bild wartet.
+  static const precacheCap = Duration(seconds: 4);
+
+  /// Lädt [picture] herunter, legt die Bytes in den Cache von [MxcImage]
+  /// (die letzten vier Bilder bleiben) und dekodiert sie vorab.
+  static Future<void> defaultPrecache(
+    BuildContext context,
+    Event picture,
+  ) async {
+    final file = await picture.downloadAndDecryptAttachment();
+    MxcImage.putCache(pictureCacheName, picture.eventId, file.bytes, keep: 4);
+    if (!context.mounted) return;
+    await precacheImage(MemoryImage(file.bytes), context);
+  }
 
   @override
   State<PresentationStage> createState() => _PresentationStageState();
@@ -144,6 +176,8 @@ class _PresentationStageState extends State<PresentationStage>
       widget.controller.addListener(_onChange);
       _shown = widget.controller.stage;
       _old = null;
+      _preloadGeneration++;
+      _preloadingScene = null;
       _syncKb();
     }
   }
@@ -167,22 +201,68 @@ class _PresentationStageState extends State<PresentationStage>
     final s = _c.stage;
     if (s.changeEventId != _shown.changeEventId) {
       final live = _c.animateStage;
-      if (s.sceneEventId != _shown.sceneEventId) {
-        if (live && s.sceneChanged && !_reduced) {
-          _startTransition(s);
-        } else {
-          _txGeneration++;
-          _old = null;
-          _tx.value = 1;
-        }
-        _kbFlip = !_kbFlip;
-        _kb.value = 0;
-      }
-      if (live && s.effect != null) _fire(s.effect!);
-      _shown = s;
-      _syncKb();
+      if (!_preload(s, live)) _apply(s, live);
     }
     if (mounted) setState(() {});
+  }
+
+  /// Szene, deren Bild gerade vorlädt, und die Zählung dazu: ein neuerer
+  /// Wechsel macht ein laufendes Vorladen ungültig.
+  String? _preloadingScene;
+  int _preloadGeneration = 0;
+
+  StagePicturePrecache? get _precache =>
+      widget.precache ??
+      (identical(widget.pictureBuilder, PresentationStage.defaultPicture)
+          ? PresentationStage.defaultPrecache
+          : null);
+
+  /// Kommt live eine neue Szene mit Bild, lädt das Bild erst (höchstens
+  /// [PresentationStage.precacheCap]); bis dahin bleibt die alte Szene
+  /// stehen. Danach läuft der Übergang mit dem dann aktuellen Stand.
+  /// true = der Wechsel wartet aufs Bild.
+  bool _preload(StageState s, bool live) {
+    if (!live || !s.sceneChanged || _reduced) return false;
+    if (s.sceneEventId == _shown.sceneEventId) return false;
+    if (s.sceneEventId == _preloadingScene) return true;
+    final picture = _pictureOf(s);
+    final precache = _precache;
+    if (picture == null || precache == null) return false;
+    _preloadingScene = s.sceneEventId;
+    final generation = ++_preloadGeneration;
+    precache(context, picture)
+        .timeout(PresentationStage.precacheCap)
+        .catchError(
+          (Object e, StackTrace st) =>
+              Logs().w('Präsentation: Bild nicht vorgeladen', e, st),
+        )
+        .whenComplete(() {
+          if (!mounted || generation != _preloadGeneration) return;
+          _apply(_c.stage, live);
+          setState(() {});
+        });
+    return true;
+  }
+
+  /// Zeigt den Stand [s]: Übergang zur neuen Szene, Effekt.
+  void _apply(StageState s, bool live) {
+    _preloadGeneration++;
+    _preloadingScene = null;
+    if (s.changeEventId == _shown.changeEventId) return;
+    if (s.sceneEventId != _shown.sceneEventId) {
+      if (live && s.sceneChanged && !_reduced) {
+        _startTransition(s);
+      } else {
+        _txGeneration++;
+        _old = null;
+        _tx.value = 1;
+      }
+      _kbFlip = !_kbFlip;
+      _kb.value = 0;
+    }
+    if (live && s.effect != null) _fire(s.effect!);
+    _shown = s;
+    _syncKb();
   }
 
   void _startTransition(StageState next) {
@@ -328,7 +408,8 @@ class _PresentationStageState extends State<PresentationStage>
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final s = _c.stage;
+    // Lädt das Bild der neuen Szene noch, bleibt die gezeigte stehen.
+    final s = _preloadingScene != null ? _shown : _c.stage;
     final old = _old;
     final oldKb = _oldKb;
     final current = _scene(context, s, current: true);
