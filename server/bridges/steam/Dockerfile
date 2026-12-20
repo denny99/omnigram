@@ -2,7 +2,7 @@
 # hat, lädt die Bridge beim Start nicht wieder ein; eine neue Nachricht holt einen zurück. Dazu der Befehl
 # `friends` (ganze Freundesliste in einer Antwort, für die Kontakte der Messenger-App) und der
 # Online-Status der Freunde als Matrix-Status ihrer Ghosts (online / abwesend / zuletzt online). Quelltext mit
-# dem Patch als Commit: ~/IdeaProjects/privat/matrix-steam-bridge, Branch messenger. messenger-left-groups.patch:
+# dem Patch als Commit: ~/IdeaProjects/privat/mautrix-steam, Branch messenger. messenger-left-groups.patch:
 # Gruppen, aus denen man in Steam ausgetreten ist, löscht die Bridge beim Start samt Kanälen.
 # messenger-sync-dms.patch: Befehl `sync-dms [Tage]` legt Chats mit Verlauf für Freunde an, mit denen es zuletzt
 # Nachrichten gab. messenger-rich-presence.patch (C#-Dienst steamkit-service): Rich Presence mit
