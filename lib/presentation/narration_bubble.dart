@@ -101,15 +101,16 @@ class NarrationBubble extends StatelessWidget {
     );
   }
 
-  /// [event] mit dem Dateinamen als body: so zeigt der Abspieler keinen Text.
+  /// [event] mit dem Dateinamen als body und ohne formatted_body: so zeigt der Abspieler keinen Text (der Klartext
+  /// käme sonst aus formatted_body und zählte als Bildunterschrift).
   static Event withoutCaption(Event event) {
     final name =
         event.content.tryGet<String>('filename') ??
         event.content.tryGet('body');
-    return Event.fromJson({
-      ...event.toJson(),
-      'content': {...event.content, 'body': name},
-    }, event.room);
+    final content = {...event.content, 'body': name}
+      ..remove('format')
+      ..remove('formatted_body');
+    return Event.fromJson({...event.toJson(), 'content': content}, event.room);
   }
 }
 

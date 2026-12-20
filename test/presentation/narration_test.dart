@@ -4,6 +4,7 @@ import 'package:fluffychat/presentation/presentation_events.dart';
 import 'package:fluffychat/presentation/stage_host.dart';
 import 'package:fluffychat/presentation/stage_state.dart';
 import 'package:fluffychat/presentation/stage_voice.dart';
+import 'package:fluffychat/utils/file_description.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
@@ -66,6 +67,9 @@ void main() {
       'filename': 'antwort.wav',
       'url': 'mxc://x/antwort',
       'info': {'mimetype': 'audio/wav', 'duration': 6000},
+      'format': 'org.matrix.custom.html',
+      'formatted_body':
+          'Die Tür knarrt.<br><br><strong>Horst</strong>: „Wer da?“',
     },
     PresentationKeys.line: _block,
   });
@@ -120,6 +124,9 @@ void main() {
     expect(find.text('Stille.'), findsOneWidget);
     expect(given?.body, 'antwort.wav');
     expect(given?.messageType, MessageTypes.Audio);
+    // Keine Bildunterschrift im Abspieler: auch der formatierte Text ist weg.
+    expect(given?.content['formatted_body'], isNull);
+    expect(given?.fileDescription, isNull);
   });
 
   PresentationMoment<NarrationLine> moment(Event e, {required bool live}) =>
