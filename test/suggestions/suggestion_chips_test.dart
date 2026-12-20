@@ -160,4 +160,72 @@ void main() {
       lessThan(844 * 0.15 + 12),
     );
   });
+
+  testWidgets('Die Zeile bleibt am Ende stehen, statt zurückzuspringen', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const options = [
+      'Wir schleichen leise über die alte Hängebrücke',
+      'Wir warten im Schatten der Felsen auf die Nacht',
+      'Wir rufen laut nach dem Fährmann am anderen Ufer',
+      'Wir kehren um und suchen einen anderen Weg',
+    ];
+    final offer = ev(room, '@bot:x', {
+      'msgtype': 'm.text',
+      'body': 'Was tut ihr?',
+      PresentationKeys.suggestions: {
+        'id': '19',
+        'entries': [
+          {'for': null, 'ask': 'Was tut ihr?', 'options': options},
+        ],
+      },
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('de'),
+        localizationsDelegates: L10n.localizationsDelegates,
+        supportedLocales: L10n.supportedLocales,
+        home: Scaffold(
+          body: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              SuggestionChips(
+                room: room,
+                events: [offer],
+                onSend: (room, content) async {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final row = find.byKey(const Key('suggestion_row'));
+    ScrollPosition position() => tester
+        .state<ScrollableState>(
+          find.descendant(of: row, matching: find.byType(Scrollable)),
+        )
+        .position;
+    // Mit dem Finger bis ganz ans Ende wischen.
+    for (var i = 0; i < 10; i++) {
+      await tester.drag(row, const Offset(-300, 0));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    final max = position().maxScrollExtent;
+    expect(max, greaterThan(0));
+    expect(position().pixels, max);
+    // Noch ein paar Bilder später steht sie immer noch dort.
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(position().pixels, max);
+    // Die Maske bleibt im Baum, nur ihr Verlauf wechselt.
+    expect(find.byType(ShaderMask), findsOneWidget);
+  });
 }
