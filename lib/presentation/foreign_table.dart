@@ -1,4 +1,5 @@
 import 'package:fluffychat/presentation/presentation_events.dart';
+import 'package:fluffychat/utils/matrix_sdk_extensions/filtered_timeline_extension.dart';
 import 'package:matrix/matrix.dart';
 
 /// Messenger (Präsentation in fremden Gruppen): spielt eine Kampagne von
@@ -25,6 +26,14 @@ abstract final class ForeignTable {
 
   static const _ghostLocalpart = '@dndstudio_gm:';
 
+  /// Präfix eines weitergeleiteten Bildes: mit dem Format aus dem README
+  /// der Bridge `SL: <Titel>`, mit dem Standard von mautrix-go
+  /// `SL sent an image: <Titel>` (ohne Titel nur `SL sent an image`).
+  static final _imagePrefix = RegExp(r'^SL(?: sent an image)?(?::\s*|$)');
+
+  /// Unterschrift einer weitergeleiteten Stimme mit dem Standardformat.
+  static const _audioDefault = '$speaker sent an audio file';
+
   /// Wie weit [isTable] im Verlauf zurückschaut.
   static const scanLimit = 300;
 
@@ -44,7 +53,7 @@ abstract final class ForeignTable {
   /// `formatted_body` ohne `<b>SL</b>: ` / `<strong>SL</strong>: ` / `SL: `.
   static String stripHtml(String html) {
     final m = RegExp(
-      r'^\s*(?:<(b|strong)>\s*SL\s*</\1>|SL)\s*:\s*',
+      r'^\s*(?:<(b|strong)>\s*SL\s*</\1>|SL)(?: sent an image)?\s*:\s*',
     ).firstMatch(html);
     return m == null ? html : html.substring(m.end);
   }
@@ -73,7 +82,8 @@ abstract final class ForeignTable {
   static String? sceneTitleOf(Event e) {
     if (!_isMessage(e) || e.messageType != MessageTypes.Image) return null;
     final body = e.body.trim();
-    if (hasPrefix(body)) return strip(body).trim();
+    final m = _imagePrefix.firstMatch(body);
+    if (m != null) return body.substring(m.end).trim();
     if (!isGhost(e.senderId)) return null;
     // Ohne Unterschrift ist body der Dateiname: dann ohne Titel.
     final filename = e.content.tryGet<String>('filename');
@@ -98,6 +108,7 @@ abstract final class ForeignTable {
     return filename == '$speaker.ogg' ||
         body == speaker ||
         body == '$speaker.ogg' ||
+        body.startsWith(_audioDefault) ||
         hasPrefix(body);
   }
 
@@ -127,21 +138,23 @@ abstract final class ForeignTable {
 
   /// Der Teil von [isTable], der nur auf die Events schaut.
   static bool looksLikeTable(List<Event> eventsNewestFirst) {
-    final n = eventsNewestFirst.length < scanLimit
-        ? eventsNewestFirst.length
-        : scanLimit;
-    for (var i = 0; i < n; i++) {
-      final e = eventsNewestFirst[i];
+    // Reaktionen und Bearbeitungen trennen kein Paar aus Text und Stimme.
+    final visible = eventsNewestFirst
+        .take(scanLimit)
+        .toList()
+        .filterByVisibleInGui();
+    for (final e in visible) {
       if (!_isMessage(e)) continue;
       if (isGhost(e.senderId)) return true;
       if (offerOf(e) != null) return true;
-      if (e.messageType == MessageTypes.Image && hasPrefix(e.body.trim())) {
+      if (e.messageType == MessageTypes.Image &&
+          _imagePrefix.hasMatch(e.body.trim())) {
         return true;
       }
       if (e.messageType == MessageTypes.Audio && hasSpeakerLabel(e)) {
         return true;
       }
-      if (textOf(e) != null && voiceFor(e, eventsNewestFirst) != null) {
+      if (textOf(e) != null && voiceFor(e, visible) != null) {
         return true;
       }
     }
@@ -188,6 +201,7 @@ abstract final class ForeignTable {
   static ({Event event, ForeignOffer offer})? openOffer(
     Iterable<Event> eventsNewestFirst,
   ) {
+    Event? voice;
     for (final e in eventsNewestFirst) {
       if (!_isMessage(e)) continue;
       if (e.relationshipType == RelationshipTypes.edit ||
@@ -196,11 +210,18 @@ abstract final class ForeignTable {
       }
       final text = textOf(e);
       if (text != null) {
+        // Eine unbeschriftete Stimme danach gehört nur zu einer SL-Nachricht
+        // desselben Absenders direkt davor (wie in [isPairedVoice]).
+        if (voice != null && voice.senderId != e.senderId) return null;
         final offer = ForeignOffer.parse(text);
         return offer == null ? null : (event: e, offer: offer);
       }
+      // Eine Stimme direkt nach einer anderen Nachricht ist eine Antwort.
+      if (voice != null) return null;
       if (sceneTitleOf(e) != null) continue;
-      if (isVoiceCandidate(e) && (isGhost(e.senderId) || hasSpeakerLabel(e))) {
+      if (isVoiceCandidate(e)) {
+        if (isGhost(e.senderId) || hasSpeakerLabel(e)) continue;
+        voice = e;
         continue;
       }
       // Jede andere Nachricht ist eine Antwort.
@@ -229,8 +250,18 @@ abstract final class ForeignTable {
   /// [e] mit Klartext und `formatted_body` ohne Präfix (für die Anzeige
   /// eines Bildes oder Angebots einer weitergeleiteten Kopie).
   static Event withoutPrefix(Event e) {
-    if (!hasPrefix(e.body)) return e;
-    final content = {...e.content, 'body': strip(e.body)};
+    final String body;
+    final image = e.messageType == MessageTypes.Image
+        ? _imagePrefix.firstMatch(e.body)
+        : null;
+    if (image != null) {
+      body = e.body.substring(image.end);
+    } else if (hasPrefix(e.body)) {
+      body = strip(e.body);
+    } else {
+      return e;
+    }
+    final content = {...e.content, 'body': body};
     final html = e.content.tryGet<String>('formatted_body');
     if (html != null) content['formatted_body'] = stripHtml(html);
     return Event.fromJson({...e.toJson(), 'content': content}, e.room);

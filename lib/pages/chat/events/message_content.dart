@@ -148,7 +148,8 @@ class MessageContent extends StatelessWidget {
       );
     }
     if (event.messageType == MessageTypes.Image &&
-        ForeignTable.hasPrefix(event.body) &&
+        !ForeignTable.isGhost(event.senderId) &&
+        ForeignTable.sceneTitleOf(event) != null &&
         ForeignTable.isTable(event.room, timeline.events)) {
       event = ForeignTable.withoutPrefix(event);
     }

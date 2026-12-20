@@ -177,4 +177,23 @@ void main() {
       );
     },
   );
+
+  test('Bild mit dem Standardformat des Relays', () {
+    final e = ev(room, relay, image('SL sent an image: Die Kapelle'));
+    expect(ForeignTable.sceneTitleOf(e), 'Die Kapelle');
+    expect(ForeignTable.withoutPrefix(e).body, 'Die Kapelle');
+    expect(ForeignTable.looksLikeTable([e]), isTrue);
+    expect(
+      ForeignTable.sceneTitleOf(ev(room, relay, image('SL sent an image'))),
+      '',
+    );
+  });
+
+  test('unbeschriftete Stimme nach dem Angebot lässt es offen', () {
+    final o = ev(room, relay, text('SL: $offerText'));
+    final own = ev(room, relay, voice(filename: null, body: 'audio'));
+    expect(ForeignTable.openOffer([own, o]), isNotNull);
+    final other = ev(room, player, voice(filename: null, body: 'audio'));
+    expect(ForeignTable.openOffer([other, o]), isNull);
+  });
 }
