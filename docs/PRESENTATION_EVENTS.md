@@ -116,7 +116,7 @@ Omnigram flickers the dice for 1.2 s + 90 ms per die, then shows the result for 
 - `com.deltastone.presentation.status`: `{entries: {"Brór": {values: {"HP": "18/22"}, conditions: [], foe: false}}}`.
   A life value (HP, TP, LP, Leben, Ausdauer, Health) at 25 % or less adds a pulsing red frame.
 - `com.deltastone.presentation.spotlight`: `{who, ask, avatar?}`; an empty `who` means none.
-- `com.deltastone.presentation.table`: `{paused}`.
+- `com.deltastone.presentation.table`: `{paused, doing}`. `doing` says what the presenter is busy with: `speaking`, `drawing`, `sound`, `writing`, `reading`, `thinking`, or `""` for nothing. Clients show it in place of the plain typing pill.
 - The game master's ghost typing shows as "the game master is writing …".
 
 ## 8. Finds

@@ -373,6 +373,13 @@ class PresentationController extends ChangeNotifier {
   /// „Spielleitung tut gerade etwas“: der GM-Ghost tippt.
   bool gmTyping = false;
 
+  /// Woran die Spielleitung gerade ist (State table, doing): speaking, drawing, sound, writing, reading, thinking;
+  /// leer: nichts gemeldet.
+  String gmDoing = '';
+
+  /// Die Pille oben auf der Bühne: die Spielleitung tippt oder ist an etwas.
+  bool get gmBusy => gmTyping || gmDoing.isNotEmpty;
+
   Future<void> start() async {
     // Vor getTimeline (das postLoad aufruft) ist nur wichtiger State geladen.
     await room.postLoad();
@@ -448,6 +455,12 @@ class PresentationController extends ChangeNotifier {
     paused =
         _trustedState(PresentationTypes.table, (c) => c['paused'] == true) ??
         false;
+    gmDoing =
+        _trustedState(
+          PresentationTypes.table,
+          (c) => c['doing'] is String ? c['doing'] as String : '',
+        ) ??
+        '';
     _readTyping(notify: false);
     _notify();
   }

@@ -162,6 +162,30 @@ void main() {
     expect(find.text('Das Spiel ist pausiert'), findsOneWidget);
   });
 
+  testWidgets('Die Pille sagt, woran die Spielleitung ist', (tester) async {
+    final c = FakeStage(room)..stage = picture('\$s1');
+    await tester.pumpWidget(_stage(c));
+    await tester.pump(const Duration(milliseconds: 100));
+    c
+      ..gmDoing = 'drawing'
+      ..push();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Spielleitung malt ein Bild …'), findsOneWidget);
+    c
+      ..gmTyping = true
+      ..gmDoing = 'speaking'
+      ..push();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Spielleitung spricht …'), findsOneWidget);
+    c
+      ..gmTyping = false
+      ..gmDoing = ''
+      ..push();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(PresentationStage.typingKey), findsNothing);
+  });
+
   testWidgets('Übergang title: Titelkarte, dann die Szene', (tester) async {
     final c = FakeStage(room)
       ..stage = picture('\$s1', title: 'Archet', weather: 'rain');

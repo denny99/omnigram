@@ -577,7 +577,7 @@ class StageSpotlight extends StatelessWidget {
     final on = scheme.onInverseSurface;
     return AnimatedPadding(
       duration: Motion.of(context, Motion.medium),
-      padding: EdgeInsets.fromLTRB(side, controller.gmTyping ? 48 : 8, side, 0),
+      padding: EdgeInsets.fromLTRB(side, controller.gmBusy ? 48 : 8, side, 0),
       child: Align(
         alignment: Alignment.topCenter,
         child: AnimatedSwitcher(

@@ -579,8 +579,11 @@ class _PresentationStageState extends State<PresentationStage>
             child: Center(
               child: AnimatedSwitcher(
                 duration: Motion.of(context, Motion.medium),
-                child: _c.gmTyping
-                    ? const _TypingPill(key: PresentationStage.typingKey)
+                child: _c.gmBusy
+                    ? _TypingPill(
+                        key: PresentationStage.typingKey,
+                        doing: _c.gmDoing,
+                      )
                     : const SizedBox.shrink(),
               ),
             ),
@@ -949,13 +952,23 @@ class _LowVignetteState extends State<_LowVignette>
   );
 }
 
-/// „Spielleitung schreibt …“ oben auf der Bühne.
+/// „Spielleitung schreibt …“ oben auf der Bühne, oder woran sie gerade ist („malt ein Bild …“).
 class _TypingPill extends StatelessWidget {
-  const _TypingPill({super.key});
+  final String doing;
+  const _TypingPill({super.key, this.doing = ''});
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = L10n.of(context);
+    final (icon, text) = switch (doing) {
+      'speaking' => (Icons.record_voice_over, l10n.presentationGmSpeaking),
+      'drawing' => (Icons.brush, l10n.presentationGmDrawing),
+      'sound' => (Icons.music_note, l10n.presentationGmSound),
+      'reading' => (Icons.menu_book, l10n.presentationGmReading),
+      'thinking' => (Icons.psychology, l10n.presentationGmThinking),
+      _ => (Icons.edit_note, l10n.presentationGmTyping),
+    };
     return Material(
       color: scheme.inverseSurface.withValues(alpha: 0.85),
       shape: const StadiumBorder(),
@@ -964,10 +977,10 @@ class _TypingPill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.edit_note, size: 18, color: scheme.onInverseSurface),
+            Icon(icon, size: 18, color: scheme.onInverseSurface),
             const SizedBox(width: 6),
             Text(
-              L10n.of(context).presentationGmTyping,
+              text,
               style: Theme.of(
                 context,
               ).textTheme.labelLarge?.copyWith(color: scheme.onInverseSurface),

@@ -7046,6 +7046,26 @@
     "@presentationGmTyping": {
         "description": "Pill on the presentation stage while the AI game master is typing"
     },
+    "presentationGmSpeaking": "Game master is speaking …",
+    "@presentationGmSpeaking": {
+        "description": "Pill on the presentation stage while the AI game master is busy (speaking)"
+    },
+    "presentationGmDrawing": "Game master is painting a picture …",
+    "@presentationGmDrawing": {
+        "description": "Pill on the presentation stage while the AI game master is busy (drawing)"
+    },
+    "presentationGmSound": "Game master is making a sound …",
+    "@presentationGmSound": {
+        "description": "Pill on the presentation stage while the AI game master is busy (sound)"
+    },
+    "presentationGmReading": "Game master is looking something up …",
+    "@presentationGmReading": {
+        "description": "Pill on the presentation stage while the AI game master is busy (reading)"
+    },
+    "presentationGmThinking": "Game master is thinking …",
+    "@presentationGmThinking": {
+        "description": "Pill on the presentation stage while the AI game master is busy (thinking)"
+    },
     "presentationPaused": "The game is paused",
     "@presentationPaused": {
         "description": "Overlay text on the presentation stage while the game master has paused the game"
