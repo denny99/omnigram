@@ -58,6 +58,14 @@ itself, installation, translations, community, bug reports about the base app) p
 - **Claude Code sessions as chats:** with the bridge [mautrix-claudecode](https://github.com/denny99/mautrix-claudecode)
   (its own repository) and its Claude Code mod, every local Claude Code session is a chat; a reply there becomes the
   next prompt. Each session stays a separate chat with a Claude Code badge.
+- **Presentation chats:** a room can be a stage. Pictures fill the top of the chat with a slow Ken Burns drift,
+  crossfades and title cards, weather (rain, snow, ash, fog), one-shot effects, lens overlays, maps with markers and
+  fog, clips, recaps and credits; narration runs below and as subtitles in full screen. The first source is
+  [D&D Studio](https://github.com/denny99/dnd-character-creator): with the bridge `mautrix-dndstudio` (private
+  repository) its AI game master's table plays as a chat, so a text adventure with pictures works from the phone. The
+  events are open (`docs/PRESENTATION_EVENTS.md`), so other sources such as slide decks can use them too.
+- **Answer suggestions:** a bot can attach up to four suggested answers to a message; they show as chips above the
+  composer, in any chat. Other clients see them as a numbered list.
 - **Link cards for logins-only links:** a small server-side service, `server/bridges/vorschau/`, builds cards for
   Forge tickets and private GitHub pull requests, issues and commits with the access in its own server config (Forge
   via OAuth). The app asks it directly with its Matrix token, through the same proxy as bridge provisioning, so no bot
