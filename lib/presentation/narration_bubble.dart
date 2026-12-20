@@ -20,6 +20,10 @@ class NarrationBubble extends StatelessWidget {
   /// Platzhalter, der echte braucht `Matrix` über sich.
   final Widget Function(Event audio)? player;
 
+  /// Die Stimme als eigenes Event (fremde Gruppe: `m.audio` gleich nach dem
+  /// Text); sonst ist [event] selbst die Stimme, wenn es `m.audio` ist.
+  final Event? voice;
+
   const NarrationBubble({
     required this.event,
     required this.parts,
@@ -27,6 +31,7 @@ class NarrationBubble extends StatelessWidget {
     required this.linkColor,
     this.fontSize = AppConfig.messageFontSize,
     this.player,
+    this.voice,
     super.key,
   });
 
@@ -53,7 +58,8 @@ class NarrationBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final audio = event.messageType == MessageTypes.Audio;
+    final audio =
+        voice ?? (event.messageType == MessageTypes.Audio ? event : null);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Column(
@@ -83,14 +89,14 @@ class NarrationBubble extends StatelessWidget {
                 ],
               ),
             ),
-          if (audio)
+          if (audio != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               // Der Abspieler ohne Bildunterschrift: der Text steht oben.
               child:
-                  player?.call(withoutCaption(event)) ??
+                  player?.call(withoutCaption(audio)) ??
                   AudioPlayerWidget(
-                    withoutCaption(event),
+                    withoutCaption(audio),
                     color: textColor,
                     linkColor: linkColor,
                     fontSize: fontSize,

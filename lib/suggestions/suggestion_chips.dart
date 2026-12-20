@@ -8,6 +8,7 @@ import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/person_chat/composer_actions.dart';
+import 'package:fluffychat/presentation/foreign_table.dart';
 import 'package:fluffychat/presentation/presentation_events.dart';
 import 'package:fluffychat/suggestions/suggestions.dart';
 import 'package:fluffychat/widgets/motion.dart';
@@ -59,16 +60,18 @@ class _SuggestionChipsState extends State<SuggestionChips> {
     final room = widget.room;
     final me = room?.client.userID;
     // Kann im Kanal nichts rausgehen, auch keine Vorschläge.
-    final found =
+    final blocked =
         room == null ||
-            me == null ||
-            composerBlockedReason(context, room) != null
+        me == null ||
+        composerBlockedReason(context, room) != null;
+    final found = blocked
         ? null
         : openSuggestions(
-            widget.events,
-            myUserId: me,
-            trusted: suggestionTrust(room),
-          );
+                widget.events,
+                myUserId: me,
+                trusted: suggestionTrust(room),
+              ) ??
+              _foreignOffer(room);
     final open = found?.open
         .where((o) => !_sent.contains('${found.offer.id}/${o.index}'))
         .toList();
@@ -161,10 +164,39 @@ class _SuggestionChipsState extends State<SuggestionChips> {
     );
   }
 
+  /// Messenger (Präsentation in fremden Gruppen): das offene Angebot der
+  /// Spielleitung aus einer schlichten Nachricht (siehe [ForeignTable]).
+  ({SuggestionOffer offer, List<OpenSuggestion> open})? _foreignOffer(
+    Room room,
+  ) {
+    final found = ForeignTable.openOffer(widget.events);
+    if (found == null) return null;
+    if (!ForeignTable.isTable(room, widget.events.toList())) return null;
+    final entry = SuggestionEntry(
+      ask: found.offer.question,
+      options: found.offer.options,
+    );
+    return (
+      offer: SuggestionOffer(found.event.eventId, [entry], found.event),
+      open: [(index: 0, entry: entry)],
+    );
+  }
+
+  /// Ein Angebot aus einer schlichten Nachricht (ohne Block).
+  static bool _isForeign(SuggestionOffer offer) =>
+      SuggestionOffer.ofEvent(offer.event) == null;
+
   void _tap(Room room, SuggestionOffer offer, int entry, int option) {
     setState(() => _sent.add('${offer.id}/$entry'));
     widget
-        .onSend(room, suggestionReplyContent(offer, entry, option))
+        .onSend(
+          room,
+          // Am fremden Spieltisch geht die Zahl als schlichter Text raus;
+          // die Bridge ordnet sie der Option zu.
+          _isForeign(offer)
+              ? {'msgtype': MessageTypes.Text, 'body': '${option + 1}'}
+              : suggestionReplyContent(offer, entry, option),
+        )
         .catchError(
           (Object e, StackTrace s) =>
               Logs().w('Antwortvorschlag nicht gesendet', e, s),

@@ -22,7 +22,7 @@ Map<String, Object?> text(String body, {String? html}) => {
 Map<String, Object?> voice({String? body, String? filename = 'SL.ogg'}) => {
   'msgtype': MessageTypes.Audio,
   'body': body ?? filename ?? 'audio',
-  if (filename != null) 'filename': filename,
+  'filename': ?filename,
   'info': {'mimetype': 'audio/ogg'},
   'org.matrix.msc3245.voice': <String, Object?>{},
   'url': 'mxc://x/v',

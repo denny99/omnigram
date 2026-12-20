@@ -64,4 +64,36 @@ void main() {
     }
     expect(find.text('Warten'), findsNothing);
   });
+
+  testWidgets('Angebot der SL in einer fremden Gruppe schickt die Zahl', (
+    tester,
+  ) async {
+    final offer = ev(room, '@signal_denny:y', {
+      'msgtype': 'm.text',
+      'body':
+          'SL: Was tut ihr?\n1. Über die Brücke\n2. Warten\n(Zahl oder eigene Worte)',
+    });
+    final sent = <Map<String, Object?>>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('de'),
+        localizationsDelegates: L10n.localizationsDelegates,
+        supportedLocales: L10n.supportedLocales,
+        home: Scaffold(
+          body: SuggestionChips(
+            room: room,
+            events: [offer],
+            onSend: (room, content) async => sent.add(content),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('Was tut ihr?'), findsOneWidget);
+    await tester.tap(find.text('Warten'));
+    await tester.pump();
+    expect(sent.single, {'msgtype': 'm.text', 'body': '2'});
+  });
 }

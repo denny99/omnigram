@@ -43,6 +43,9 @@ class PresentationStageHost extends StatefulWidget {
   /// Vollbild.
   final Map<StageSlot, List<StageLayerBuilder>> layers;
 
+  /// Fremder Spieltisch (siehe [PresentationController.foreign]).
+  final bool foreign;
+
   const PresentationStageHost({
     required this.room,
     required this.input,
@@ -52,6 +55,7 @@ class PresentationStageHost extends StatefulWidget {
     this.pictureBuilder = PresentationStage.defaultPicture,
     this.precache,
     this.layers = const {},
+    this.foreign = false,
     super.key,
   });
 
@@ -61,7 +65,8 @@ class PresentationStageHost extends StatefulWidget {
 
 class _PresentationStageHostState extends State<PresentationStageHost> {
   late final PresentationController _controller =
-      widget.controller ?? PresentationController(widget.room);
+      widget.controller ??
+      PresentationController(widget.room, foreign: widget.foreign);
   bool _collapsed = false;
   Route<void>? _route;
   NavigatorState? _navigator;

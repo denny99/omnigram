@@ -35,6 +35,7 @@ import 'package:fluffychat/pages/chat/recording_view_model.dart';
 import 'package:fluffychat/pages/chat/seen_by_row.dart';
 import 'package:fluffychat/pages/chat/trust_user_key_dialog.dart';
 import 'package:fluffychat/pages/chat_list/chat_removal.dart';
+import 'package:fluffychat/presentation/foreign_table.dart';
 import 'package:fluffychat/presentation/presentation_events.dart';
 import 'package:fluffychat/presentation/stage_host.dart';
 import 'package:fluffychat/presentation/stage_layers.dart';
@@ -752,6 +753,14 @@ class _PersonChatPageState extends State<PersonChatPage>
     return cutoff;
   }
 
+  /// Messenger (Präsentation in fremden Gruppen): ist [room] ein fremder
+  /// Spieltisch mit Szenenbild im geladenen Verlauf?
+  bool _foreignStage(Room room) {
+    final events = _timelines[room.id]?.events ?? const <Event>[];
+    return ForeignTable.latestScene(events) != null &&
+        ForeignTable.isTable(room, events);
+  }
+
   void _merge() {
     // Messenger (Raum): im Thread nur dessen Nachrichten, ohne Grenze.
     final thread = _thread;
@@ -760,12 +769,23 @@ class _PersonChatPageState extends State<PersonChatPage>
     final items = <_Item>[];
     for (final timeline in _timelines.values) {
       final clearedAt = chatClearedAt(timeline.room); // Messenger (Löschen)
-      for (final event in personChatVisibleEvents(
+      final visible = personChatVisibleEvents(
         timeline.room.id,
         timeline.events,
         thread,
-      )) {
+      );
+      // Messenger (Präsentation in fremden Gruppen): die Stimme einer
+      // Antwort der Spielleitung steht in deren Blase, nicht für sich.
+      bool? foreignTable;
+      for (final event in visible) {
         if (isClearedEvent(event, clearedAt)) continue; // Messenger (Löschen)
+        if (ForeignTable.isPairedVoice(event, visible) &&
+            (foreignTable ??= ForeignTable.isTable(
+              timeline.room,
+              timeline.events,
+            ))) {
+          continue;
+        }
         if (!_showInMerge(event, upper)) continue; // Messenger (Verlauf)
         if (cutoff != null && event.originServerTs.isBefore(cutoff)) continue;
         items.add(_Item(event, timeline));
@@ -2154,12 +2174,16 @@ class _PersonChatPageState extends State<PersonChatPage>
                         // steht die Bühne über dem Verlauf; der Host besitzt
                         // den Controller des Raums (Key: neuer Raum, neuer
                         // Controller).
+                        // Am fremden Spieltisch (Relay in eine Gruppe)
+                        // erst, wenn ein Szenenbild da ist.
                         if (_channel?.room case final room?
                             when banner == RoomStateBanner.none &&
-                                isPresentationRoom(room))
+                                (isPresentationRoom(room) ||
+                                    _foreignStage(room)))
                           PresentationStageHost(
                             key: ValueKey('stage-${room.id}'),
                             room: room,
+                            foreign: !isPresentationRoom(room),
                             input: _input,
                             onSend: _send,
                             events: () =>

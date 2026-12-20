@@ -12,7 +12,10 @@ import 'package:fluffychat/networks/room_display_name.dart';
 import 'package:fluffychat/pages/chat/events/poll.dart';
 import 'package:fluffychat/pages/chat/events/video_player.dart';
 import 'package:fluffychat/pages/image_viewer/image_viewer.dart';
+import 'package:fluffychat/presentation/foreign_table.dart';
 import 'package:fluffychat/presentation/narration_bubble.dart';
+import 'package:fluffychat/presentation/presentation_events.dart';
+import 'package:fluffychat/utils/matrix_sdk_extensions/filtered_timeline_extension.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
@@ -109,11 +112,46 @@ class MessageContent extends StatelessWidget {
 
   /// Der Inhalt von [event]; mit [forwarded] rückt ein Text näher an die
   /// Kopfzeile „Weitergeleitet“ darüber.
+  /// Messenger (Präsentation in fremden Gruppen): Abschnitte und Stimme,
+  /// wenn [event] eine Antwort der Spielleitung an einem fremden Spieltisch
+  /// ist, sonst null.
+  ({List<LinePart> parts, Event? voice})? _foreignAnswer(Event event) {
+    final text = ForeignTable.textOf(event);
+    if (text == null) return null;
+    if (!ForeignTable.isTable(event.room, timeline.events)) return null;
+    final parts = ForeignTable.partsOf(text);
+    if (parts.isEmpty) return null;
+    return (
+      parts: parts,
+      voice: ForeignTable.voiceFor(
+        event,
+        timeline.events.filterByVisibleInGui(),
+      ),
+    );
+  }
+
   Widget _content(BuildContext context, Event event, {bool forwarded = false}) {
     const fontSize = AppConfig.messageFontSize;
     final buttonTextColor = textColor;
     // Messenger (Präsentation): eine Antwort der Spielleitung mit Abschnitten
     // ist eine Blase für sich, mit Stimme samt Abspielknopf.
+    // Messenger (Präsentation in fremden Gruppen): eine Antwort der
+    // Spielleitung aus schlichten Nachrichten, mit der Stimme direkt danach.
+    final foreign = _foreignAnswer(event);
+    if (foreign != null) {
+      return NarrationBubble(
+        event: event,
+        parts: foreign.parts,
+        voice: foreign.voice,
+        textColor: textColor,
+        linkColor: linkColor,
+      );
+    }
+    if (event.messageType == MessageTypes.Image &&
+        ForeignTable.hasPrefix(event.body) &&
+        ForeignTable.isTable(event.room, timeline.events)) {
+      event = ForeignTable.withoutPrefix(event);
+    }
     final narration = NarrationBubble.partsOf(event);
     if (narration != null) {
       return NarrationBubble(

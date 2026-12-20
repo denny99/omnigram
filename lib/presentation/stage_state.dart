@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fluffychat/presentation/foreign_table.dart';
 import 'package:fluffychat/presentation/presentation_events.dart';
 import 'package:flutter/foundation.dart';
 import 'package:matrix/matrix.dart';
@@ -340,7 +341,16 @@ class PresentationController extends ChangeNotifier {
   final Room room;
   final int historyLimit;
 
-  PresentationController(this.room, {this.historyLimit = 300});
+  /// Fremder Spieltisch (Signal-, WhatsApp-, Google-Chat-Gruppe über
+  /// Relay): kein Marker und keine Blöcke; die Bühne zeigt das neueste
+  /// Szenenbild der Spielleitung (siehe [ForeignTable]).
+  final bool foreign;
+
+  PresentationController(
+    this.room, {
+    this.historyLimit = 300,
+    this.foreign = false,
+  });
 
   PresentationMarker? _marker;
   Timeline? _timeline;
@@ -384,6 +394,7 @@ class PresentationController extends ChangeNotifier {
     // Vor getTimeline (das postLoad aufruft) ist nur wichtiger State geladen.
     await room.postLoad();
     if (_disposed) return;
+    if (foreign) return _startForeign();
     _marker = PresentationMarker.of(room);
     _readState();
     final timeline = await room.getTimeline(
@@ -473,8 +484,91 @@ class PresentationController extends ChangeNotifier {
     if (notify) _notify();
   }
 
+  /// Start am fremden Spieltisch: Verlauf laden, bis ein Szenenbild da ist.
+  Future<void> _startForeign() async {
+    final timeline = await room.getTimeline(
+      onUpdate: _refold,
+      onInsert: (_) => _refold(),
+      onChange: (_) => _refold(),
+      onRemove: (_) => _refold(),
+    );
+    if (_disposed) {
+      timeline.cancelSubscriptions();
+      return;
+    }
+    _timeline = timeline;
+    while (timeline.canRequestHistory &&
+        timeline.events.length < historyLimit &&
+        ForeignTable.latestScene(timeline.events) == null) {
+      final before = timeline.events.length;
+      try {
+        await timeline.requestHistory(historyCount: 50);
+      } catch (e, s) {
+        Logs().w('Präsentation: Verlauf nicht geladen', e, s);
+        break;
+      }
+      if (_disposed) return;
+      if (timeline.events.length == before) break;
+    }
+    _refold();
+    loaded = true;
+    _notify();
+  }
+
+  /// Bühne und Untertitel am fremden Spieltisch: das neueste Szenenbild und
+  /// die neueste Antwort der Spielleitung.
+  void _refoldForeign(Timeline timeline) {
+    final events = timeline.events;
+    final previous = stage.changeEventId;
+    final scene = ForeignTable.latestScene(events);
+    final id = scene?.event.eventId;
+    stage = scene == null
+        ? StageState.empty
+        : StageState(
+            kind: StageKind.picture,
+            pictureEvent: scene.event,
+            sceneEventId: id,
+            changeEventId: id,
+            sceneChanged: true,
+            title: scene.title.isEmpty ? null : scene.title,
+          );
+    animateStage = loaded && stage.changeEventId != previous;
+    PresentationMoment<NarrationLine>? found;
+    for (final event in events) {
+      final text = ForeignTable.textOf(event);
+      if (text == null) continue;
+      final old = line;
+      found = old?.event.eventId == event.eventId
+          ? PresentationMoment(
+              NarrationLine(null, text),
+              event,
+              old!.arrivedAt,
+              old.live,
+            )
+          : loaded
+          ? PresentationMoment(
+              NarrationLine(null, text),
+              event,
+              DateTime.now(),
+              true,
+            )
+          : PresentationMoment(
+              NarrationLine(null, text),
+              event,
+              event.originServerTs,
+              false,
+            );
+      break;
+    }
+    line = found;
+    _notify();
+  }
+
   void _refold() {
     final timeline = _timeline;
+    if (foreign && timeline != null && !_disposed) {
+      return _refoldForeign(timeline);
+    }
     final marker = _marker;
     if (timeline == null || marker == null || _disposed) return;
     final events = timeline.events;

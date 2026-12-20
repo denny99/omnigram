@@ -14,6 +14,7 @@ import 'package:fluffychat/networks/room_display_name.dart';
 import 'package:fluffychat/pages/chat/emoji_picker_dialog.dart';
 import 'package:fluffychat/person_chat/delete_on_read_widgets.dart';
 import 'package:fluffychat/person_chat/message_context_menu.dart';
+import 'package:fluffychat/presentation/foreign_table.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/file_description.dart';
@@ -141,7 +142,9 @@ class Message extends StatelessWidget {
     final nextEventSameSender =
         nextEvent != null &&
         {EventTypes.Message, EventTypes.Sticker}.contains(nextEvent!.type) &&
-        nextEvent!.senderId == event.senderId &&
+        // Messenger (Präsentation in fremden Gruppen): SL und der Mensch
+        // hinter demselben Puppet sind verschiedene Sprecher.
+        ForeignTable.sameSpeaker(nextEvent!, event) &&
         nextEvent!.originServerTs.sameEnvironment(event.originServerTs);
 
     final previousEventSameSender =
@@ -150,7 +153,7 @@ class Message extends StatelessWidget {
           EventTypes.Message,
           EventTypes.Sticker,
         }.contains(previousEvent!.type) &&
-        previousEvent!.senderId == event.senderId &&
+        ForeignTable.sameSpeaker(previousEvent!, event) &&
         previousEvent!.originServerTs.sameEnvironment(event.originServerTs);
 
     final textColor = ownMessage
@@ -243,6 +246,10 @@ class Message extends StatelessWidget {
     final onContextMenu = this.onContextMenu;
     final showDetailedTime = selected && onContextMenu == null;
     final sender = event.senderFromMemoryOrFallback;
+    final foreignSpeaker =
+        ForeignTable.isSpeakerEvent(event) &&
+        !ForeignTable.isGhost(event.senderId) &&
+        ForeignTable.isTable(event.room, timeline.events);
 
     final wallpaperTextShadow = !wallpaperMode
         ? null
@@ -403,10 +410,16 @@ class Message extends StatelessWidget {
                                       FutureBuilder<User?>(
                                         future: event.fetchSenderUser(),
                                         builder: (context, snapshot) {
-                                          final displayname =
-                                              snapshot.data
-                                                  ?.calcCleanDisplayname() ??
-                                              sender.calcCleanDisplayname();
+                                          // Messenger (Präsentation in
+                                          // fremden Gruppen): eine
+                                          // weitergeleitete Nachricht der
+                                          // Spielleitung heißt „SL“.
+                                          final displayname = foreignSpeaker
+                                              ? ForeignTable.speaker
+                                              : snapshot.data
+                                                        ?.calcCleanDisplayname() ??
+                                                    sender
+                                                        .calcCleanDisplayname();
                                           return ConstrainedBox(
                                             constraints: BoxConstraints(
                                               maxWidth: 200,
