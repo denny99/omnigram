@@ -73,6 +73,10 @@ const networkSpecs = [
     BridgeSpec('TeamSpeak', 'teamspeak', 'teamspeakbot', 'list-logins'),
     slug: 'teamspeak',
   ),
+  NetworkSpec(
+    BridgeSpec('D&D Studio', 'dndstudio', 'dndstudiobot', 'list-logins'),
+    slug: 'dndstudio',
+  ),
   NetworkSpec(BridgeSpec('Discord', 'discord', 'discordbot', 'ping')),
   NetworkSpec(BridgeSpec('Google Chat', 'googlechat', 'googlechatbot', 'ping')),
 ];

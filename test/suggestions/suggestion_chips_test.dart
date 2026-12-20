@@ -1,0 +1,67 @@
+import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/presentation/presentation_events.dart';
+import 'package:fluffychat/suggestions/suggestion_chips.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:matrix/matrix.dart';
+
+import '../presentation/presentation_test_utils.dart';
+
+void main() {
+  late Client client;
+  late Room room;
+  setUpAll(() async {
+    client = await presentationTestClient('chips_test');
+    room = Room(id: RoomId('!c:x'), client: client);
+  });
+
+  testWidgets('Tipp auf eine Option schickt Text und Markierung', (
+    tester,
+  ) async {
+    final offer = ev(room, '@bot:x', {
+      'msgtype': 'm.text',
+      'body': 'Was tut ihr?\n1. Über die Brücke\n2. Warten',
+      PresentationKeys.suggestions: {
+        'id': '17',
+        'entries': [
+          {
+            'for': null,
+            'ask': 'Was tut ihr?',
+            'options': ['Über die Brücke', 'Warten'],
+          },
+        ],
+      },
+    });
+    final sent = <Map<String, Object?>>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('de'),
+        localizationsDelegates: L10n.localizationsDelegates,
+        supportedLocales: L10n.supportedLocales,
+        home: Scaffold(
+          body: SuggestionChips(
+            room: room,
+            events: [offer],
+            onSend: (room, content) async => sent.add(content),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('Was tut ihr?'), findsOneWidget);
+    expect(find.bySemanticsLabel('Antworten: Warten'), findsOneWidget);
+    await tester.tap(find.text('Warten'));
+    await tester.pump();
+    expect(sent.single, {
+      'msgtype': 'm.text',
+      'body': 'Warten',
+      PresentationKeys.suggestionReply: {'id': '17', 'entry': 0, 'option': 2},
+    });
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('Warten'), findsNothing);
+  });
+}

@@ -7,6 +7,7 @@ import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/link_preview/card_formats.dart';
 import 'package:fluffychat/networks/system_noise.dart';
 import 'package:fluffychat/person_chat/deleted_chats.dart';
+import 'package:fluffychat/presentation/presentation_events.dart';
 import 'package:matrix/matrix.dart';
 
 extension VisibleInGuiExtension on List<Event> {
@@ -72,6 +73,9 @@ extension IsStateExtension on Event {
         // Verlauf, auch nicht als Träger von Lesebestätigungen.
         'com.deltastone.viewing_chat',
       }.contains(type) ||
+      // Messenger (Präsentationsmodus): Bühne, Tisch-State und eigenständige
+      // Antwortvorschläge; die Bühne zeigt sie, der Verlauf nicht.
+      isHiddenPresentationType(type) ||
       type.startsWith('m.key.verification.');
 
   /// Messenger: technische Hinweise der Mail-Bridge zu HTML-Mails, die sie

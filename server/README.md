@@ -255,6 +255,27 @@ ein PDF daraus machen und schickt es zurück. Er speichert nichts. Einrichten st
 
 Prüfen: `curl -X POST https://example.org/_omnigram/converter/convert` antwortet `401` mit `M_MISSING_TOKEN`.
 
+### D&D-Studio-Bridge (optional)
+
+Für den Präsentationsmodus mit [D&D Studio](https://github.com/denny99/dnd-character-creator): Die Bridge
+`mautrix-dndstudio` (privates Repo, Go, bridgev2) hört dem Spieltisch des Studios zu, wie dessen Discord-Bot, und
+spiegelt ihn in einen Raum je Kampagne: Bilder mit Titel, Übergang, Wetter und Effekten, Karten, Clips, Rückblick,
+die Erzählung als Nachrichten der Spielleitung und der NPCs, Würfe, Werte und Antwortvorschläge. Was man im Raum
+schreibt oder antippt, geht als Zug an den Tisch zurück. Claude leitet dabei ganz normal über das MCP des Studios
+(Impro-Modus: ohne Stimme), es braucht kein eigenes Werkzeug.
+
+- **Weg:** Die Bridge verbindet sich von sich aus mit dem Remote-Gate des Studios (Einstellungen des Studios → Remote,
+  Port 37642, Schlüssel `X-DnD-Key`); im Studio ist nichts einzutragen. Sie braucht keinen veröffentlichten Port.
+- **Einrichten** steht im README der Bridge: Compose-Dienst `dndstudio-bridge` im Netz der anderen Bridges, `setup.sh`
+  legt Config, Registrierung und Datenbank an (Relay an, damit auch Mitspieler ohne eigenen Login schreiben können),
+  Synapse neu starten.
+- **Anmelden** im Chat mit `@dndstudiobot` (`login`): Gate-Adresse und Schlüssel; die Nachricht mit dem Schlüssel
+  wird gelöscht.
+- **Spieler zuordnen:** Jeder schreibt im Raum `held <Name>` (oder `ich bin <Name>`). Die Bridge trägt die Matrix-ID
+  im Studio beim Helden ein (`POST /dnd/table/account`, dieselbe Liste wie die Discord-Konten).
+- Die Bühne bauen die Events aus `docs/PRESENTATION_EVENTS.md`; die Bühnenwechsel ohne neues Bild sind Raum-State,
+  damit sie am iPhone nicht pushen.
+
 ## 4. Push
 
 iPhone und Android gehen getrennte Wege. Richte nur ein, was du brauchst.

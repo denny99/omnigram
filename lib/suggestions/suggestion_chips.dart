@@ -1,0 +1,173 @@
+// Messenger (Antwortvorschläge): Bietet die Gegenseite Antworten an (Block
+// `com.deltastone.suggestions`, Spezifikation §9), stehen die offenen
+// Einträge für mich als Chips über der Eingabe. Ein Tipp schickt den Text der
+// Option mit der Markierung `com.deltastone.suggestion_reply`; die eigenen
+// Worte bleiben in der Eingabe immer möglich.
+
+import 'package:fluffychat/config/app_config.dart';
+import 'package:fluffychat/config/themes.dart';
+import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/person_chat/composer_actions.dart';
+import 'package:fluffychat/presentation/presentation_events.dart';
+import 'package:fluffychat/suggestions/suggestions.dart';
+import 'package:fluffychat/widgets/motion.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:matrix/matrix.dart';
+
+/// Schickt die Antwort; Standard: `room.sendEvent(content)`.
+typedef SuggestionSend =
+    Future<void> Function(Room room, Map<String, Object?> content);
+
+Future<void> sendSuggestionReply(Room room, Map<String, Object?> content) =>
+    room.sendEvent(content);
+
+/// Wem Vorschläge in [room] geglaubt werden: im Präsentationsraum nur der
+/// Spielleitung, sonst jedem außer mir.
+bool Function(String) suggestionTrust(Room room) {
+  final marker = PresentationMarker.of(room);
+  if (marker != null) return marker.trusts;
+  final me = room.client.userID;
+  return (sender) => sender != me;
+}
+
+class SuggestionChips extends StatefulWidget {
+  /// Der Raum der Eingabe, null = nichts zeigen (etwa bei Mail).
+  final Room? room;
+
+  /// Die Events des Raums, neueste zuerst, ungefiltert (eigenständige
+  /// Vorschläge sind im Verlauf versteckt).
+  final Iterable<Event> events;
+  final SuggestionSend onSend;
+
+  const SuggestionChips({
+    required this.room,
+    required this.events,
+    this.onSend = sendSuggestionReply,
+    super.key,
+  });
+
+  @override
+  State<SuggestionChips> createState() => _SuggestionChipsState();
+}
+
+class _SuggestionChipsState extends State<SuggestionChips> {
+  /// Nach einem Tipp sofort weg (bis das Echo im Verlauf steht).
+  final _sent = <String>{};
+
+  @override
+  Widget build(BuildContext context) {
+    final room = widget.room;
+    final me = room?.client.userID;
+    // Kann im Kanal nichts rausgehen, auch keine Vorschläge.
+    final found =
+        room == null ||
+            me == null ||
+            composerBlockedReason(context, room) != null
+        ? null
+        : openSuggestions(
+            widget.events,
+            myUserId: me,
+            trusted: suggestionTrust(room),
+          );
+    final open = found?.open
+        .where((o) => !_sent.contains('${found.offer.id}/${o.index}'))
+        .toList();
+    return MotionReveal(
+      alignment: Alignment.bottomCenter,
+      child: found == null || open == null || open.isEmpty
+          ? null
+          : _chips(context, room!, found.offer, open),
+    );
+  }
+
+  Widget _chips(
+    BuildContext context,
+    Room room,
+    SuggestionOffer offer,
+    List<OpenSuggestion> open,
+  ) {
+    final theme = Theme.of(context);
+    final l10n = L10n.of(context);
+    return Padding(
+      key: const Key('suggestion_chips'),
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: FluffyThemes.maxTimelineWidth,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final o in open)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (o.entry.ask.isNotEmpty || o.entry.label.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 4, bottom: 2),
+                          child: Text(
+                            o.entry.ask.isNotEmpty
+                                ? o.entry.ask
+                                : o.entry.label,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          for (var i = 0; i < o.entry.options.length; i++)
+                            Semantics(
+                              button: true,
+                              label: l10n.suggestionSendAnswer(
+                                o.entry.options[i],
+                              ),
+                              excludeSemantics: true,
+                              child: ActionChip(
+                                label: Text(o.entry.options[i]),
+                                tooltip: l10n.suggestionSendAnswer(
+                                  o.entry.options[i],
+                                ),
+                                backgroundColor:
+                                    theme.colorScheme.secondaryContainer,
+                                labelStyle: TextStyle(
+                                  color: theme.colorScheme.onSecondaryContainer,
+                                ),
+                                side: BorderSide.none,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    AppConfig.borderRadius,
+                                  ),
+                                ),
+                                onPressed: () => _tap(room, offer, o.index, i),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _tap(Room room, SuggestionOffer offer, int entry, int option) {
+    setState(() => _sent.add('${offer.id}/$entry'));
+    widget
+        .onSend(room, suggestionReplyContent(offer, entry, option))
+        .catchError(
+          (Object e, StackTrace s) =>
+              Logs().w('Antwortvorschlag nicht gesendet', e, s),
+        );
+  }
+}

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:collection/collection.dart';
+import 'package:fluffychat/presentation/presentation_events.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/filtered_timeline_extension.dart';
 import 'package:fluffychat/utils/stream_extension.dart';
 import 'package:matrix/matrix.dart';
@@ -85,6 +86,8 @@ class StaleLastEvents {
     if (isPlaceholder(event)) return PreviewKind.placeholder;
     if (event.type == EventTypes.Encrypted) return PreviewKind.undecryptable;
     if (hiddenPreviewTypes.contains(event.type) ||
+        // Messenger (Präsentationsmodus): Bühne und Vorschläge
+        isHiddenPresentationType(event.type) ||
         !previewTypes.contains(event.type) ||
         event.isHiddenBridgeNotice) {
       return PreviewKind.hidden;

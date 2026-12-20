@@ -6,6 +6,7 @@
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/networks/room_display_name.dart';
+import 'package:fluffychat/presentation/presentation_events.dart';
 import 'package:fluffychat/utils/client_download_content_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/filtered_timeline_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
@@ -59,6 +60,8 @@ Future<void> showLocalNotification(
 
   // Messenger: alte technische Hinweise der Mail-Bridge.
   if (event.isHiddenBridgeNotice) return;
+  // Messenger (Präsentationsmodus): Bühne, Tisch-State und Vorschläge.
+  if (isHiddenPresentationType(event.type)) return;
 
   final l10n = L10n.of(context);
   final client = event.room.client;

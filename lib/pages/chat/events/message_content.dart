@@ -12,6 +12,7 @@ import 'package:fluffychat/networks/room_display_name.dart';
 import 'package:fluffychat/pages/chat/events/poll.dart';
 import 'package:fluffychat/pages/chat/events/video_player.dart';
 import 'package:fluffychat/pages/image_viewer/image_viewer.dart';
+import 'package:fluffychat/presentation/narration_bubble.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
@@ -111,6 +112,17 @@ class MessageContent extends StatelessWidget {
   Widget _content(BuildContext context, Event event, {bool forwarded = false}) {
     const fontSize = AppConfig.messageFontSize;
     final buttonTextColor = textColor;
+    // Messenger (Präsentation): eine Antwort der Spielleitung mit Abschnitten
+    // ist eine Blase für sich, mit Stimme samt Abspielknopf.
+    final narration = NarrationBubble.partsOf(event);
+    if (narration != null) {
+      return NarrationBubble(
+        event: event,
+        parts: narration,
+        textColor: textColor,
+        linkColor: linkColor,
+      );
+    }
     switch (event.type) {
       case EventTypes.Message:
       case EventTypes.Encrypted:

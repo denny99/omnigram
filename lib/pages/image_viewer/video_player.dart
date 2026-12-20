@@ -7,16 +7,15 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:chewie/chewie.dart';
+import 'package:fluffychat/utils/event_video_controller.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/event_extension.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/widgets/blur_hash.dart';
 import 'package:fluffychat/widgets/motion.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../utils/error_reporter.dart';
@@ -50,7 +49,11 @@ class EventVideoPlayerState extends State<EventVideoPlayer> {
       final fileSize = widget.event.content
           .tryGetMap<String, Object?>('info')
           ?.tryGet<int>('size');
-      final videoFile = await widget.event.downloadAndDecryptAttachment(
+      // Dispose the controllers if we already have them.
+      _disposeControllers();
+      // Messenger: Laden und Controller anlegen gemeinsam mit der Bühne.
+      final videoPlayerController = await openEventVideo(
+        widget.event,
         onDownloadProgress: fileSize == null
             ? null
             : (progress) {
@@ -62,28 +65,6 @@ class EventVideoPlayerState extends State<EventVideoPlayer> {
                 });
               },
       );
-
-      // Dispose the controllers if we already have them.
-      _disposeControllers();
-      late VideoPlayerController videoPlayerController;
-
-      // Create the VideoPlayerController from the contents of videoFile.
-      if (kIsWeb) {
-        videoPlayerController = VideoPlayerController.networkUrl(
-          Uri.dataFromBytes(videoFile.bytes, mimeType: videoFile.mimeType),
-        );
-      } else {
-        final tempDir = await getTemporaryDirectory();
-        final fileNameStr =
-            widget.event.attachmentMxcUrl?.pathSegments.last ??
-            widget.event.body;
-        final fileName = Uri.encodeComponent(fileNameStr);
-        final file = File('${tempDir.path}/${fileName}_${videoFile.name}');
-        if (await file.exists() == false) {
-          await file.writeAsBytes(videoFile.bytes);
-        }
-        videoPlayerController = VideoPlayerController.file(file);
-      }
       // Messenger: Viewer schon zu, während geladen wurde → nie abspielen
       // (sonst läuft das Video unsichtbar weiter und lässt sich nicht stoppen).
       if (!mounted) {

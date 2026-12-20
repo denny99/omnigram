@@ -39,6 +39,28 @@ class MxcImage extends StatefulWidget {
   static void clearCache(String cacheName) =>
       _MxcImageState._imageDataCaches.remove(cacheName);
 
+  /// Messenger (Präsentation): legt [data] vorab unter [cacheKey] in den
+  /// Cache [cacheName] (die Bühne lädt ein Bild vor seinem Übergang); es
+  /// bleiben die [keep] zuletzt gelegten Einträge.
+  static void putCache(
+    String cacheName,
+    String cacheKey,
+    Uint8List data, {
+    int keep = 4,
+  }) {
+    final cache = _MxcImageState._imageDataCaches[cacheName] ??= {};
+    cache.remove(cacheKey);
+    cache[cacheKey] = data;
+    while (cache.length > keep) {
+      cache.remove(cache.keys.first);
+    }
+  }
+
+  /// Messenger (Präsentation): die Bytes unter [cacheKey] im Cache
+  /// [cacheName], oder null.
+  static Uint8List? cachedData(String cacheName, String cacheKey) =>
+      _MxcImageState._imageDataCaches[cacheName]?[cacheKey];
+
   const MxcImage({
     this.uri,
     this.event,
