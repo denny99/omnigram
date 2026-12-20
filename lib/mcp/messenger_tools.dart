@@ -96,6 +96,10 @@ class MessengerTools implements McpToolBackend {
           'media (filename, mimetype, size in bytes, has_thumbnail): call '
           'get_media with the room_id and event_id to look at the image or '
           'get the file. Older history is loaded from the server if needed. '
+          'To page further back, pass the event_id of the oldest message you '
+          'have as before: you get the messages just before it. '
+          'With search, only messages whose text contains it (ignoring case) '
+          'are returned, searching back up to a few thousand messages. '
           'Does not mark the chat as read.',
       inputSchema: {
         'type': 'object',
@@ -109,6 +113,18 @@ class MessengerTools implements McpToolBackend {
             'description': 'Number of messages (1-100, default 20).',
             'minimum': 1,
             'maximum': 100,
+          },
+          'before': {
+            'type': 'string',
+            'description':
+                'Optional event_id (from read_messages): return the messages '
+                'older than this one instead of the newest.',
+          },
+          'search': {
+            'type': 'string',
+            'description':
+                'Optional text to look for (case-insensitive): return only '
+                'messages containing it, newest matches first.',
           },
         },
         'required': ['room_id'],
@@ -393,6 +409,8 @@ class MessengerTools implements McpToolBackend {
   ) async {
     final room = _room(client, args);
     final limit = _int(args, 'limit', 20, max: 100);
+    final before = _optionalString(args, 'before');
+    final search = _optionalString(args, 'search')?.trim().toLowerCase();
     final timeline = await room.getTimeline(
       limit: max(limit * 2, Room.defaultHistoryCount),
     );
@@ -403,18 +421,39 @@ class MessengerTools implements McpToolBackend {
           _isMessage(e) &&
           e.relationshipType != RelationshipTypes.edit &&
           !isClearedEvent(e, clearedAt);
+      bool matches(Event e) => messageText(
+        e.getDisplayEvent(timeline).withoutForwardedNotice,
+        i18n,
+      ).toLowerCase().contains(search!);
+      MessagePage<Event> page() => pageOfMessages(
+        timeline.events.where(visible).toList(),
+        (e) => e.eventId,
+        before: before,
+        limit: limit,
+        matches: search == null || search.isEmpty ? null : matches,
+      );
+      // Beim Zurückblättern und Suchen kann das Gesuchte tief in der
+      // Geschichte liegen.
+      final maxTries = before == null && search == null ? 10 : 60;
       var tries = 0;
-      while (timeline.events.where(visible).length < limit &&
+      var current = page();
+      while ((!current.found || current.messages.length < limit) &&
           timeline.canRequestHistory &&
           !reachedClear(
             timeline.events.lastOrNull?.originServerTs,
             clearedAt,
           ) &&
-          tries < 10) {
+          tries < maxTries) {
         tries++;
         await timeline.requestHistory(historyCount: 50);
+        current = page();
       }
-      final events = timeline.events.where(visible).take(limit).toList();
+      if (!current.found) {
+        throw McpToolException(
+          'Message "$before" not found in the loaded history of this chat.',
+        );
+      }
+      final events = current.messages;
       final messages = [
         for (final event in events.reversed)
           messageJson(client, i18n, event, event.getDisplayEvent(timeline)),
@@ -668,6 +707,32 @@ class MessengerTools implements McpToolBackend {
     if (oneLine.length <= maxLength) return oneLine;
     return '${oneLine.substring(0, maxLength - 1)}…';
   }
+}
+
+/// Eine Seite von read_messages: [messages] (neueste zuerst) und ob das
+/// Ereignis `before` gefunden wurde (ohne `before` immer true).
+typedef MessagePage<T> = ({List<T> messages, bool found});
+
+/// Schneidet aus [newestFirst] die Seite für read_messages heraus: ohne
+/// [before] die [limit] neuesten, mit [before] die [limit] direkt davor
+/// (älter). Ist [before] nicht dabei, ist `found` false. Mit [matches]
+/// zählen nur die Nachrichten, auf die es zutrifft (Suche).
+@visibleForTesting
+MessagePage<T> pageOfMessages<T>(
+  List<T> newestFirst,
+  String Function(T) idOf, {
+  String? before,
+  required int limit,
+  bool Function(T)? matches,
+}) {
+  var older = newestFirst;
+  if (before != null) {
+    final index = newestFirst.indexWhere((e) => idOf(e) == before);
+    if (index < 0) return (messages: <T>[], found: false);
+    older = newestFirst.sublist(index + 1);
+  }
+  final hits = matches == null ? older : older.where(matches);
+  return (messages: hits.take(limit).toList(), found: true);
 }
 
 /// Eine Nachricht für read_messages. [display] ist die zuletzt bearbeitete
