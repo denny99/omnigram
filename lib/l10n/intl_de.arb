@@ -3455,6 +3455,7 @@
     "chatListDeleteChatTitle": "Den Chat mit {name} löschen?",
     "chatListDeleteGone": "Die Nachrichten verschwinden aus dem Messenger.",
     "chatListDeleteStaysIn": "In {networks} bleibt der Chat bestehen.",
+    "chatListDeleteLeavesGroupIn": "In {networks} trittst du aus der Gruppe aus.",
     "chatListDeleteMailTrash": "Alle Mails des Chats, auch deine gesendeten, wandern im Postfach in den Papierkorb.",
     "chatEmojiCategorySmileys": "Smileys & Menschen",
     "chatEmojiCategoryAnimals": "Tiere & Natur",

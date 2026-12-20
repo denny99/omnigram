@@ -6242,6 +6242,16 @@
             }
         }
     },
+    "chatListDeleteLeavesGroupIn": "You leave the group in {networks}.",
+    "@chatListDeleteLeavesGroupIn": {
+        "description": "Delete dialog text: networks where you also leave the group",
+        "type": "String",
+        "placeholders": {
+            "networks": {
+                "type": "String"
+            }
+        }
+    },
     "chatListDeleteMailTrash": "All emails of the chat, including the ones you sent, move to the trash in your mailbox.",
     "@chatListDeleteMailTrash": {
         "description": "Delete dialog text for email chats"

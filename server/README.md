@@ -434,6 +434,14 @@ Was die App selbst einrichtet, ohne dass du etwas tun musst:
 - **Bot-Chats:** Bei Discord und Google Chat (alte Bridges ohne Provisioning-API) legt „Netze verbinden“ den
   Chat mit dem Bot beim Prüfen an, wenn er fehlt.
 
+## Gruppe löschen tritt auch im Netz aus
+
+In den Configs von WhatsApp und Signal steht `bridge_matrix_leave: true` (unter `bridge:`, Standard ist `false`).
+Löscht man in der App eine WhatsApp- oder Signal-Gruppe, tritt man so auch im Netz aus; der Dialog sagt das. Einzelchats
+lassen beide Connectoren dabei in Ruhe. Google Chat (alte Python-Bridge) kennt die Einstellung nicht, dort bleibt die
+Gruppe bestehen. Wer die Einstellung zurücknimmt, passt `groupLeaveNetworks` in
+`lib/pages/chat_list/chat_removal.dart` an.
+
 ## Patches
 
 Wo Bridges etwas nicht können, das die App braucht, bauen die Dockerfiles in `bridges/` ein eigenes Image:

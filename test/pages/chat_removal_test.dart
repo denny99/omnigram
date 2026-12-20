@@ -102,6 +102,17 @@ void main() {
       ),
       contains('In WhatsApp, Signal und Discord bleibt'),
     );
+    expect(
+      deleteChatMessage(
+        l10n: l10n,
+        networks: [ChatNetwork.googleChat],
+        leftNetworks: [ChatNetwork.signal, ChatNetwork.whatsapp],
+        mail: false,
+      ),
+      'Die Nachrichten verschwinden aus dem Messenger. '
+      'In WhatsApp und Signal trittst du aus der Gruppe aus. '
+      'In Google Chat bleibt der Chat bestehen.',
+    );
     final mail = deleteChatMessage(
       l10n: l10n,
       networks: [ChatNetwork.email],

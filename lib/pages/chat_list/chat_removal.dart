@@ -22,10 +22,12 @@ import 'package:matrix/matrix.dart';
 /// nie Teil eines Personen-Chats, löschen trifft also nur diesen Raum.
 ///
 /// Was die Bridges beim Verlassen tun (mautrix bridgev2, WhatsApp und
-/// Signal): Mit `bridge_matrix_leave: false` (Standard) verwirft die Bridge
-/// das Verlassen; auch mit `true` tut der WhatsApp-Connector in Einzelchats
-/// nichts. Der Chat bleibt im Netz samt Nachrichten bestehen. Die Mail-Bridge
-/// (Patch) legt dagegen alle Mails des Chats in den Papierkorb.
+/// Signal): Auf dem Server steht `bridge_matrix_leave: true`, so treten wir
+/// in WhatsApp- und Signal-Gruppen auch im Netz aus ([leavesGroupInNetwork]).
+/// Einzelchats lassen beide Connectoren in Ruhe, dort und in den übrigen
+/// Netzen (Google Chat, Discord …) bleibt der Chat samt Nachrichten bestehen.
+/// Die Mail-Bridge (Patch) legt dagegen alle Mails des Chats in den
+/// Papierkorb.
 ///
 /// Auf dem Server bleiben die Nachrichten im Raum. Holt eine Bridge den
 /// Nutzer später zurück (neue Mail, neue Nachricht), blendet die App den
@@ -66,6 +68,14 @@ List<Room> roomsToDelete(Iterable<Room> rooms) => rooms
 bool isPlainMatrixGroup(Room room) =>
     !room.isDirectChat && roomNetwork(room) == null && !isEmailRoom(room);
 
+/// Netze, deren Bridge beim Verlassen einer Gruppe auch dort austritt
+/// (`bridge_matrix_leave: true` auf dem Server).
+const groupLeaveNetworks = {ChatNetwork.signal, ChatNetwork.whatsapp};
+
+/// Ob „Chat löschen“ bei [room] auch im Netz aus der Gruppe austritt.
+bool leavesGroupInNetwork(Room room) =>
+    !room.isDirectChat && groupLeaveNetworks.contains(roomNetwork(room));
+
 /// Netze, in denen der Chat beim Löschen bestehen bleibt (ohne Mail und
 /// reines Matrix), in der Reihenfolge von [ChatNetwork].
 List<ChatNetwork> remainingNetworks(Iterable<ChatNetwork?> networks) {
@@ -91,19 +101,23 @@ String deleteChatTitle(L10n l10n, String name, {required bool group}) => group
     ? l10n.chatListDeleteGroupTitle(name)
     : l10n.chatListDeleteChatTitle(name);
 
-/// Der Text im Bestätigungsdialog, passend zu dem, was die Bridges tun.
+/// Der Text im Bestätigungsdialog, passend zu dem, was die Bridges tun:
+/// [networks] sind die Netze, in denen der Chat bleibt, [leftNetworks] die,
+/// in denen wir aus der Gruppe austreten.
 String deleteChatMessage({
   required L10n l10n,
   required List<ChatNetwork> networks,
+  List<ChatNetwork> leftNetworks = const [],
   required bool mail,
 }) {
+  String names(List<ChatNetwork> list) =>
+      _joinNames(l10n, [for (final n in list) n.displayName(l10n)]);
+  final left = remainingNetworks(leftNetworks);
   final remaining = remainingNetworks(networks);
-  final names = _joinNames(l10n, [
-    for (final n in remaining) n.displayName(l10n),
-  ]);
   return [
     l10n.chatListDeleteGone,
-    if (remaining.isNotEmpty) l10n.chatListDeleteStaysIn(names),
+    if (left.isNotEmpty) l10n.chatListDeleteLeavesGroupIn(names(left)),
+    if (remaining.isNotEmpty) l10n.chatListDeleteStaysIn(names(remaining)),
     if (mail) l10n.chatListDeleteMailTrash,
   ].join(' ');
 }
@@ -207,7 +221,14 @@ Future<void> deleteChats(
     ),
     message: deleteChatMessage(
       l10n: l10n,
-      networks: [for (final r in todo) ?roomNetwork(r)],
+      networks: [
+        for (final r in todo)
+          if (!leavesGroupInNetwork(r)) ?roomNetwork(r),
+      ],
+      leftNetworks: [
+        for (final r in todo)
+          if (leavesGroupInNetwork(r)) ?roomNetwork(r),
+      ],
       mail: todo.any(isEmailConversation),
     ),
     okLabel: l10n.delete,
