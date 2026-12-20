@@ -96,4 +96,68 @@ void main() {
     await tester.pump();
     expect(sent.single, {'msgtype': 'm.text', 'body': '2'});
   });
+
+  testWidgets('Lange Optionen stehen in einer Zeile, die waagerecht scrollt', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const options = [
+      'Wir schleichen leise über die alte Hängebrücke',
+      'Wir warten im Schatten der Felsen auf die Nacht',
+      'Wir rufen laut nach dem Fährmann am anderen Ufer',
+      'Wir kehren um und suchen einen anderen Weg',
+    ];
+    final offer = ev(room, '@bot:x', {
+      'msgtype': 'm.text',
+      'body': 'Was tut ihr?',
+      PresentationKeys.suggestions: {
+        'id': '18',
+        'entries': [
+          {'for': null, 'ask': 'Was tut ihr?', 'options': options},
+        ],
+      },
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('de'),
+        localizationsDelegates: L10n.localizationsDelegates,
+        supportedLocales: L10n.supportedLocales,
+        home: Scaffold(
+          body: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              SuggestionChips(
+                room: room,
+                events: [offer],
+                onSend: (room, content) async {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final row = find.byKey(const Key('suggestion_row'));
+    expect(row, findsOneWidget);
+    expect(
+      tester.widget<SingleChildScrollView>(row).scrollDirection,
+      Axis.horizontal,
+    );
+    // Alle Chips auf derselben Höhe: eine Zeile, nicht vier.
+    final tops = {
+      for (final chip in tester.widgetList(find.byType(ActionChip)))
+        tester.getTopLeft(find.byWidget(chip)).dy,
+    };
+    expect(tops, hasLength(1));
+    // Rechts kommt mehr: der Rand blendet aus.
+    expect(find.byType(ShaderMask), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(const Key('suggestion_chips'))).height,
+      lessThan(844 * 0.15 + 12),
+    );
+  });
 }

@@ -4,6 +4,8 @@
 // Option mit der Markierung `com.deltastone.suggestion_reply`; die eigenen
 // Worte bleiben in der Eingabe immer möglich.
 
+import 'dart:math';
+
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
@@ -16,8 +18,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
 /// Schickt die Antwort; Standard: `room.sendEvent(content)`.
-typedef SuggestionSend =
-    Future<void> Function(Room room, Map<String, Object?> content);
+typedef SuggestionSend = Future<void> Function(
+  Room room,
+  Map<String, Object?> content,
+);
 
 Future<void> sendSuggestionReply(Room room, Map<String, Object?> content) =>
     room.sendEvent(content);
@@ -96,68 +100,87 @@ class _SuggestionChipsState extends State<SuggestionChips> {
       padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
+          // Höchstens etwa 15 % der Höhe; mehr Fragen scrollen.
+          constraints: BoxConstraints(
             maxWidth: FluffyThemes.maxTimelineWidth,
+            maxHeight: max(72, MediaQuery.sizeOf(context).height * 0.15),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final o in open)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (o.entry.ask.isNotEmpty || o.entry.label.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 4, bottom: 2),
-                          child: Text(
-                            o.entry.ask.isNotEmpty
-                                ? o.entry.ask
-                                : o.entry.label,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final o in open)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (o.entry.ask.isNotEmpty || o.entry.label.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 4, bottom: 2),
+                            child: Text(
+                              o.entry.ask.isNotEmpty
+                                  ? o.entry.ask
+                                  : o.entry.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
                             ),
                           ),
-                        ),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: [
-                          for (var i = 0; i < o.entry.options.length; i++)
-                            Semantics(
-                              button: true,
-                              label: l10n.suggestionSendAnswer(
-                                o.entry.options[i],
-                              ),
-                              excludeSemantics: true,
-                              child: ActionChip(
-                                label: Text(o.entry.options[i]),
-                                tooltip: l10n.suggestionSendAnswer(
+                        // Eine Zeile, die waagerecht scrollt, statt einer
+                        // Zeile je langer Option.
+                        _OptionRow(
+                          children: [
+                            for (var i = 0; i < o.entry.options.length; i++)
+                              Semantics(
+                                button: true,
+                                label: l10n.suggestionSendAnswer(
                                   o.entry.options[i],
                                 ),
-                                backgroundColor:
-                                    theme.colorScheme.secondaryContainer,
-                                labelStyle: TextStyle(
-                                  color: theme.colorScheme.onSecondaryContainer,
-                                ),
-                                side: BorderSide.none,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    AppConfig.borderRadius,
+                                excludeSemantics: true,
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxWidth:
+                                        MediaQuery.sizeOf(context).width * 0.75,
+                                  ),
+                                  child: ActionChip(
+                                    label: Text(
+                                      o.entry.options[i],
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    tooltip: l10n.suggestionSendAnswer(
+                                      o.entry.options[i],
+                                    ),
+                                    backgroundColor:
+                                        theme.colorScheme.secondaryContainer,
+                                    labelStyle: TextStyle(
+                                      color: theme
+                                          .colorScheme
+                                          .onSecondaryContainer,
+                                    ),
+                                    side: BorderSide.none,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(
+                                        AppConfig.borderRadius,
+                                      ),
+                                    ),
+                                    onPressed: () =>
+                                        _tap(room, offer, o.index, i),
                                   ),
                                 ),
-                                onPressed: () => _tap(room, offer, o.index, i),
                               ),
-                            ),
-                        ],
-                      ),
-                    ],
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -201,5 +224,57 @@ class _SuggestionChipsState extends State<SuggestionChips> {
           (Object e, StackTrace s) =>
               Logs().w('Antwortvorschlag nicht gesendet', e, s),
         );
+  }
+}
+
+/// Die Optionen einer Frage in einer Zeile, die waagerecht scrollt; steht
+/// rechts noch mehr, blendet der Rand weich aus.
+class _OptionRow extends StatefulWidget {
+  final List<Widget> children;
+
+  const _OptionRow({required this.children});
+
+  @override
+  State<_OptionRow> createState() => _OptionRowState();
+}
+
+class _OptionRowState extends State<_OptionRow> {
+  bool _more = false;
+
+  bool _update(ScrollMetrics m) {
+    final more = m.extentAfter > 1;
+    if (more != _more) setState(() => _more = more);
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final row = NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) => _update(n.metrics),
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (n) => _update(n.metrics),
+        child: SingleChildScrollView(
+          key: const Key('suggestion_row'),
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (var i = 0; i < widget.children.length; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
+                widget.children[i],
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!_more) return row;
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (rect) => LinearGradient(
+        colors: [Colors.black.withAlpha(255), Colors.transparent],
+        stops: const [0.85, 1],
+      ).createShader(rect),
+      child: row,
+    );
   }
 }
