@@ -26,6 +26,9 @@ enum ChatNetwork {
   // Messenger: Sitzungen von Claude Code (mautrix-claudecode), ein Ghost je
   // Sitzung (@claudecode_<uuid>); das Logo ist das von „An Claude“.
   claudeCode('Claude Code', 'claudecode', logo: 'claude'),
+  // Messenger: Spieltisch von D&D Studio (mautrix-dndstudio), Ghosts für
+  // Spielleitung und NPCs (@dndstudio_gm, @dndstudio_npc_<slug>).
+  dndStudio('D&D Studio', 'dndstudio'),
   matrix('Matrix', null);
 
   final String label;
@@ -57,7 +60,9 @@ enum ChatNetwork {
   /// Ghost, und alle Sitzungen eines Projekts heißen gleich („Claude ·
   /// messenger“). Sie bleiben einzelne Räume ohne Person, werden also weder
   /// zusammengeführt noch zum Zusammenführen vorgeschlagen.
-  bool get isSessionNetwork => this == claudeCode;
+  /// Messenger: ebenso D&D Studio, dessen Ghosts (Spielleitung, NPCs) keine
+  /// Personen sind.
+  bool get isSessionNetwork => this == claudeCode || this == dndStudio;
 
   static ChatNetwork ofUserId(String userId) {
     for (final network in values) {

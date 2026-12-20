@@ -18,4 +18,5 @@ zusammengeführten Chatansicht.
 | googlechat.png | #00AC47 |
 | claude.png | #D97757 |
 | email.png | #4F6BED |
+| dndstudio.png | App-Symbol von D&D Studio (Dennys eigenes, `comfyui-dnd-helper/app/icon-512.png`) |
 | zuhause.png | #18BCF2 (eigenes Haus-Zeichen, kein Markenlogo) |

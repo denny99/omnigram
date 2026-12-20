@@ -7032,5 +7032,14 @@
     "officeConverterInvalid": "Enter an address starting with https://",
     "@officeConverterInvalid": {
         "description": "Validation error for the converter address"
+    },
+    "suggestionSendAnswer": "Answer: {option}",
+    "@suggestionSendAnswer": {
+        "description": "Tooltip and screen-reader label of an answer suggestion chip above the composer; tapping sends the option as a message",
+        "placeholders": {
+            "option": {
+                "type": "String"
+            }
+        }
     }
 }

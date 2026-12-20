@@ -3625,5 +3625,6 @@
     "officeConverter": "Office-Konverter",
     "officeConverterDescription": "Adresse deines eigenen Konverter-Dienstes. Word-, Excel- und PowerPoint-Dateien gehen dorthin, um sie als PDF zu zeigen.",
     "officeConverterNotSet": "Nicht eingerichtet",
-    "officeConverterInvalid": "Gib eine Adresse ein, die mit https:// beginnt"
+    "officeConverterInvalid": "Gib eine Adresse ein, die mit https:// beginnt",
+    "suggestionSendAnswer": "Antworten: {option}"
 }

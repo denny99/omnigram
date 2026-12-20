@@ -13,6 +13,7 @@ import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/networks/room_display_name.dart';
+import 'package:fluffychat/presentation/presentation_events.dart';
 import 'package:fluffychat/utils/client_manager.dart';
 import 'package:fluffychat/utils/linux_launcher_badge.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
@@ -198,6 +199,8 @@ Future<void> _tryPushHelper(
 
   // Messenger: alte technische Hinweise der Mail-Bridge.
   if (event.isHiddenBridgeNotice) return;
+  // Messenger (Präsentationsmodus): Bühne, Tisch-State und Vorschläge.
+  if (isHiddenPresentationType(event.type)) return;
 
   // Upstream-PR #3160: in verschlüsselten Räumen auf „nur Erwähnungen“ weckt
   // die Regel `encrypted_wakeup.<raum>` das Gerät für jede Nachricht; gezeigt

@@ -35,6 +35,7 @@ import 'package:fluffychat/pages/chat/recording_view_model.dart';
 import 'package:fluffychat/pages/chat/seen_by_row.dart';
 import 'package:fluffychat/pages/chat/trust_user_key_dialog.dart';
 import 'package:fluffychat/pages/chat_list/chat_removal.dart';
+import 'package:fluffychat/suggestions/suggestion_chips.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/filtered_timeline_extension.dart';
@@ -2189,6 +2190,20 @@ class _PersonChatPageState extends State<PersonChatPage>
                           events: _items.map((item) => item.event),
                           store: _store,
                           onSend: _sendBirthdaySticker,
+                        ),
+                        // Messenger (Antwortvorschläge): offene Antworten
+                        // der Gegenseite als Chips; liest die ungefilterten
+                        // Events des Kanals (eigenständige Vorschläge sind im
+                        // Verlauf versteckt).
+                        SuggestionChips(
+                          room:
+                              banner != RoomStateBanner.none ||
+                                  _channel?.network == ChatNetwork.email
+                              ? null
+                              : _channel?.room,
+                          events:
+                              _timelines[_channel?.room.id]?.events ??
+                              const <Event>[],
                         ),
                         MotionReveal(
                           alignment: Alignment.bottomCenter,
