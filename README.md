@@ -86,6 +86,10 @@ itself, installation, translations, community, bug reports about the base app) p
 - **Disappearing messages** per person, across all networks that support it.
 - **Clear chat** hides the history in the app on all own devices; server and contact keep it (except in mail chats,
   see above).
+- **Attachments open in the app** instead of only downloading: PDF, CSV and Excel as tables, text, logs, code and
+  Markdown; Word, Excel and PowerPoint files as PDF through your own
+  [omnigram-converter](https://github.com/denny99/omnigram-converter) (otherwise as plain text). Save, share and
+  "open with" stay one tap away.
 - Attachments wait as a preview above the composer. Holding the camera button records a video.
 - Sent and read ticks on own messages; "Forwarded" from WhatsApp as a translated header.
 - **"An Claude"**: hand a message to Claude; it lands in an inbox the MCP server below can read, and a Claude Code

@@ -30,6 +30,7 @@ In diesem Ordner:
 | `bridges/provision/nginx.conf` | Kleiner Proxy, über den die App die Bridges von außen erreicht, siehe [Provisioning von außen](#provisioning-von-außen) |
 | `bridges/teamspeak/`, `bridges/zuhause/` | Eigene Bridges (Go, Quelltext hier), je mit README |
 | `bridges/vorschau/` | Vorschau-Dienst (Go, Quelltext hier): Karten für Links, die nur mit Anmeldung etwas zeigen |
+| [omnigram-converter](https://github.com/denny99/omnigram-converter) | Eigenes Repo: wandelt Office-Anhänge in PDF für die Vorschau in der App (optional), siehe [Office-Konverter](#office-konverter-optional) |
 | `hermes/` | Minimales Setup für den KI-Agenten Hermes (optional, für den Chat „Hermes“ der Zuhause-Bridge) |
 
 > Die Dockerfiles bauen aus den Upstream-Repos (GitHub) und wenden die Patches an. Kommentare darin nennen
@@ -217,6 +218,42 @@ Weg holt sie Karten beim Vorschau-Dienst (`vorschau`, Port 29342). Die App ruft
 
 Prüfen: `https://example.org/_matrix/provision/whatsapp/v3/capabilities` ohne Token antwortet die Bridge mit
 `M_MISSING_TOKEN` (401), nicht Synapse mit `M_UNRECOGNIZED` (404).
+
+### Office-Konverter (optional)
+
+Die App zeigt PDF, CSV, xlsx, Text und Markdown selbst an. Word-, Excel- und PowerPoint-Dateien (doc, docx, xls,
+ppt, pptx, odt, rtf …) zeigt sie nur als Text, außer es gibt den Dienst
+[omnigram-converter](https://github.com/denny99/omnigram-converter): Er nimmt die Datei, lässt Gotenberg (LibreOffice)
+ein PDF daraus machen und schickt es zurück. Er speichert nichts. Einrichten steht in seinem README; kurz:
+
+1. Die Dienste `omnigram-converter` und `gotenberg` aus dessen `docker-compose.example.yml` übernehmen. Gotenberg
+   gehört in ein internes Netz ohne Weg ins Internet, nach außen geht nur `omnigram-converter`.
+2. **Synapse braucht die Ressource `openid`.** Die App schickt kein Zugangs-Token, sondern ein OpenID-Token; der
+   Dienst fragt Synapse per `/_matrix/federation/v1/openid/userinfo`, wem es gehört. Ist die Federation aus (wie in
+   dieser Anleitung), einen zweiten Listener nur dafür anlegen und **nicht** nach außen geben:
+
+   ```yaml
+   listeners:
+     - port: 8008
+       # … wie bisher, resources: client
+     - port: 8009
+       tls: false
+       type: http
+       bind_addresses: ['0.0.0.0']
+       resources:
+         - names: [openid]
+           compress: false
+   ```
+
+   Den Port nicht unter `ports:` veröffentlichen (Host-Port 8009 ist oben der Provisioning-Proxy, das ist etwas
+   anderes): der Dienst erreicht Synapse im Docker-Netz. Danach Synapse neu starten und im Dienst
+   `MATRIX_HOMESERVER_URL: http://synapse:8009` setzen. Die Federation
+   bleibt dabei aus: auf 8009 antwortet nur `openid/userinfo`.
+3. Im Reverse Proxy einen Pfad an den Dienst geben, z. B. `https://example.org/_omnigram/converter` →
+   `omnigram-converter:8080` (der Dienst nimmt jeden Pfad, der auf `/convert` endet).
+4. In der App unter *Einstellungen → Chats → Office-Konverter* `https://example.org/_omnigram/converter` eintragen.
+
+Prüfen: `curl -X POST https://example.org/_omnigram/converter/convert` antwortet `401` mit `M_MISSING_TOKEN`.
 
 ## 4. Push
 
