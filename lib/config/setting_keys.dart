@@ -119,6 +119,9 @@ enum AppSettings<T> {
   // jeder Chat verschlüsselt ist (Bridges); wer nicht will, dass Seite und
   // Homeserver die Links sehen, schaltet es aus.
   linkPreviewsEncrypted<bool>('chat.omnigram.link_previews_encrypted', true),
+  // Messenger (Anhang-Vorschau): eigener Konverter-Dienst für Office-Dateien
+  // (omnigram-converter); leer = Office-Dateien nur als Text.
+  officeConverterUrl<String>('chat.omnigram.office_converter_url', ''),
   // Messenger: „Alles Gute wünschen“ für heute ausgeblendet, je Eintrag
   // `<yyyy-mm-dd>|<Person>` (lib/person_chat/birthday_suggestion.dart).
   birthdaySuggestionDismissed<List<String>>(

@@ -43,8 +43,7 @@ bool copiesAsImage(MatrixFile file) =>
     !(PlatformInfos.isDesktop && file.mimeType == 'image/gif');
 
 /// Dateiname ohne Ordner und ohne Zeichen, die Dateisysteme nicht mögen; der
-/// Name kommt vom Absender.
-@visibleForTesting
+/// Name kommt vom Absender. Auch für „Mit anderer App öffnen“.
 String safeFileName(String name) {
   final safe = name.replaceAll(RegExp(r'[\x00-\x1f<>:"/\\|?*]'), '_').trim();
   return safe.replaceAll('.', '').isEmpty ? 'file' : safe;

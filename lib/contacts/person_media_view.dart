@@ -1,5 +1,6 @@
 import 'package:fluffychat/config/app_colors.dart';
 import 'package:fluffychat/config/app_config.dart';
+import 'package:fluffychat/file_preview/open_file.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/events/audio_player.dart';
 import 'package:fluffychat/pages/image_viewer/image_viewer.dart';
@@ -484,8 +485,9 @@ class SharedFileTile extends StatelessWidget {
       ),
       subtitle: Text(details, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: NetworkLogo(media.network, size: 20),
-      onTap: playable ? null : () => event.saveFile(context),
-      onLongPress: playable ? () => event.saveFile(context) : null,
+      // Messenger (Anhang-Vorschau): Tipp öffnet, langes Drücken speichert.
+      onTap: playable ? null : () => event.openFile(context),
+      onLongPress: () => event.saveFile(context),
     );
     if (!playable) return tile;
     return Column(

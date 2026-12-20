@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:fluffychat/config/app_config.dart';
+import 'package:fluffychat/file_preview/open_file.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_search/search_footer.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
@@ -100,7 +101,9 @@ class ChatSearchFilesTab extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     subtitle: Text('$sizeString | $filetype'),
-                    onTap: () => event.saveFile(context),
+                    // Messenger (Anhang-Vorschau): öffnen statt speichern.
+                    onTap: () => event.openFile(context),
+                    onLongPress: () => event.saveFile(context),
                   ),
                 ),
               ],

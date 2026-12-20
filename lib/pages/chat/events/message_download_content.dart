@@ -4,6 +4,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:fluffychat/config/app_config.dart';
+import 'package:fluffychat/file_preview/file_kind.dart';
+import 'package:fluffychat/file_preview/open_file.dart';
 import 'package:fluffychat/pages/chat/events/file_send_status_indicator.dart';
 import 'package:fluffychat/utils/file_description.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/event_extension.dart';
@@ -47,7 +49,9 @@ class MessageDownloadContent extends StatelessWidget {
           color: Colors.transparent,
           child: InkWell(
             borderRadius: BorderRadius.circular(AppConfig.borderRadius / 2),
-            onTap: () => event.saveFile(context),
+            // Messenger (Anhang-Vorschau): Tipp öffnet die Vorschau, wenn es
+            // eine gibt, sonst wie bisher den Speichern-Dialog.
+            onTap: () => event.openFile(context),
             child: Container(
               width: 400,
               padding: const EdgeInsets.all(16.0),
@@ -67,7 +71,7 @@ class MessageDownloadContent extends StatelessWidget {
                             key: const ValueKey('download'),
                             backgroundColor: textColor.withAlpha(32),
                             child: Icon(
-                              Icons.file_download_outlined,
+                              _iconOf(event.filePreviewKind),
                               color: textColor,
                             ),
                           ),
@@ -128,3 +132,15 @@ class MessageDownloadContent extends StatelessWidget {
     );
   }
 }
+
+/// Messenger (Anhang-Vorschau): Symbol nach Ansicht; ohne Vorschau bleibt
+/// es beim Herunterladen.
+IconData _iconOf(FilePreviewKind kind) => switch (kind) {
+  FilePreviewKind.pdf => Icons.picture_as_pdf_outlined,
+  FilePreviewKind.delimited ||
+  FilePreviewKind.spreadsheet => Icons.table_chart_outlined,
+  FilePreviewKind.markdown ||
+  FilePreviewKind.text ||
+  FilePreviewKind.office => Icons.description_outlined,
+  FilePreviewKind.none => Icons.file_download_outlined,
+};

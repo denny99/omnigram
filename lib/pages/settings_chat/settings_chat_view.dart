@@ -12,6 +12,7 @@ import 'package:fluffychat/person_chat/send_effect_overlay.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
+import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
 import 'package:fluffychat/widgets/layouts/max_width_body.dart';
 import 'package:fluffychat/widgets/motion.dart';
 import 'package:fluffychat/widgets/settings_switch_list_tile.dart';
@@ -96,6 +97,46 @@ class SettingsChatView extends StatelessWidget {
                             ).linkPreviewsEncryptedDescription,
                             setting: AppSettings.linkPreviewsEncrypted,
                           ),
+                  ),
+                  // Messenger (Anhang-Vorschau): eigener Konverter für
+                  // Office-Dateien (omnigram-converter).
+                  ListTile(
+                    title: Text(L10n.of(context).officeConverter),
+                    subtitle: Text(
+                      AppSettings.officeConverterUrl.value.isEmpty
+                          ? L10n.of(context).officeConverterNotSet
+                          : AppSettings.officeConverterUrl.value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    onTap: () async {
+                      final l10n = L10n.of(context);
+                      final value = await showTextInputDialog(
+                        context: context,
+                        title: l10n.officeConverter,
+                        message: l10n.officeConverterDescription,
+                        initialText: AppSettings.officeConverterUrl.value,
+                        hintText: 'https://',
+                        keyboardType: TextInputType.url,
+                        autocorrect: false,
+                        validator: (input) {
+                          final text = input.trim();
+                          if (text.isEmpty) return null;
+                          final uri = Uri.tryParse(text);
+                          return uri != null &&
+                                  uri.hasAuthority &&
+                                  (uri.scheme == 'https' ||
+                                      uri.scheme == 'http')
+                              ? null
+                              : l10n.officeConverterInvalid;
+                        },
+                      );
+                      if (value == null) return;
+                      await AppSettings.officeConverterUrl.setItem(
+                        value.trim(),
+                      );
+                      controller.updateState();
+                    },
                   ),
                   SettingsSwitchListTile.adaptive(
                     title: L10n.of(context).doubleTapToReact,

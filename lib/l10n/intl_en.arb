@@ -6942,5 +6942,95 @@
     "copyMediaFailed": "Could not copy to the clipboard",
     "@copyMediaFailed": {
         "description": "Error hint after copying an image or file of a message failed"
+    },
+    "filePreviewOpenWith": "Open with another app",
+    "@filePreviewOpenWith": {
+        "description": "Button in the file preview that opens the file in another app"
+    },
+    "filePreviewConverting": "Converting the document…",
+    "@filePreviewConverting": {
+        "description": "Shown while an office file is converted to PDF"
+    },
+    "filePreviewNoPreview": "There is no preview for this file.",
+    "@filePreviewNoPreview": {
+        "description": "File preview could not show the file"
+    },
+    "filePreviewTextOnly": "Text only, without layout. With an office converter (Settings → Chats) you see the whole document.",
+    "@filePreviewTextOnly": {
+        "description": "Hint above the plain text of an office file when no converter is set up"
+    },
+    "filePreviewConverterFallback": "{error} Showing the text only.",
+    "@filePreviewConverterFallback": {
+        "description": "Hint above the plain text of an office file when the converter failed",
+        "placeholders": {
+            "error": {
+                "type": "String"
+            }
+        }
+    },
+    "filePreviewTruncatedRows": "{count, plural, =1{Showing the first row only.} other{Showing the first {count} rows.}}",
+    "@filePreviewTruncatedRows": {
+        "description": "Hint when a table is too long for the preview",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "filePreviewTruncatedText": "The file is too long; only the beginning is shown.",
+    "@filePreviewTruncatedText": {
+        "description": "Hint when a text file is too long for the preview"
+    },
+    "filePreviewOpenFailed": "No app could open this file.",
+    "@filePreviewOpenFailed": {
+        "description": "Error when opening a file in another app failed"
+    },
+    "filePreviewPdfError": "The PDF could not be opened.",
+    "@filePreviewPdfError": {
+        "description": "Error when a PDF cannot be rendered"
+    },
+    "filePreviewSheetEmpty": "This sheet is empty.",
+    "@filePreviewSheetEmpty": {
+        "description": "Empty sheet or table in the file preview"
+    },
+    "filePreviewConverterUnauthorized": "The office converter did not accept your login.",
+    "@filePreviewConverterUnauthorized": {
+        "description": "Converter error: 401/403"
+    },
+    "filePreviewConverterTooLarge": "The file is too large for the office converter.",
+    "@filePreviewConverterTooLarge": {
+        "description": "Converter error: 413"
+    },
+    "filePreviewConverterUnsupported": "The office converter cannot read this format.",
+    "@filePreviewConverterUnsupported": {
+        "description": "Converter error: 415"
+    },
+    "filePreviewConverterUnreachable": "The office converter cannot be reached.",
+    "@filePreviewConverterUnreachable": {
+        "description": "Converter error: network or 502/503"
+    },
+    "filePreviewConverterTimeout": "The office converter took too long.",
+    "@filePreviewConverterTimeout": {
+        "description": "Converter error: timeout"
+    },
+    "filePreviewConverterFailed": "The office converter could not convert the file.",
+    "@filePreviewConverterFailed": {
+        "description": "Converter error: other"
+    },
+    "officeConverter": "Office converter",
+    "@officeConverter": {
+        "description": "Settings title for the converter address"
+    },
+    "officeConverterDescription": "Address of your own converter service. Word, Excel and PowerPoint files are sent there to be shown as PDF.",
+    "@officeConverterDescription": {
+        "description": "Settings description and dialog text for the converter address"
+    },
+    "officeConverterNotSet": "Not set up",
+    "@officeConverterNotSet": {
+        "description": "Settings value when no converter address is set"
+    },
+    "officeConverterInvalid": "Enter an address starting with https://",
+    "@officeConverterInvalid": {
+        "description": "Validation error for the converter address"
     }
 }
