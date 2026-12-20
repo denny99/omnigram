@@ -7086,5 +7086,37 @@
                 "type": "String"
             }
         }
+    },
+    "presentationRecap": "Previously",
+    "@presentationRecap": {
+        "description": "Heading on the presentation stage at the start of a recap (slides of what happened so far)"
+    },
+    "presentationCreditsHeroes": "The heroes",
+    "@presentationCreditsHeroes": {
+        "description": "Section heading in the credits that roll over the presentation stage: the player characters"
+    },
+    "presentationCreditsMet": "Met on the way",
+    "@presentationCreditsMet": {
+        "description": "Section heading in the credits that roll over the presentation stage: the non-player characters met"
+    },
+    "presentationCreditsPlaces": "Places",
+    "@presentationCreditsPlaces": {
+        "description": "Section heading in the credits that roll over the presentation stage: the places visited"
+    },
+    "presentationMapLarge": "Show map large",
+    "@presentationMapLarge": {
+        "description": "Tooltip of the small map card on the presentation stage; tapping shows the map over the whole stage"
+    },
+    "presentationMapSmall": "Show map small",
+    "@presentationMapSmall": {
+        "description": "Tooltip of the large map on the presentation stage; tapping shrinks it back to a small card"
+    },
+    "presentationSoundOn": "Sound on",
+    "@presentationSoundOn": {
+        "description": "Tooltip of the button on a clip on the presentation stage that turns its sound on"
+    },
+    "presentationSoundOff": "Sound off",
+    "@presentationSoundOff": {
+        "description": "Tooltip of the button on a clip on the presentation stage that mutes it"
     }
 }

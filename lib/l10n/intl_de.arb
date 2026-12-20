@@ -3636,5 +3636,13 @@
     "presentationFoes": "Gegner",
     "presentationShowStatus": "Werte zeigen",
     "presentationHideStatus": "Werte ausblenden",
-    "presentationSpotlightTurn": "{name} ist dran"
+    "presentationSpotlightTurn": "{name} ist dran",
+    "presentationRecap": "Was bisher geschah",
+    "presentationCreditsHeroes": "Die Helden",
+    "presentationCreditsMet": "Begegnungen",
+    "presentationCreditsPlaces": "Schauplätze",
+    "presentationMapLarge": "Karte groß zeigen",
+    "presentationMapSmall": "Karte klein zeigen",
+    "presentationSoundOn": "Ton an",
+    "presentationSoundOff": "Ton aus"
 }

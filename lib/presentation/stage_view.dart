@@ -155,6 +155,10 @@ class _PresentationStageState extends State<PresentationStage>
   late StageState _shown = widget.controller.stage;
   bool _reduced = false;
 
+  /// [StageState.changeEventId] des Stands, den diese Bühne live hat kommen
+  /// sehen (für [StageScope.liveChangeId]).
+  String? _liveChangeId;
+
   @override
   void initState() {
     super.initState();
@@ -176,6 +180,7 @@ class _PresentationStageState extends State<PresentationStage>
       widget.controller.addListener(_onChange);
       _shown = widget.controller.stage;
       _old = null;
+      _liveChangeId = null;
       _preloadGeneration++;
       _preloadingScene = null;
       _syncKb();
@@ -251,6 +256,7 @@ class _PresentationStageState extends State<PresentationStage>
     _preloadGeneration++;
     _preloadingScene = null;
     if (s.changeEventId == _shown.changeEventId) return;
+    _liveChangeId = live ? s.changeEventId : null;
     if (s.sceneEventId != _shown.sceneEventId) {
       if (live && s.sceneChanged && !_reduced) {
         _startTransition(s);
@@ -320,8 +326,12 @@ class _PresentationStageState extends State<PresentationStage>
     }
   }
 
+  // Ein Clip spielt, wie er ist (ohne Drift).
   bool get _kbActive =>
-      !_reduced && !_shown.still && _pictureOf(_shown) != null;
+      !_reduced &&
+      !_shown.still &&
+      _shown.kind != StageKind.video &&
+      _pictureOf(_shown) != null;
 
   void _syncKb() {
     if (_kbActive) {
@@ -409,15 +419,30 @@ class _PresentationStageState extends State<PresentationStage>
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
     // Lädt das Bild der neuen Szene noch, bleibt die gezeigte stehen.
     final s = _preloadingScene != null ? _shown : _c.stage;
+    // Die Schichten bauen unter dem Scope (mit dessen Context).
+    return ColoredBox(
+      color: AppColors.of(context).mediaBackground,
+      child: StageScope(
+        shown: s,
+        pictureBuilder: widget.pictureBuilder,
+        reduced: _reduced,
+        liveChangeId: _liveChangeId,
+        child: Builder(builder: (context) => _build(context, s)),
+      ),
+    );
+  }
+
+  Widget _build(BuildContext context, StageState s) {
     final old = _old;
     final oldKb = _oldKb;
     final current = _scene(context, s, current: true);
     final oldScene = old == null ? null : _scene(context, old, current: false);
     final weather = StageWeather(kind: s.weather);
     final kbActive = _kbActive;
+    // Einmal je Aufbau, nicht in jedem Ken-Burns-Bild.
+    final overWeather = _slot(context, StageSlot.overWeather);
 
     // Jedes Kind trägt einen festen Key und immer dieselbe Hülle
     // (Opacity → Drift): sonst ordnet Flutter die Elemente am Anfang und
@@ -449,7 +474,7 @@ class _PresentationStageState extends State<PresentationStage>
               key: const ValueKey('stage-weather'),
               child: _drift(t, _kbFlip, weather),
             ),
-            ..._slot(context, StageSlot.overWeather),
+            ...overWeather,
             Opacity(
               key: const ValueKey('stage-caption'),
               opacity: newO,
@@ -466,69 +491,113 @@ class _PresentationStageState extends State<PresentationStage>
       },
     );
 
-    return ColoredBox(
-      color: colors.mediaBackground,
-      child: ClipRect(
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            AnimatedBuilder(
-              key: const ValueKey('stage-scene-layer'),
-              animation: _shake,
-              builder: (context, child) => Transform.translate(
-                offset: _shakeAt(_shake.value),
-                child: child,
-              ),
-              child: stage,
+    return ClipRect(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          AnimatedBuilder(
+            key: const ValueKey('stage-scene-layer'),
+            animation: _shake,
+            builder: (context, child) => Transform.translate(
+              offset: _shakeAt(_shake.value),
+              child: child,
             ),
-            _LowVignette(
-              key: const ValueKey('stage-vignette-layer'),
-              active: _c.status.entries.any((e) => e.isLow),
-              reduced: _reduced,
-            ),
-            ..._slot(context, StageSlot.hud),
-            Positioned(
-              key: const ValueKey('stage-typing-layer'),
-              top: 8,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: AnimatedSwitcher(
-                  duration: Motion.of(context, Motion.medium),
-                  child: _c.gmTyping
-                      ? const _TypingPill(key: PresentationStage.typingKey)
-                      : const SizedBox.shrink(),
-                ),
+            child: stage,
+          ),
+          _LowVignette(
+            key: const ValueKey('stage-vignette-layer'),
+            active: _c.status.entries.any((e) => e.isLow),
+            reduced: _reduced,
+          ),
+          ..._slot(context, StageSlot.hud),
+          Positioned(
+            key: const ValueKey('stage-typing-layer'),
+            top: 8,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: AnimatedSwitcher(
+                duration: Motion.of(context, Motion.medium),
+                child: _c.gmTyping
+                    ? const _TypingPill(key: PresentationStage.typingKey)
+                    : const SizedBox.shrink(),
               ),
             ),
-            AnimatedSwitcher(
-              key: const ValueKey('stage-pause-layer'),
-              duration: Motion.of(context, Motion.medium),
-              child: _c.paused
-                  ? const _PauseOverlay(key: PresentationStage.pauseKey)
-                  : const SizedBox.shrink(),
+          ),
+          AnimatedSwitcher(
+            key: const ValueKey('stage-pause-layer'),
+            duration: Motion.of(context, Motion.medium),
+            child: _c.paused
+                ? const _PauseOverlay(key: PresentationStage.pauseKey)
+                : const SizedBox.shrink(),
+          ),
+          ..._slot(context, StageSlot.front),
+          IgnorePointer(
+            key: const ValueKey('stage-flash-layer'),
+            child: AnimatedBuilder(
+              animation: _flash,
+              builder: (context, _) {
+                final v = _flash.value;
+                if (v <= 0 || v >= 1) return const SizedBox.shrink();
+                final start = _softFlash ? 0.3 : 0.9;
+                final a = start * (1 - Curves.easeOut.transform(v));
+                return ColoredBox(
+                  color: StagePalette.light.withValues(alpha: a),
+                );
+              },
             ),
-            ..._slot(context, StageSlot.front),
-            IgnorePointer(
-              key: const ValueKey('stage-flash-layer'),
-              child: AnimatedBuilder(
-                animation: _flash,
-                builder: (context, _) {
-                  final v = _flash.value;
-                  if (v <= 0 || v >= 1) return const SizedBox.shrink();
-                  final start = _softFlash ? 0.3 : 0.9;
-                  final a = start * (1 - Curves.easeOut.transform(v));
-                  return ColoredBox(
-                    color: StagePalette.light.withValues(alpha: a),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
+}
+
+/// Was die Schichten der Bühne von ihr wissen müssen: den gezeigten Stand
+/// (während ein Bild vorlädt noch der alte, nicht `controller.stage`), wie
+/// Bilder gezeichnet werden, reduzierte Bewegung und welcher Stand live kam.
+class StageScope extends InheritedWidget {
+  /// Der Stand, den die Bühne gerade zeigt.
+  final StageState shown;
+
+  /// Zeichnet Bilder (Folien, Karte, Avatare, Bild nach dem Clip).
+  final StagePictureBuilder pictureBuilder;
+
+  final bool reduced;
+
+  /// [StageState.changeEventId] der letzten Änderung, die diese Bühne live
+  /// gesehen hat; null nach dem Öffnen. Eine Schicht hält beim Entstehen
+  /// fest, ob ihr Stand live kam ([isLive]): der Controller setzt
+  /// `animateStage` beim nächsten Refold wieder auf false.
+  final String? liveChangeId;
+
+  const StageScope({
+    required this.shown,
+    required this.pictureBuilder,
+    required this.reduced,
+    required this.liveChangeId,
+    required super.child,
+    super.key,
+  });
+
+  static StageScope of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<StageScope>()!;
+
+  /// Kam der gezeigte Stand live an?
+  bool get isLive =>
+      liveChangeId != null && liveChangeId == shown.changeEventId;
+
+  /// Zeichnet die Bilder mit dem Standard ([MxcImage])?
+  bool get defaultPictures =>
+      identical(pictureBuilder, PresentationStage.defaultPicture);
+
+  @override
+  bool updateShouldNotify(StageScope old) =>
+      old.shown.changeEventId != shown.changeEventId ||
+      !identical(old.shown, shown) ||
+      old.pictureBuilder != pictureBuilder ||
+      old.reduced != reduced ||
+      old.liveChangeId != liveChangeId;
 }
 
 /// Titel unten über einem Verlauf, oder Titel und Text groß (Textszene,

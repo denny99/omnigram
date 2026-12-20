@@ -25,6 +25,10 @@ abstract final class StagePalette {
   static const motes = Color(0xFFC8FF78); // theme-ok: Grafik (Lichter)
   static const abRed = Color(0xFFFF2020); // theme-ok: Grafik (Farbsaum)
   static const abCyan = Color(0xFF20FFFF); // theme-ok: Grafik (Farbsaum)
+  static const brass = Color(0xFFE2BC6A); // theme-ok: Grafik (Karte)
+  static const moss = Color(0xFF7E9A6A); // theme-ok: Grafik (Karte, NSC)
+  static const felt = Color(0xFF1E2A24); // theme-ok: Grafik (Karte)
+  static const mapFog = Color(0xFF091410); // theme-ok: Grafik (Kartennebel)
 
   /// `#rrggbb` aus dem Event (`fx.tint`), oder null.
   static Color? parseHex(String? hex) {
