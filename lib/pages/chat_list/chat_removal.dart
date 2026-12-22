@@ -190,16 +190,35 @@ Future<void> toggleArchive(BuildContext context, Iterable<Room> rooms) async {
   final todo = roomsToToggleArchive(rooms, archive: archive);
   await showFutureLoadingDialog(
     context: context,
-    future: () async {
-      for (final room in todo) {
-        if (archive) {
-          await room.addTag(kArchiveTag);
-        } else {
-          await room.removeTag(kArchiveTag);
-        }
-      }
-    },
+    future: () => setArchived(todo, archive: archive),
   );
+}
+
+/// Archiviert [rooms] ([archive]) oder holt sie zurück, ohne Oberfläche.
+Future<void> setArchived(Iterable<Room> rooms, {required bool archive}) async {
+  for (final room in roomsToToggleArchive(rooms, archive: archive)) {
+    if (archive) {
+      await room.addTag(kArchiveTag);
+    } else {
+      await room.removeTag(kArchiveTag);
+    }
+  }
+}
+
+/// Der Kern von „Chat löschen“, ohne Rückfrage: merkt [rooms] als geleert,
+/// verlässt und vergisst sie. Auch für den MCP-Server.
+Future<void> removeChats(Iterable<Room> rooms) async {
+  final todo = roomsToDelete(rooms);
+  await markChatsDeleted(todo);
+  for (final room in todo) {
+    await room.leave();
+    try {
+      await room.forget();
+    } catch (e, s) {
+      // Verlassen hat geklappt; der Raum fehlt dann nur im Archiv nicht.
+      Logs().w('Konnte ${room.id} nicht vergessen', e, s);
+    }
+  }
 }
 
 /// Fragt nach und verlässt und vergisst dann alle Räume des Eintrags.
@@ -246,18 +265,7 @@ Future<void> deleteChats(
   final wasOpen = todo.any((room) => open.contains(room.id));
   final result = await showFutureLoadingDialog(
     context: context,
-    future: () async {
-      await markChatsDeleted(todo);
-      for (final room in todo) {
-        await room.leave();
-        try {
-          await room.forget();
-        } catch (e, s) {
-          // Verlassen hat geklappt; der Raum fehlt dann nur im Archiv nicht.
-          Logs().w('Konnte ${room.id} nicht vergessen', e, s);
-        }
-      }
-    },
+    future: () => removeChats(todo),
   );
   if (!result.isError && wasOpen) router.go('/rooms');
 }

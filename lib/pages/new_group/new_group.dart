@@ -18,6 +18,7 @@ import 'package:fluffychat/networks/network_accounts.dart';
 import 'package:fluffychat/networks/provisioning.dart';
 import 'package:fluffychat/networks/room_display_name.dart';
 import 'package:fluffychat/pages/chat_list/chat_swipe_actions.dart';
+import 'package:fluffychat/pages/new_group/create_rooms.dart';
 import 'package:fluffychat/pages/new_group/group_home.dart';
 import 'package:fluffychat/pages/new_group/group_home_view.dart';
 import 'package:fluffychat/pages/new_group/new_group_view.dart';
@@ -26,7 +27,6 @@ import 'package:fluffychat/person_chat/person_chats.dart';
 import 'package:fluffychat/stickers/default_sticker_packs.dart';
 import 'package:fluffychat/utils/file_selector.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
-import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call_member.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -257,29 +257,13 @@ class NewGroupController extends State<NewGroup> {
     if (!mounted) return;
     final client = Matrix.of(context).client;
 
-    final roomId = await client.createGroupChat(
-      visibility: groupCanBeFound
-          ? sdk.Visibility.public
-          : sdk.Visibility.private,
-      preset: publicGroup
-          ? sdk.CreateRoomPreset.publicChat
-          : sdk.CreateRoomPreset.privateChat,
-      invite: selectedUsers.isEmpty
-          ? null
-          : selectedUsers.map((candidate) => candidate.userId).toList(),
-      groupName: nameController.text.isNotEmpty ? nameController.text : null,
-      powerLevelContentOverride: publicGroup
-          ? null
-          : {
-              'events': {MatrixRtcCallMember.eventType: 0},
-            },
-      initialState: [
-        if (avatar != null)
-          sdk.StateEvent(
-            type: sdk.EventTypes.RoomAvatar,
-            content: {'url': avatarUrl.toString()},
-          ),
-      ],
+    final roomId = await createMatrixGroup(
+      client,
+      name: nameController.text,
+      invite: [for (final candidate in selectedUsers) candidate.userId],
+      public: publicGroup,
+      discoverable: groupCanBeFound,
+      avatarUrl: avatar == null ? null : avatarUrl,
     );
     await _addToSpace(roomId);
     if (!mounted) return;
@@ -404,37 +388,17 @@ class NewGroupController extends State<NewGroup> {
       for (final chat in spaceChats)
         if (selectedChats.contains(chat.key)) chat,
     ];
-    final via = [client.userID!.domain!];
-    final spaceId = await client.createRoom(
-      preset: publicGroup
-          ? sdk.CreateRoomPreset.publicChat
-          : sdk.CreateRoomPreset.privateChat,
-      creationContent: {'type': RoomCreationTypes.mSpace},
-      visibility: publicGroup ? sdk.Visibility.public : null,
-      roomAliasName: publicGroup
-          ? nameController.text.trim().toLowerCase().replaceAll(' ', '_')
-          : null,
-      name: nameController.text.trim(),
-      powerLevelContentOverride: {'events_default': 100},
-      initialState: [
-        if (avatar != null)
-          sdk.StateEvent(
-            type: sdk.EventTypes.RoomAvatar,
-            content: {'url': avatarUrl.toString()},
-          ),
-        // Messenger: die gewählten Chats einsortieren, bei einer Person alle
-        // ihre Räume. Nur das Kind im Space, kein m.space.parent im Chat: in
-        // Bridge-Räumen fehlt dafür oft das Recht, und der Ordner ist privat.
-        // Gleich beim Anlegen mitgeben: Einzeln geschrieben, begrenzt der
-        // Server nach etwa zehn Ereignissen (M_LIMIT_EXCEEDED).
+    // Messenger: die gewählten Chats einsortieren, bei einer Person alle ihre
+    // Räume.
+    final spaceId = await createMatrixSpace(
+      client,
+      name: nameController.text,
+      roomIds: [
         for (final chat in chats)
-          for (final room in chat.rooms)
-            sdk.StateEvent(
-              type: sdk.EventTypes.SpaceChild,
-              stateKey: room.id,
-              content: {'via': via},
-            ),
+          for (final room in chat.rooms) room.id,
       ],
+      public: publicGroup,
+      avatarUrl: avatar == null ? null : avatarUrl,
     );
     await _addToSpace(spaceId);
     if (!mounted) return;

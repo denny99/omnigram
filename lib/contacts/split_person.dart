@@ -1,5 +1,4 @@
 import 'package:fluffychat/l10n/l10n.dart';
-import 'package:fluffychat/person_chat/person_chats.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/matrix.dart';
@@ -7,9 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
 import 'contact_index.dart';
-import 'contact_merges.dart';
-import 'contact_names.dart';
 import 'contact_widgets.dart';
+import 'person_actions.dart';
 
 /// Ob sich an [person] etwas trennen lässt: sie besteht aus mehr als einem
 /// Teil (Adressbuch-Eintrag, Chats, Kontakte ohne Chat).
@@ -18,7 +16,7 @@ bool canSplitPerson(ContactPerson person) => person.keys.length > 1;
 /// Messenger (Trennen): Fenster mit den Teilen einer Person (Adressbuch-
 /// Eintrag, jeder Chat, jeder Kontakt ohne Chat). Ein Tipp löst den Teil
 /// nach Rückfrage aus der Person; er steht danach für sich und wird nicht
-/// mehr automatisch zugeordnet (siehe [ContactMerges.withSplit]). Gilt für
+/// mehr automatisch zugeordnet (siehe `ContactMerges.withSplit`). Gilt für
 /// falsche Zusammenführungen von Hand wie für automatische.
 ///
 /// Gibt true zurück, wenn etwas getrennt wurde.
@@ -43,22 +41,12 @@ Future<bool> showSplitPersonSheet(
   final client = Matrix.of(context).client;
   final messenger = ScaffoldMessenger.of(context);
   try {
-    await ContactMerges.of(
-      client,
-    ).withSplit(part.key, person.keys).save(client);
-    // Ein eigener Name bleibt bei der Person, der gelöste Teil heißt wieder
-    // wie im Netz oder Adressbuch.
-    await ContactNames.of(client)
-        .withName([part.key], null)
-        .withName(person.keys.difference({part.key}), person.customName)
-        .save(client);
+    await splitFromPerson(client, person, part.key);
   } catch (e, s) {
     Logs().w('Trennung nicht gespeichert', e, s);
     messenger.showSnackBar(SnackBar(content: Text(l10n.contactsSaveFailed)));
     return false;
   }
-  // Nicht auf den Sync warten: Chatliste und Chat gleich neu ordnen.
-  PersonChats.existing(client)?.rebuild();
   messenger.showSnackBar(
     SnackBar(content: Text(l10n.splitPersonDone(part.label, person.name))),
   );

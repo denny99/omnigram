@@ -19,7 +19,9 @@ import 'package:flutter/widgets.dart';
 import 'package:matrix/matrix.dart';
 
 import 'chat_media.dart';
+import 'group_tools.dart';
 import 'mcp_protocol.dart';
+import 'tool_support.dart';
 
 /// Die Werkzeuge für Claude, auf dem laufenden Matrix-Client der App. So
 /// liest Claude entschlüsselte Nachrichten und sieht die zusammengeführten
@@ -52,8 +54,18 @@ class MessengerTools implements McpToolBackend {
     'openWorldHint': false,
   };
 
+  /// Die Werkzeuge aus den eigenen Dateien, je Name.
+  static final Map<String, ToolEntry> _entries = {
+    for (final entry in [...groupTools]) entry.tool.name: entry,
+  };
+
   @override
-  final List<McpTool> tools = const [
+  final List<McpTool> tools = [
+    ..._builtIn,
+    for (final entry in _entries.values) entry.tool,
+  ];
+
+  static const _builtIn = [
     McpTool(
       name: 'list_chats',
       description:
@@ -299,6 +311,11 @@ class MessengerTools implements McpToolBackend {
     }
     await client.roomsLoading;
     final i18n = await _locals();
+    final entry = _entries[name];
+    if (entry != null) {
+      final l10n = await lookupL10n(const Locale('en'));
+      return entry.run(ToolContext(client, i18n, l10n), ToolArgs(arguments));
+    }
     return switch (name) {
       'list_chats' => _listChats(client, i18n, arguments),
       'read_messages' => await _readMessages(client, i18n, arguments),
@@ -383,7 +400,7 @@ class MessengerTools implements McpToolBackend {
       chats.add({
         'room_id': room.id,
         'name': name,
-        'network': _network(room, partner).label,
+        'network': networkOfRoom(room).label,
         'is_direct': partner != null,
         'unread': room.notificationCount,
         if (room.markedUnread) 'marked_unread': true,
@@ -488,7 +505,7 @@ class MessengerTools implements McpToolBackend {
   ) async {
     final query = _string(args, 'query').trim();
     final lower = query.toLowerCase();
-    final book = await _addressBook();
+    final book = await quietAddressBook();
     final index = buildContactIndex(
       client,
       book.entries,
@@ -537,23 +554,6 @@ class MessengerTools implements McpToolBackend {
           },
       ],
     });
-  }
-
-  /// Das Adressbuch, ohne je die Systemabfrage auszulösen: Claude soll im
-  /// Hintergrund keinen Dialog aufpoppen lassen.
-  static Future<ContactBookLoad> _addressBook() async {
-    final cached = ContactBook.cached;
-    if (cached != null) return cached;
-    try {
-      final status = await ContactBook.status();
-      if (status == ContactBookStatus.authorized ||
-          status == ContactBookStatus.limited) {
-        return await ContactBook.load();
-      }
-      return const ContactBookLoad([], ContactBookProblem.denied);
-    } catch (_) {
-      return const ContactBookLoad([], ContactBookProblem.unavailable);
-    }
   }
 
   /// Warum das Adressbuch fehlt, als Hinweis für Claude (englisch, fest).
@@ -651,18 +651,6 @@ class MessengerTools implements McpToolBackend {
       );
     }
     return room;
-  }
-
-  /// Das Netz eines Chats: beim Einzelchat aus der Ghost-ID des Gegenübers,
-  /// bei Gruppen aus dem ersten Mitglied, das kein Bot ist.
-  static ChatNetwork _network(Room room, String? partner) {
-    if (partner != null) return ChatNetwork.ofUserId(partner);
-    final heroes = room.summary.mHeroes ?? const <String>[];
-    for (final id in heroes) {
-      if (id.isEmpty || id == room.client.userID || isBridgeBot(id)) continue;
-      return ChatNetwork.ofUserId(id);
-    }
-    return ChatNetwork.matrix;
   }
 
   static bool _isMessage(Event event) =>

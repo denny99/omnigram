@@ -1,5 +1,5 @@
 import 'package:fluffychat/contacts/contact_index.dart';
-import 'package:fluffychat/contacts/contact_names.dart';
+import 'package:fluffychat/contacts/person_actions.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/networks/room_display_name.dart';
 import 'package:fluffychat/person_chat/person_chats.dart';
@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
 /// Messenger (Umbenennen): fragt nach einem eigenen Namen für die Person oder
-/// Gruppe mit den Schlüsseln [keys] (siehe [ContactNames]) und speichert ihn.
+/// Gruppe mit den Schlüsseln [keys] (siehe `ContactNames`) und speichert ihn.
 /// Ein leeres Feld bringt [originalName] zurück. True, wenn gespeichert.
 Future<bool> showRenameDialog(
   BuildContext context, {
@@ -31,18 +31,18 @@ Future<bool> showRenameDialog(
     autocorrect: false,
   );
   if (input == null) return false;
-  final trimmed = input.trim();
   try {
-    await ContactNames.of(
+    await saveCustomName(
       client,
-    ).withName(keys, trimmed == originalName ? null : trimmed).save(client);
+      keys,
+      name: input,
+      originalName: originalName,
+    );
   } catch (e, s) {
     Logs().w('Eigener Name nicht gespeichert', e, s);
     messenger.showSnackBar(SnackBar(content: Text(l10n.contactsSaveFailed)));
     return false;
   }
-  // Nicht auf den Sync warten: Chatliste und Chat gleich neu ordnen.
-  PersonChats.existing(client)?.rebuild();
   return true;
 }
 

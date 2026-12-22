@@ -28,6 +28,7 @@ import 'contact_merges.dart';
 import 'contact_names.dart';
 import 'contact_widgets.dart';
 import 'network_reach.dart';
+import 'person_actions.dart';
 import 'person_media_view.dart';
 import 'rename_contact.dart';
 import 'split_person.dart';
@@ -810,16 +811,7 @@ class _PersonSheet extends StatelessWidget {
     );
     if (other == null) return;
     try {
-      await ContactMerges.of(client)
-          .withoutRejectedBetween(person.keys, other.keys)
-          .withGroup({...person.keys, ...other.keys})
-          .save(client);
-      await ContactNames.of(client)
-          .withName({
-            ...person.keys,
-            ...other.keys,
-          }, person.customName ?? other.customName)
-          .save(client);
+      await mergePeople(client, person, other);
     } catch (e, s) {
       Logs().w('Zusammenführung nicht gespeichert', e, s);
       messenger.showSnackBar(SnackBar(content: Text(l10n.contactsSaveFailed)));

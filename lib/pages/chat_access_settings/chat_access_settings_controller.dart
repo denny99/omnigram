@@ -5,6 +5,7 @@
 
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_access_settings/chat_access_settings_page.dart';
+import 'package:fluffychat/pages/new_group/create_rooms.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
@@ -209,43 +210,8 @@ class ChatAccessSettingsController extends State<ChatAccessSettings> {
     if (!mounted) return;
     final result = await showFutureLoadingDialog(
       context: context,
-      futureWithProgress: (onProgress) async {
-        final newRoomId = await room.client.upgradeRoom(room.id, newVersion);
-        var newRoom = room.client.getRoomById(RoomId(newRoomId));
-        while (newRoom == null) {
-          await room.client.onSync.stream.first;
-          newRoom = room.client.getRoomById(RoomId(newRoomId));
-        }
-
-        if ({
-          JoinRules.invite,
-          JoinRules.knock,
-          JoinRules.knockRestricted,
-        }.contains(room.joinRules)) {
-          final users = await room.requestParticipants([
-            Membership.join,
-            Membership.invite,
-          ]);
-          users.removeWhere((user) => user.id == room.client.userID);
-          for (final (i, user) in users.indexed) {
-            try {
-              Logs().v('Inviting...', user.id);
-              await newRoom.invite(user.id);
-              onProgress(i / users.length);
-            } on MatrixException catch (e) {
-              final retryAfterMs = e.retryAfterMs;
-              if (e.error != MatrixError.M_LIMIT_EXCEEDED ||
-                  retryAfterMs == null) {
-                rethrow;
-              }
-              Logs().d('Limit exceeded. Retry after $retryAfterMs');
-              await Future.delayed(Duration(milliseconds: retryAfterMs));
-              await newRoom.invite(user.id);
-              onProgress(i / users.length);
-            }
-          }
-        }
-      },
+      futureWithProgress: (onProgress) =>
+          upgradeMatrixRoom(room, newVersion, onProgress: onProgress),
     );
     if (result.error != null) return;
     if (!mounted) return;
