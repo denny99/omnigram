@@ -6,7 +6,7 @@ import 'dart:typed_data';
 
 import 'package:fluffychat/mcp/chat_media.dart';
 import 'package:fluffychat/mcp/mcp_protocol.dart';
-import 'package:fluffychat/mcp/messenger_tools.dart';
+import 'package:fluffychat/mcp/message_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';

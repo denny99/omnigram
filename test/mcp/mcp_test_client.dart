@@ -26,7 +26,11 @@ class McpTestClient {
 
   static Future<McpTestClient> create() async {
     final requests = <SentRequest>[];
-    final answers = <String, Object? Function(SentRequest request)>{};
+    final answers = <String, Object? Function(SentRequest request)>{
+      '/client/versions': (_) => {
+        'versions': ['v1.11'],
+      },
+    };
     final name = 'mcp${_count++}';
     final client = Client(
       name,

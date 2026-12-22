@@ -502,11 +502,6 @@ Future<void> _soft(
   }
 }
 
-/// Die Provisioning-API einer Bridge; tauscht der Test aus.
-@visibleForTesting
-BridgeProvisioning Function(Client client, NetworkSpec spec) provisioningOf =
-    provisioningFor;
-
 Future<McpToolResult> _createBridgedGroup(
   ToolContext context,
   ToolArgs args,

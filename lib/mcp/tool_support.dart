@@ -5,6 +5,7 @@ import 'package:fluffychat/contacts/contact_index.dart';
 import 'package:fluffychat/contacts/contact_merges.dart';
 import 'package:fluffychat/contacts/steam_friends.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/networks/network_accounts.dart';
 import 'package:fluffychat/networks/provisioning.dart';
 import 'package:fluffychat/networks/room_display_name.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_file_extension.dart';
@@ -349,6 +350,10 @@ Future<T> readable<T>(ToolContext context, Future<T> Function() action) async {
     throw McpToolException(errorText(context, e));
   }
 }
+
+/// Die Provisioning-API einer Bridge; tauscht der Test aus.
+BridgeProvisioning Function(Client client, NetworkSpec spec) provisioningOf =
+    provisioningFor;
 
 /// Größte Datei, die ein Werkzeug von der Platte liest.
 const _maxFileBytes = 200 * 1024 * 1024;

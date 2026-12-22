@@ -321,7 +321,10 @@ Future<String> startNetworkChat(
   return roomId;
 }
 
-class _NotThere implements Exception {}
+class _NotThere implements Exception {
+  @override
+  String toString() => 'The network does not know this contact.';
+}
 
 /// `start-chat <identifier>` beim Bot von [network]: legt den Chat an, tritt
 /// ihm bei und gibt die Raum-ID zurück. Gab es den Chat schon, kommt dessen ID.
