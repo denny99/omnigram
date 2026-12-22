@@ -26,24 +26,24 @@ class TwoColumnLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return ScaffoldMessenger(
-      child: Scaffold(
-        body: Row(
-          children: [
-            Container(
-              clipBehavior: Clip.antiAlias,
-              decoration: const BoxDecoration(),
-              width:
-                  (compactMainView && FluffyThemes.isCompactChatList(context)
-                      ? FluffyThemes.compactChatListWidth
-                      : FluffyThemes.columnWidth) +
-                  (hasNavigationRail ? FluffyThemes.navRailWidth : 0),
-              child: mainView,
-            ),
-            Container(width: 1.0, color: theme.dividerColor),
-            Expanded(child: ClipRRect(child: sideView)),
-          ],
-        ),
+    // Messenger: kein eigener ScaffoldMessenger. Sonst erreichen Leisten der
+    // ganzen App (laufende Sprachnachricht) die zweispaltige Ansicht nicht.
+    return Scaffold(
+      body: Row(
+        children: [
+          Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: const BoxDecoration(),
+            width:
+                (compactMainView && FluffyThemes.isCompactChatList(context)
+                    ? FluffyThemes.compactChatListWidth
+                    : FluffyThemes.columnWidth) +
+                (hasNavigationRail ? FluffyThemes.navRailWidth : 0),
+            child: mainView,
+          ),
+          Container(width: 1.0, color: theme.dividerColor),
+          Expanded(child: ClipRRect(child: sideView)),
+        ],
       ),
     );
   }
