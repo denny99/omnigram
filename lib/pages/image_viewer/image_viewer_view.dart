@@ -38,7 +38,8 @@ class ImageViewerView extends StatelessWidget {
       child: GestureDetector(
         onTap: () => Navigator.of(context).pop(),
         child: Scaffold(
-          backgroundColor: Colors.black.withAlpha(128),
+          // Messenger: fast deckend, sonst scheinen Chat und Kopfzeile durch.
+          backgroundColor: Colors.black.withAlpha(230),
           extendBodyBehindAppBar: true,
           appBar: AppBar(
             elevation: 0,

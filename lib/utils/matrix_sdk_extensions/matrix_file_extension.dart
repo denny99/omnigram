@@ -23,7 +23,8 @@ extension MatrixFileExtension on MatrixFile {
       mimeType: mimeType,
       bytes: bytes,
     );
-    if (downloadPath == null) return;
+    // Messenger: Bildansicht inzwischen zu → gespeichert, aber ohne Hinweis.
+    if (downloadPath == null || !scaffoldMessenger.mounted) return;
 
     scaffoldMessenger.showToast(
       l10n.fileHasBeenSavedAt(downloadPath.toString()),

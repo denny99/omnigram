@@ -177,6 +177,10 @@ class ImageViewerController extends State<ImageViewer> {
     super.dispose();
   }
 
+  // Messenger: eigener ScaffoldMessenger, damit Leisten der App (laufende
+  // Sprachnachricht) nicht auch im Viewer stehen und das Medium abschneiden.
+  // Hinweise aus der Ansicht (gespeichert, Fehler) erscheinen im Viewer.
   @override
-  Widget build(BuildContext context) => ImageViewerView(this);
+  Widget build(BuildContext context) =>
+      ScaffoldMessenger(child: ImageViewerView(this));
 }

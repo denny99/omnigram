@@ -12,6 +12,7 @@ import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/event_extension.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/widgets/blur_hash.dart';
+import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/motion.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -78,6 +79,10 @@ class EventVideoPlayerState extends State<EventVideoPlayer> {
         await videoPlayerController.dispose();
         return;
       }
+
+      // Messenger: Eine laufende Sprachnachricht macht dem Video Platz; ihre
+      // Leiste liegt hinter dem Viewer und ließe sich hier nicht anhalten.
+      unawaited(Matrix.of(context).audioPlayer?.pause());
 
       // Create a ChewieController on top.
       setState(() {
