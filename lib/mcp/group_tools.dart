@@ -989,15 +989,25 @@ Future<McpToolResult> _invite(ToolContext context, ToolArgs args) async {
   final failed = <Map<String, String>>[];
   for (final id in members) {
     try {
-      await room.invite(UserId(id)).timeout(const Duration(seconds: 20));
+      await room
+          .invite(UserId(id), waitForSync: false)
+          .timeout(const Duration(seconds: 30));
       invited.add(id);
     } on TimeoutException {
-      // Der Server hat angenommen, nur der Sync fehlt noch.
-      invited.add(id);
+      failed.add({
+        'user_id': id,
+        'reason': 'No answer from the server; check get_chat before retrying.',
+      });
     } catch (e) {
       failed.add({'user_id': id, 'reason': errorText(context, e)});
     }
   }
+  // Erst im Sync kennt der Client die Geräte für verschlüsselte Nachrichten.
+  await waitUntil(
+    context.client,
+    () =>
+        invited.every((id) => room.getState(EventTypes.RoomMember, id) != null),
+  );
   if (invited.isEmpty && failed.isNotEmpty) {
     throw McpToolException(
       failed.map((f) => '${f['user_id']}: ${f['reason']}').join('; '),
@@ -1040,8 +1050,9 @@ Future<McpToolResult> _removeMember(ToolContext context, ToolArgs args) async {
   if (!allowed) {
     throw McpToolException('The user is not allowed to $action here.');
   }
-  // Sperren darf man auch, wer noch nicht dabei ist.
-  if (action != 'ban') await _memberOf(room, id);
+  // Gesperrte kennt der Client oft nicht, und sperren darf man auch, wer
+  // noch nicht dabei ist: Darüber entscheidet der Server.
+  if (action == 'kick') await _memberOf(room, id);
   if (action != 'unban' &&
       room.getPowerLevelByUserId(id) >= room.ownPowerLevel) {
     throw const McpToolException(

@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 import 'package:fluffychat/contacts/contact_index.dart';
 import 'package:fluffychat/contacts/email_compose.dart';
 import 'package:fluffychat/contacts/network_reach.dart';
+import 'package:fluffychat/networks/network_accounts.dart';
 import 'package:fluffychat/networks/room_display_name.dart';
 import 'package:fluffychat/pages/chat_list/chat_removal.dart';
 import 'package:fluffychat/pages/chat_list/chat_swipe_actions.dart';
@@ -186,8 +187,10 @@ final chatTools = <ToolEntry>[
       name: 'set_chat_state',
       description:
           'Sort a chat for the user: archive, mute, favourite, unread mark, '
-          'tags, spaces. Syncs to the user\'s devices; the others in the '
-          'chat do not notice. Pass only what should change.',
+          'tags, spaces. Syncs to the user\'s devices. The others in the '
+          'chat do not notice, with two exceptions: read true sends a read '
+          'receipt, and in a shared space its members see added or removed '
+          'chats. $markReadMailWarning Pass only what should change.',
       inputSchema: schema(
         {
           'room_id': roomIdArg,
@@ -419,12 +422,19 @@ Future<McpToolResult> _getChat(ToolContext context, ToolArgs args) async {
   final limit = (args.optionalInt('member_limit') ?? 200).clamp(1, 1000);
   final members = !joined
       ? const <User>[]
-      : (await room.requestParticipants(const [
-          Membership.join,
-          Membership.invite,
-          Membership.knock,
-          Membership.ban,
-        ], true)).sorted((a, b) {
+      : (await room.requestParticipants(
+          const [
+            Membership.join,
+            Membership.invite,
+            Membership.knock,
+            Membership.ban,
+            // Die lokale Liste gilt als vollständig, auch wenn Gesperrte und
+            // Anklopfende fehlen: immer den Server fragen.
+          ],
+          true,
+          null,
+          true,
+        )).sorted((a, b) {
           final byLevel = b.powerLevel.level.compareTo(a.powerLevel.level);
           return byLevel != 0 ? byLevel : a.id.compareTo(b.id);
         });
@@ -766,6 +776,7 @@ Future<McpToolResult> _clearChat(ToolContext context, ToolArgs args) async {
       mails.isEmpty ||
       await trashClearedMails(
         mails,
+        provisioning: (client) => provisioningOf(client, mailNetworkSpec),
         // In der App ist hier der Hinweis mit „Rückgängig“ vorbei.
         toastClosed: Future.value(SnackBarClosedReason.timeout),
       );

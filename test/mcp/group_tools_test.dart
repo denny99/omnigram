@@ -81,13 +81,7 @@ void main() {
         ),
       );
       setUp(() {
-        provisioningOf = (client, spec) => BridgeProvisioning(
-          homeserver: client.homeserver!,
-          slug: spec.slug!,
-          userId: client.userID!,
-          accessToken: () => 'test',
-          httpClient: client.httpClient,
-        );
+        useMockProvisioning();
         groupHomesLoader = (_) async => [
           GroupHome.matrix,
           GroupHome(

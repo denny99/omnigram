@@ -15,6 +15,7 @@ import 'package:matrix/matrix.dart';
 import 'package:mime/mime.dart';
 import 'package:path/path.dart' as p;
 
+import 'chat_media.dart';
 import 'mcp_protocol.dart';
 
 /// Was jedes Werkzeug beim Aufruf bekommt.
@@ -359,9 +360,12 @@ BridgeProvisioning Function(Client client, NetworkSpec spec) provisioningOf =
 const _maxFileBytes = 200 * 1024 * 1024;
 
 const filePathHint =
-    'Absolute path on the user\'s computer. The app is sandboxed on the Mac '
-    'and can only read files in the user\'s Downloads folder: copy other '
-    'files there first.';
+    'Absolute path of a file in the user\'s Downloads folder; other folders '
+    'are refused, so copy other files there first.';
+
+/// Der Ordner, aus dem Werkzeuge Dateien lesen; tauscht der Test aus.
+Future<String> Function() uploadFolder = () async =>
+    (await mediaDownloadFolder()).parent.path;
 
 /// Liest die Datei [path] zum Hochladen. Auf dem Mac läuft die App in der
 /// Sandbox und kommt nur an den Downloads-Ordner; sonst sagt der Fehler, was
@@ -373,6 +377,15 @@ Future<MatrixFile> readUploadFile(String path, {bool image = false}) async {
   final file = File(path);
   final List<int> bytes;
   try {
+    // Nur Downloads, auch ohne Sandbox und über Links: Sonst ließen sich etwa
+    // Schlüssel oder die Datenbank der App verschicken.
+    final folder = await uploadFolder();
+    if (!p.isWithin(folder, await file.resolveSymbolicLinks())) {
+      throw McpToolException(
+        '$path is not in the Downloads folder ($folder). Copy the file there '
+        'first.',
+      );
+    }
     if (await file.length() > _maxFileBytes) {
       throw McpToolException('$path is larger than 200 MB.');
     }

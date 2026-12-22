@@ -125,6 +125,85 @@ void main() {
     });
   });
 
+  group('clear_chat', () {
+    test('leert nur die eigene Ansicht und lässt sich zurücknehmen', () async {
+      mcp.addRoom(room, members: {me: 100, anna: 0});
+      final result = await mcp.call('clear_chat', {'room_id': room});
+      expect(result.containsKey('mails_moved_to_trash'), false);
+      expect(write('com.deltastone.deleted_chats').body.keys, contains(room));
+      expect(mcp.writes.any((r) => r.path.contains('/redact/')), false);
+      mcp.requests.clear();
+      await mcp.call('restore_cleared_chat', {'room_id': room});
+      expect(write('com.deltastone.deleted_chats').body, isEmpty);
+    });
+
+    test('legt bei Mail die Mails in den Papierkorb', () async {
+      const mail = '@email_x=40y.de:example.org';
+      useMockProvisioning();
+      mcp.addRoom(room, members: {me: 100, mail: 0}, direct: mail);
+      mcp.answers['/v3/clear_chat'] = (_) => {'queued': 1};
+      final result = await mcp.call('clear_chat', {'room_id': room});
+      expect(result['mails_moved_to_trash'], true);
+      expect(write('/v3/clear_chat').body['room_id'], room);
+    });
+  });
+
+  test('block_user sperrt und verlässt den Einzelchat', () async {
+    mcp.addRoom(room, members: {me: 100, anna: 100}, direct: anna);
+    await mcp.call('block_user', {'user_id': anna, 'blocked': true});
+    expect(write('/leave').path, contains(room));
+    expect(write('m.ignored_user_list').body, {
+      'ignored_users': {anna: <String, Object?>{}},
+    });
+  });
+
+  test('update_mail_settings ändert nur das Genannte', () async {
+    useMockProvisioning();
+    mcp.answers['/v3/mail_user_settings'] = (r) => r.body;
+    final result = await mcp.call('update_mail_settings', {
+      'trash_on_read': false,
+    });
+    expect(result, {'trash_on_read': false});
+    expect(mcp.writes.single.path, endsWith('/v3/mail_user_settings'));
+    expect(mcp.writes.single.body, {'trash_on_read': false});
+  });
+
+  test('get_chat fragt den Server nach Gesperrten und Anklopfenden', () async {
+    mcp.addRoom(room);
+    mcp.answers['/members'] = (_) => {
+      'chunk': [
+        for (final (id, membership) in [
+          (me, 'join'),
+          (anna, 'ban'),
+          ('@bob:example.org', 'knock'),
+        ])
+          {
+            'type': 'm.room.member',
+            'state_key': id,
+            'sender': id,
+            'event_id': '\$$id',
+            'room_id': room,
+            'origin_server_ts': 1,
+            'content': {'membership': membership},
+          },
+      ],
+    };
+    final chat = await mcp.call('get_chat', {'room_id': room});
+    expect(
+      {
+        for (final m in chat['members'] as List)
+          (m as Map)['user_id']: m['membership'],
+      },
+      {me: null, anna: 'ban', '@bob:example.org': 'knock'},
+    );
+    await mcp.call('remove_member', {
+      'room_id': room,
+      'user_id': anna,
+      'action': 'unban',
+    });
+    expect(write('/unban').body['user_id'], anna);
+  });
+
   test('respond_to_invite nur bei offener Einladung', () async {
     mcp.addRoom(room);
     await toolError(
@@ -300,6 +379,15 @@ void main() {
     test('Datei senden; fehlt eine, geht keine raus', () async {
       final folder = await Directory.systemTemp.createTemp('mcp');
       addTearDown(() => folder.delete(recursive: true));
+      final path = await folder.resolveSymbolicLinks();
+      uploadFolder = () async => path;
+      final secret = await toolError(
+        () => mcp.call('send_files', {
+          'room_id': room,
+          'paths': ['/etc/hosts'],
+        }),
+      );
+      expect(secret, contains('not in the Downloads folder'));
       final file = File('${folder.path}/liste.txt')..writeAsStringSync('Milch');
       final error = await toolError(
         () => mcp.call('send_files', {
@@ -338,6 +426,27 @@ void main() {
           'send_at': '2020-01-01T10:00',
         }),
       );
+      mcp.answers['/delayed_events/d1'] = (_) => <String, Object?>{};
+      mcp.answers['/delayed_events'] = (_) => {
+        'delayed_events': [
+          {
+            'delay_id': 'd1',
+            'room_id': room,
+            'type': 'm.room.message',
+            'delay': 7200000,
+            'running_since': DateTime.now().millisecondsSinceEpoch,
+            'content': {'msgtype': 'm.text', 'body': 'Später'},
+          },
+        ],
+      };
+      final list = await mcp.call('list_scheduled_messages');
+      expect((list['messages'] as List).single, containsPair('text', 'Später'));
+      mcp.requests.clear();
+      await mcp.call('change_scheduled_message', {
+        'id': 'd1',
+        'action': 'cancel',
+      });
+      expect(write('/delayed_events/d1').method, 'POST');
     });
   });
 

@@ -10,6 +10,12 @@ import 'mcp_protocol.dart';
 
 // Nachrichten als Text und JSON für Claude, von mehreren Werkzeugen benutzt.
 
+/// Gelesen heißt bei Mails womöglich Papierkorb; das muss Claude wissen.
+const markReadMailWarning =
+    'E-mail chats: if trash_on_read is on (get_mail_settings), marking as '
+    'read moves the mails to the mailbox\'s trash; check that and get the '
+    'user\'s confirmation first.';
+
 /// Markiert [room] als gelesen wie beim Öffnen in der App; gibt die ID des
 /// letzten Ereignisses zurück.
 Future<String> markRoomRead(Room room) async {

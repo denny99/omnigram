@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:fluffychat/mcp/mcp_protocol.dart';
 import 'package:fluffychat/mcp/messenger_tools.dart';
+import 'package:fluffychat/mcp/tool_support.dart';
+import 'package:fluffychat/networks/provisioning.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:matrix/matrix.dart';
@@ -158,6 +160,16 @@ class McpTestClient {
     return room;
   }
 }
+
+/// Die Provisioning-API der Bridges geht an denselben nachgebauten Server.
+void useMockProvisioning() =>
+    provisioningOf = (client, spec) => BridgeProvisioning(
+      homeserver: client.homeserver!,
+      slug: spec.slug!,
+      userId: client.userID!,
+      accessToken: () => 'test',
+      httpClient: client.httpClient,
+    );
 
 /// Erwartet einen Fehler des Werkzeugs und gibt seinen Text zurück.
 Future<String> toolError(Future<Object?> Function() call) async {

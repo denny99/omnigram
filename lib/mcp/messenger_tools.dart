@@ -159,7 +159,8 @@ class MessengerTools implements McpToolBackend {
       name: 'mark_read',
       description:
           'Mark a chat as read up to its latest message (sets the read marker '
-          'and read receipt like opening the chat in the app).',
+          'and read receipt like opening the chat in the app); the sender may '
+          'see the receipt. $markReadMailWarning',
       inputSchema: {
         'type': 'object',
         'properties': {
