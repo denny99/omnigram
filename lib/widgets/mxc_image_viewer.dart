@@ -8,6 +8,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'mxc_image.dart';
+import 'zoomable_viewer.dart';
 
 class MxcImageViewer extends StatelessWidget {
   final Uri mxContent;
@@ -37,9 +38,8 @@ class MxcImageViewer extends StatelessWidget {
           ),
           backgroundColor: Colors.transparent,
         ),
-        body: InteractiveViewer(
-          minScale: 1.0,
-          maxScale: 10.0,
+        // Messenger: Vergrößert schließt ein Wisch nach unten nicht.
+        body: ZoomableViewer(
           onInteractionEnd: (endDetails) {
             if (endDetails.velocity.pixelsPerSecond.dy >
                 MediaQuery.sizeOf(context).height * 1.5) {

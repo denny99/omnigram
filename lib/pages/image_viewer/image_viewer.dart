@@ -82,9 +82,15 @@ class ImageViewerController extends State<ImageViewer> {
   // kann.
   late List<Event> allEvents;
 
+  /// Messenger: Das gezeigte Bild ist vergrößert; dann wird nicht geblättert.
+  bool imageZoomed = false;
+
+  void onZoomChanged(bool zoomed) => setState(() => imageZoomed = zoomed);
+
   /// Messenger: beim Blättern nachladen, wenn [ImageViewer.loadMore] da ist.
   void onPageChanged(int index) {
-    setState(() {});
+    // Das nächste Bild beginnt immer in Originalgröße.
+    setState(() => imageZoomed = false);
     _maybeLoadMore(index);
   }
 

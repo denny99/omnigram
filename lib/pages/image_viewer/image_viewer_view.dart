@@ -11,6 +11,7 @@ import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/widgets/hover_builder.dart';
 import 'package:fluffychat/widgets/motion.dart';
 import 'package:fluffychat/widgets/mxc_image.dart';
+import 'package:fluffychat/widgets/zoomable_viewer.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
@@ -95,7 +96,8 @@ class ImageViewerView extends StatelessWidget {
                   onKeyEvent: controller.onKeyEvent,
                   child: PointersListener(
                     builder: (context, moreThanOnePointer) => PageView.builder(
-                      physics: !moreThanOnePointer
+                      // Messenger: Vergrößert verschiebt Wischen das Bild.
+                      physics: !moreThanOnePointer && !controller.imageZoomed
                           ? BouncingScrollPhysics()
                           : NeverScrollableScrollPhysics(),
                       scrollDirection: Axis.horizontal,
@@ -123,9 +125,9 @@ class ImageViewerView extends StatelessWidget {
                           case MessageTypes.Image:
                           case MessageTypes.Sticker:
                           default:
-                            return InteractiveViewer(
-                              minScale: 1.0,
-                              maxScale: 10.0,
+                            return ZoomableViewer(
+                              key: ValueKey(event.eventId),
+                              onZoomChanged: controller.onZoomChanged,
                               onInteractionEnd: controller.onInteractionEnds,
                               child: Center(
                                 child: Hero(
