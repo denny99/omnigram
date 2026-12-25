@@ -53,7 +53,11 @@ class ChatListWidget : HomeWidget<ChatListWidget.Chats>() {
         val time = HomeWidgetTime(snapshot)
         Column(GlanceModifier.fillMaxSize()) {
             HomeWidgetHeader(
-                title = data.filter.title,
+                title = if (data.filter.id == HOME_WIDGET_FILTER_ALL) {
+                    snapshot.strings["chats"].orEmpty()
+                } else {
+                    data.filter.title
+                },
                 count = snapshot.unreadIn(data.filter),
                 url = snapshot.spaces.firstOrNull { data.filter.id == "space:${it.id}" }?.url,
             )

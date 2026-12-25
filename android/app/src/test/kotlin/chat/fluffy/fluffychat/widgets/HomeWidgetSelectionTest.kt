@@ -106,4 +106,62 @@ class HomeWidgetSelectionTest {
         assertFalse(HomeWidgetDice(6, listOf(1)).isFumble)
         assertFalse(HomeWidgetDice(20).isFumble)
     }
+
+    @Test
+    fun `getrennte Netze zuerst, nie geprüfte sind unbekannt`() {
+        assertEquals(
+            listOf("signal", "googlechat", "whatsapp", "discord"),
+            snapshot.networks.sortedBy { it.shownState }.map { it.id },
+        )
+        fun network(state: String, checkedAt: Long? = 1) =
+            HomeWidgetNetwork("a", "A", null, state, checkedAt)
+        assertEquals(HomeWidgetNetworkState.UNKNOWN, network("connected", null).shownState)
+        assertEquals(HomeWidgetNetworkState.UNKNOWN, network("neu").shownState)
+        assertTrue(listOf(network("connected"), network("connected")).allConnected())
+        assertFalse(listOf(network("connected"), network("unknown")).allConnected())
+        assertFalse(emptyList<HomeWidgetNetwork>().allConnected())
+    }
+
+    @Test
+    fun `nur wer spielt, und nur TeamSpeak zum Beitreten`() {
+        val gaming = snapshot.gaming!!
+        assertEquals(listOf("Robin"), gaming.playing.map { it.title })
+        assertTrue(isTeamspeakLink(gaming.voice.single().joinUrl))
+        for (url in listOf(null, "", "https://example.org", "tel:110", "ts3server:x", " ts3server://x")) {
+            assertFalse("$url", isTeamspeakLink(url))
+        }
+    }
+
+    @Test
+    fun `Spieltisch, pausiert vor dran vor Spielleitung`() {
+        val table = snapshot.table!!
+        val turn = HomeWidgetTableStatus("Brór ist dran", "Wahrnehmung", isTurn = true)
+        assertEquals(turn, snapshot.statusOf(table))
+        assertEquals("Das Spiel ist pausiert", snapshot.statusOf(table.copy(paused = true))?.text)
+        val idle = table.copy(spotlight = null)
+        assertEquals("Spielleitung denkt nach …", snapshot.statusOf(idle)?.text)
+        assertNull(snapshot.statusOf(idle.copy(doing = "")))
+        assertNull(snapshot.statusOf(idle.copy(doing = "neu")))
+        assertNull(snapshot.statusOf(idle.copy(doing = null)))
+    }
+
+    @Test
+    fun `niedriges Leben fällt nie aus der Auswahl`() {
+        fun value(label: String, low: Boolean = false) = HomeWidgetHeroValue(label, "1", low)
+        val hero = HomeWidgetHero(
+            "Lia", foe = false, listOf(value("AC"), value("MP"), value("HP", low = true)), listOf(),
+        )
+        assertEquals(listOf("HP"), hero.shownValues(1).map { it.label })
+        assertEquals(listOf("AC", "HP"), hero.shownValues(2).map { it.label })
+        assertEquals(listOf("AC", "MP", "HP"), hero.shownValues(9).map { it.label })
+    }
+
+    @Test
+    fun `ein leerer Hausstatus zählt nicht`() {
+        val home = snapshot.home!!
+        assertEquals(home.status, home.knownStatus)
+        val empty = HomeWidgetHomeStatus(1, null, null, listOf(), listOf(), listOf(), listOf())
+        assertNull(home.copy(status = empty).knownStatus)
+        assertEquals(0.0, home.copy(status = empty.copy(pvWatts = 0.0)).knownStatus?.pvWatts)
+    }
 }

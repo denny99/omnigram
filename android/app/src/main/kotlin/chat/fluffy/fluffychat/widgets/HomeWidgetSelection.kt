@@ -43,3 +43,51 @@ fun HomeWidgetSnapshot.onlyUnread(): HomeWidgetRow? {
     // Pushes in stumme Chats erhöhen die Zeile, zählen aber nicht mit.
     return unread.singleOrNull() ?: unread.singleOrNull { !it.muted || it.mention }
 }
+
+/** Reihenfolge wie im Widget: Getrennte zuerst. [text] ist der Schlüssel in den Texten. */
+enum class HomeWidgetNetworkState(val text: String) {
+    DISCONNECTED("disconnected"), UNKNOWN("unknown"), CONNECTED("connected")
+}
+
+/** Was nie geprüft wurde, ist unbekannt, egal was dabeisteht. */
+val HomeWidgetNetwork.shownState: HomeWidgetNetworkState
+    get() = HomeWidgetNetworkState.entries.firstOrNull { it.text == state && checkedAt != null }
+        ?: HomeWidgetNetworkState.UNKNOWN
+
+/** Unbekannt heißt nicht verbunden, und ohne Netze gibt es nichts zu melden. */
+fun List<HomeWidgetNetwork>.allConnected(): Boolean =
+    isNotEmpty() && all { it.shownState == HomeWidgetNetworkState.CONNECTED }
+
+/** Im Snapshot stehen auch Freunde, die nicht spielen. */
+val HomeWidgetGaming.playing: List<HomeWidgetFriend>
+    get() = friends.filter { !it.game.isNullOrBlank() }
+
+/** Nur TeamSpeak: Kein Inhalt aus einem Chat darf eine beliebige App öffnen. */
+fun isTeamspeakLink(url: String?): Boolean = url?.startsWith("ts3server://") == true
+
+/** Was am Tisch los ist; [ask] ist der Wurf, um den es geht. */
+data class HomeWidgetTableStatus(val text: String, val ask: String? = null, val isTurn: Boolean = false)
+
+/** Pausiert geht vor wie auf der Bühne der App; null, wenn gerade nichts ist. */
+fun HomeWidgetSnapshot.statusOf(table: HomeWidgetTable): HomeWidgetTableStatus? {
+    if (table.paused) return strings["tablePaused"]?.let { HomeWidgetTableStatus(it) }
+    val spotlight = table.spotlight?.takeIf { it.who.isNotBlank() }
+    if (spotlight != null) {
+        val text = strings["turn"]?.replace("{name}", spotlight.who) ?: spotlight.who
+        return HomeWidgetTableStatus(text, spotlight.ask?.takeIf { it.isNotBlank() }, isTurn = true)
+    }
+    return strings["doing.${table.doing}"]?.let { HomeWidgetTableStatus(it) }
+}
+
+/** Höchstens [max] Werte in ihrer Reihenfolge, niedriges Leben ist immer dabei. */
+fun HomeWidgetHero.shownValues(max: Int): List<HomeWidgetHeroValue> {
+    val shown = values.sortedByDescending { it.low }.take(max)
+    return values.filter { value -> shown.any { it === value } }
+}
+
+/** Der Stand des Hauses; null auch, wenn nichts darin steht. */
+val HomeWidgetHome.knownStatus: HomeWidgetHomeStatus?
+    get() = status?.takeUnless {
+        it.pvWatts == null && it.batteryPercent == null && it.climate.isEmpty() &&
+            it.lightsOn.isEmpty() && it.coversOpen.isEmpty() && it.exposed.isEmpty()
+    }

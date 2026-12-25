@@ -78,6 +78,17 @@ class HomeWidgetTime(snapshot: HomeWidgetSnapshot) {
         return date(noon.toInstant().toEpochMilli(), DateFormat.ABBR_MONTH_DAY)
     }
 
+    /** „21:00“, an einem anderen Tag mit Datum davor. */
+    fun clock(time: Long, now: Long = System.currentTimeMillis()): String {
+        val zone = ZoneId.systemDefault()
+        val isToday = Instant.ofEpochMilli(time).atZone(zone).toLocalDate() ==
+            Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        return date(
+            time,
+            if (isToday) DateFormat.HOUR_MINUTE else DateFormat.ABBR_MONTH_DAY + DateFormat.HOUR_MINUTE,
+        )
+    }
+
     private fun last(age: HomeWidgetAge, unit: RelativeUnit) =
         relative.format(age.count.toDouble(), Direction.LAST, unit)
 

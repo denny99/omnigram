@@ -39,6 +39,10 @@ object HomeWidgets {
         UnreadWidgetReceiver(),
         BirthdaysWidgetReceiver(),
         DiceWidgetReceiver(),
+        GamingWidgetReceiver(),
+        NetworksWidgetReceiver(),
+        TableWidgetReceiver(),
+        HouseWidgetReceiver(),
     )
 
     private val current = MutableStateFlow<HomeWidgetSnapshot?>(null)

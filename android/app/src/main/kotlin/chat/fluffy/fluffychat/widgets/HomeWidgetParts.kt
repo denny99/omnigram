@@ -1,6 +1,7 @@
 package chat.fluffy.fluffychat.widgets
 
 import android.graphics.Bitmap
+import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -62,6 +63,10 @@ fun GlanceModifier.pill(color: ColorProvider) =
 fun HomeWidgetSnapshot.emptyText(text: String?): String =
     (if (privacy == HomeWidgetPrivacy.COUNTS) strings["hidden"] else text).orEmpty()
 
+/** „Stand 21:00“, für alles, was auf dem Homescreen veralten kann. */
+fun HomeWidgetSnapshot.updatedText(updatedAt: Long, time: HomeWidgetTime): String? =
+    strings["updated"]?.replace("{time}", time.clock(updatedAt))?.takeIf { updatedAt > 0 }
+
 /** Zum Vorlesen: Name, Netz, [details] und wie viel ungelesen ist. */
 fun HomeWidgetSnapshot.describe(
     title: String,
@@ -86,8 +91,9 @@ fun HomeWidgetFrame(content: @Composable () -> Unit) {
     )
 }
 
+/** [note] steht klein daneben, nur mit genug Breite. */
 @Composable
-fun HomeWidgetHeader(title: String, count: Int = 0, url: String? = null) {
+fun HomeWidgetHeader(title: String, count: Int = 0, url: String? = null, note: String? = null) {
     val colors = LocalHomeWidgetColors.current
     Row(
         modifier = GlanceModifier.fillMaxWidth()
@@ -101,8 +107,41 @@ fun HomeWidgetHeader(title: String, count: Int = 0, url: String? = null) {
             style = TextStyle(colors.onSurface, 16.sp, FontWeight.Bold),
             maxLines = 1,
         )
+        if (note != null) {
+            Text(
+                text = note,
+                modifier = GlanceModifier.padding(horizontal = 4.dp),
+                style = TextStyle(colors.onSurfaceVariant, 11.sp),
+                maxLines = 1,
+            )
+        }
         if (count > 0) HomeWidgetBadge(count.toString(), colors.primary, colors.onPrimary)
     }
+}
+
+/** Eine kleine Überschrift in einer Liste. */
+@Composable
+fun HomeWidgetSection(title: String) {
+    Text(
+        text = title,
+        modifier = GlanceModifier.fillMaxWidth()
+            .padding(start = 16.dp, top = 8.dp, end = 12.dp, bottom = 2.dp),
+        style = TextStyle(
+            LocalHomeWidgetColors.current.onSurfaceVariant, 12.sp, FontWeight.Medium,
+        ),
+        maxLines = 1,
+    )
+}
+
+/** Ein einfarbiges Symbol; was es heißt, steht im Text oder der Beschreibung daneben. */
+@Composable
+fun HomeWidgetIcon(@DrawableRes icon: Int, color: ColorProvider, size: Dp = 16.dp) {
+    Image(
+        ImageProvider(icon),
+        contentDescription = null,
+        modifier = GlanceModifier.size(size),
+        colorFilter = ColorFilter.tint(color),
+    )
 }
 
 @Composable
@@ -265,21 +304,26 @@ fun <T> HomeWidgetGrid(items: List<T>, columns: Int, cell: @Composable (T) -> Un
     }
 }
 
-/** Ein Hinweis statt Inhalt, etwa „nicht angemeldet“ oder „keine Chats“. */
+/** Ein Hinweis statt Inhalt, etwa „nicht angemeldet“ oder „keine Chats“; [note] klein darunter. */
 @Composable
-fun HomeWidgetMessage(text: String) {
-    Box(
-        GlanceModifier.fillMaxSize().padding(16.dp).opens(null),
-        contentAlignment = Alignment.Center,
+fun HomeWidgetMessage(text: String, url: String? = null, note: String? = null) {
+    val color = LocalHomeWidgetColors.current.onSurfaceVariant
+    Column(
+        GlanceModifier.fillMaxSize().padding(16.dp).opens(url),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             text,
-            style = TextStyle(
-                color = LocalHomeWidgetColors.current.onSurfaceVariant,
-                fontSize = 14.sp,
-                textAlign = TextAlign.Center,
-            ),
+            style = TextStyle(color = color, fontSize = 14.sp, textAlign = TextAlign.Center),
         )
+        if (note != null) {
+            Text(
+                note,
+                modifier = GlanceModifier.padding(top = 4.dp),
+                style = TextStyle(color = color, fontSize = 11.sp, textAlign = TextAlign.Center),
+            )
+        }
     }
 }
 

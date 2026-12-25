@@ -9,7 +9,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import androidx.glance.GlanceModifier
-import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
@@ -60,10 +59,9 @@ class PeopleWidget : HomeWidget<List<HomeWidgetRowItem>>() {
     @Composable
     override fun Content(snapshot: HomeWidgetSnapshot, data: List<HomeWidgetRowItem>) {
         if (data.isEmpty()) {
-            val texts = snapshot.localized(LocalContext.current)
-            HomeWidgetMessage(
-                snapshot.emptyText(texts.getString(R.string.home_widget_people_empty)),
-            )
+            // „gone“: Alle gewählten sind verschwunden.
+            val text = if (snapshot.people.isEmpty()) "noChats" else "gone"
+            HomeWidgetMessage(snapshot.emptyText(snapshot.strings[text]))
             return
         }
         val size = LocalSize.current

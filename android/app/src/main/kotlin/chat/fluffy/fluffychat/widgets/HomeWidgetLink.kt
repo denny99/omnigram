@@ -15,6 +15,8 @@ object HomeWidgetLink {
 
     /** Für alles ohne eigenes Ziel. Abgemeldet landet die App damit in der Anmeldung. */
     const val CHATS = "$SCHEME://$HOST/chats"
+    const val NEW_CHAT = "$SCHEME://$HOST/new"
+    const val NETWORKS = "$SCHEME://$HOST/networks"
 
     /**
      * Immer mit Adresse: Ohne setzt Glance eine eigene (`glance-action:`), und

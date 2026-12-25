@@ -212,6 +212,58 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/home_widget_dice" />
         </receiver>
+        <receiver
+            android:name=".widgets.GamingWidgetReceiver"
+            android:exported="false"
+            android:label="@string/home_widget_gaming_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_gaming" />
+        </receiver>
+        <receiver
+            android:name=".widgets.NetworksWidgetReceiver"
+            android:exported="false"
+            android:label="@string/home_widget_networks_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_networks" />
+        </receiver>
+        <receiver
+            android:name=".widgets.TableWidgetReceiver"
+            android:exported="false"
+            android:label="@string/home_widget_table_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_table" />
+        </receiver>
+        <receiver
+            android:name=".widgets.HouseWidgetReceiver"
+            android:exported="false"
+            android:label="@string/home_widget_house_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_house" />
+        </receiver>
+        <!-- Startet TeamSpeak. Eigene Aufgabe, damit nicht erst Omnigram nach
+             vorn kommt. -->
+        <activity
+            android:name=".widgets.HomeWidgetJoinActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
         <!-- Der Launcher startet sie über das System (AppWidgetHost), dafür
              braucht sie nicht exportiert zu sein. -->
         <activity
@@ -223,6 +275,18 @@
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
+
+        <!-- Kachel in den Schnelleinstellungen -->
+        <service
+            android:name=".widgets.NewChatTileService"
+            android:exported="true"
+            android:icon="@drawable/home_widget_new_chat"
+            android:label="@string/home_widget_tile_new_chat"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <!-- To make notifications available in Android Auto -->
         <meta-data

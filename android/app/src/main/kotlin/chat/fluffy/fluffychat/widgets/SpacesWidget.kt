@@ -8,7 +8,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import androidx.glance.GlanceModifier
-import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
@@ -60,10 +59,9 @@ class SpacesWidget : HomeWidget<List<SpacesWidget.Tile>>() {
         Column(GlanceModifier.fillMaxSize()) {
             HomeWidgetHeader(snapshot.strings["spaces"].orEmpty())
             if (data.isEmpty()) {
-                val texts = snapshot.localized(LocalContext.current)
-                HomeWidgetMessage(
-                    snapshot.emptyText(texts.getString(R.string.home_widget_spaces_empty)),
-                )
+                // „gone“: Alle gewählten sind verschwunden.
+                val text = if (snapshot.spaces.isEmpty()) "noSpaces" else "gone"
+                HomeWidgetMessage(snapshot.emptyText(snapshot.strings[text]))
             } else {
                 LazyVerticalGrid(
                     gridCells = GridCells.Fixed(if (LocalSize.current.width < WIDE.width) 1 else 2),
