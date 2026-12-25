@@ -36,6 +36,9 @@ fun <T> List<T>.chosen(ids: List<String>, idOf: (T) -> String): List<T> {
     return ids.mapNotNull { byId[it] }
 }
 
+/** Mehr als drei Zeichen passen in kein Abzeichen und nicht in die kleinste Größe. */
+fun homeWidgetCount(count: Int): String = if (count > 99) "99+" else count.toString()
+
 /** Der ungelesene Chat, wenn es genau einer ist. */
 fun HomeWidgetSnapshot.onlyUnread(): HomeWidgetRow? {
     if (unreadChats != 1) return null
@@ -122,6 +125,13 @@ fun HomeWidgetSnapshot.detailStatusOf(table: HomeWidgetTable): HomeWidgetTableSt
     val offer = strings["offer"]?.takeIf { table.offer != null } ?: return statusOf(table)
     return HomeWidgetTableStatus(offer, isTurn = true)
 }
+
+/**
+ * Was dasteht, wenn eine Runde weder Stand noch Helden hat. Ohne Text aus dem
+ * Chat („Nur Namen“) wenigstens, ob es etwas Neues gibt.
+ */
+fun HomeWidgetSnapshot.quietTextOf(table: HomeWidgetTable): String =
+    table.line ?: table.scene ?: strings[if (table.unread > 0) "noPreview" else "allRead"].orEmpty()
 
 /** Höchstens [max] Werte in ihrer Reihenfolge, niedriges Leben ist immer dabei. */
 fun HomeWidgetHero.shownValues(max: Int): List<HomeWidgetHeroValue> {

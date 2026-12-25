@@ -163,7 +163,9 @@ class TableWidget : HomeWidget<HomeWidgetTableView>() {
         val isEmpty = status == null && table.heroes.isEmpty() &&
             table.scene == null && table.line == null
         if (isEmpty) {
-            HomeWidgetMessage(updated.takeUnless { isWide }.orEmpty(), table.url)
+            // Breit steht der Stand schon im Kopf.
+            val text = updated.takeUnless { isWide } ?: snapshot.quietTextOf(table)
+            HomeWidgetMessage(text, table.url)
             return
         }
         val colors = LocalHomeWidgetColors.current

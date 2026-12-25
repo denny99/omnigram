@@ -89,6 +89,14 @@ class HomeWidgetSelectionTest {
     }
 
     @Test
+    fun `ab hundert steht 99+ da`() {
+        assertEquals(
+            listOf("0", "7", "99", "99+", "99+"),
+            listOf(0, 7, 99, 100, 12345).map(::homeWidgetCount),
+        )
+    }
+
+    @Test
     fun `Würfel bleibt in seinen Grenzen und merkt sich die letzten Würfe`() {
         val random = Random(1)
         for (sides in HomeWidgetDice.SIDES) {
@@ -218,6 +226,15 @@ class HomeWidgetSelectionTest {
         assertEquals(offer, snapshot.detailStatusOf(names))
         assertNull(snapshot.detailStatusOf(roadtrip))
         assertEquals(snapshot.statusOf(stage), snapshot.detailStatusOf(stage))
+    }
+
+    @Test
+    fun `eine Runde ohne Stand und Helden bleibt nicht leer`() {
+        assertEquals("Im Rückspiegel geht ein Licht an.", snapshot.quietTextOf(roadtrip))
+        assertEquals("Meile 47", snapshot.quietTextOf(roadtrip.copy(line = null)))
+        val names = roadtrip.copy(scene = null, line = null)
+        assertEquals("Neue Nachricht", snapshot.quietTextOf(names.copy(unread = 2)))
+        assertEquals("Alles gelesen", snapshot.quietTextOf(names.copy(unread = 0)))
     }
 
     @Test

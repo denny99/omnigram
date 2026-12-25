@@ -12,6 +12,7 @@ import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
+import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
@@ -42,6 +43,9 @@ import chat.fluffy.fluffychat.R
 
 val HOME_WIDGET_AVATAR = 40.dp
 val HOME_WIDGET_LOGO = 14.dp
+
+/** Schmaler (1×1) bricht ein Hinweis mitten im Wort um. */
+private val MESSAGE_WIDTH = 110.dp
 
 /** Öffnet [url], ohne Adresse die Chatliste. */
 @Composable
@@ -281,7 +285,7 @@ fun HomeWidgetUnreadBadge(unread: Int, mention: Boolean = false, muted: Boolean 
         unread <= 0 -> Unit
         mention -> HomeWidgetBadge("@", colors.primary, colors.onPrimary)
         else -> HomeWidgetBadge(
-            if (unread > 99) "99+" else unread.toString(),
+            homeWidgetCount(unread),
             if (muted) colors.outlineVariant else colors.primary,
             if (muted) colors.onSurfaceVariant else colors.onPrimary,
         )
@@ -309,15 +313,27 @@ fun <T> HomeWidgetGrid(items: List<T>, columns: Int, cell: @Composable (T) -> Un
     }
 }
 
-/** Ein Hinweis statt Inhalt, etwa „nicht angemeldet“ oder „keine Chats“; [note] klein darunter. */
+/**
+ * Ein Hinweis statt Inhalt, etwa „nicht angemeldet“ oder „keine Chats“; [note]
+ * klein darunter. Bei 1×1 nur das Symbol der App, der Text wird vorgelesen.
+ */
 @Composable
 fun HomeWidgetMessage(text: String, url: String? = null, note: String? = null) {
     val color = LocalHomeWidgetColors.current.onSurfaceVariant
+    val isTiny = LocalSize.current.width < MESSAGE_WIDTH
     Column(
-        GlanceModifier.fillMaxSize().padding(16.dp).opens(url),
+        GlanceModifier.fillMaxSize().padding(if (isTiny) 4.dp else 16.dp).opens(url),
         verticalAlignment = Alignment.CenterVertically,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (isTiny) {
+            Image(
+                ImageProvider(R.mipmap.ic_launcher),
+                contentDescription = listOfNotNull(text, note).joinToString(", "),
+                modifier = GlanceModifier.size(32.dp),
+            )
+            return@Column
+        }
         Text(
             text,
             style = TextStyle(color = color, fontSize = 14.sp, textAlign = TextAlign.Center),
@@ -342,7 +358,7 @@ fun HomeWidgetCountOnly(snapshot: HomeWidgetSnapshot) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            snapshot.unreadChats.toString(),
+            homeWidgetCount(snapshot.unreadChats),
             style = TextStyle(colors.primary, 40.sp, FontWeight.Bold),
             maxLines = 1,
         )

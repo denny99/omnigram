@@ -101,18 +101,24 @@ class UnreadWidget : HomeWidget<List<HomeWidgetRow>>() {
         }
     }
 
-    /** Für einen Platz auf dem Homescreen: nur die Zahl, bei Erwähnungen mit „@“. */
+    /**
+     * Für einen Platz auf dem Homescreen: nur die Zahl, bei Erwähnungen mit „@“
+     * darunter. Daneben oder darüber gelegt ist kein Platz.
+     */
     @Composable
     private fun Tiny(snapshot: HomeWidgetSnapshot, isMentioned: Boolean) {
         val colors = LocalHomeWidgetColors.current
-        Box(contentAlignment = Alignment.TopEnd) {
-            Box(
-                GlanceModifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center,
-            ) { Count(snapshot, 24.sp, 24.dp) }
-            if (isMentioned) {
-                HomeWidgetBadge("@", colors.primary, colors.onPrimary)
-            }
+        val size = when {
+            homeWidgetCount(snapshot.unreadChats).length > 2 -> 18.sp
+            isMentioned -> 20.sp
+            else -> 24.sp
+        }
+        Column(
+            GlanceModifier.padding(horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Count(snapshot, size, 24.dp)
+            if (isMentioned) HomeWidgetBadge("@", colors.primary, colors.onPrimary)
         }
     }
 
@@ -130,7 +136,7 @@ class UnreadWidget : HomeWidget<List<HomeWidgetRow>>() {
         val colors = LocalHomeWidgetColors.current
         if (snapshot.unreadChats > 0) {
             Text(
-                snapshot.unreadChats.toString(),
+                homeWidgetCount(snapshot.unreadChats),
                 style = TextStyle(colors.primary, size, FontWeight.Bold),
                 maxLines = 1,
             )
