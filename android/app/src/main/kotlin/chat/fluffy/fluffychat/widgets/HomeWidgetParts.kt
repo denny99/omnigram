@@ -146,10 +146,11 @@ fun HomeWidgetIcon(@DrawableRes icon: Int, color: ColorProvider, size: Dp = 16.d
 
 @Composable
 fun HomeWidgetBadge(text: String, background: ColorProvider, foreground: ColorProvider) {
-    val shape = GlanceModifier.height(20.dp).pill(background)
     Box(
-        // Eine einzelne Ziffer im Kreis, sonst so breit wie nötig.
-        modifier = if (text.length == 1) shape.width(20.dp) else shape.padding(horizontal = 6.dp),
+        // Immer derselbe Aufbau: Android benutzt Zeilen wieder, und die behalten,
+        // was ein Modifier einmal gesetzt hat. Mit eigener Breite für eine
+        // Ziffer stand nach dem Sprung von 9 auf 12 nur „…“ da.
+        modifier = GlanceModifier.height(20.dp).pill(background).padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(text, style = TextStyle(foreground, 12.sp, FontWeight.Bold), maxLines = 1)
@@ -165,7 +166,8 @@ fun HomeWidgetAvatarImage(
     size: Dp = HOME_WIDGET_AVATAR,
 ) {
     val colors = LocalHomeWidgetColors.current
-    Box(GlanceModifier.size(size), contentAlignment = Alignment.BottomEnd) {
+    // Das Logo links unten wie in der App, rechts verdeckt es den zweiten Buchstaben.
+    Box(GlanceModifier.size(size), contentAlignment = Alignment.BottomStart) {
         if (image != null) {
             Image(ImageProvider(image), null, GlanceModifier.size(size))
         } else {
@@ -218,7 +220,7 @@ fun HomeWidgetChatRow(
     val colors = LocalHomeWidgetColors.current
     val row = item.row
     val isUnread = row.unread > 0
-    val ago = if (row.time > 0) time.ago(row.time) else null
+    val ago = if (row.time > 0) time.since(row.time) else null
     val preview = row.preview ?: snapshot.strings["noPreview"].takeIf { isUnread }
     val description =
         snapshot.describe(row.title, preview, ago, network = row.network, unread = row.unread)
@@ -252,7 +254,10 @@ fun HomeWidgetChatRow(
                     )
                 }
             }
-            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // Gelesen und ohne Vorschau („Nur Namen“): der Name allein, in der Mitte.
+            if (preview != null || isUnread) Row(
+                GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     text = preview.orEmpty(),
                     modifier = GlanceModifier.defaultWeight(),

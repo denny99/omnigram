@@ -123,10 +123,10 @@ class HomeWidgetStoreTest {
         val now = 1766692800000 // 25.12.2025, 21:00
         val minute = 60_000L
         fun age(minutes: Long) = HomeWidgetAge.of(now - minutes * minute, now, zone)
-        assertEquals(HomeWidgetAge(HomeWidgetAge.Unit.NOW), age(-3))
-        assertEquals(HomeWidgetAge(HomeWidgetAge.Unit.MINUTES, 59), age(59))
-        assertEquals(HomeWidgetAge(HomeWidgetAge.Unit.HOURS, 23), age(24 * 60 - 1))
-        assertEquals(HomeWidgetAge(HomeWidgetAge.Unit.YESTERDAY), age(24 * 60))
+        assertEquals(HomeWidgetAge(HomeWidgetAge.Unit.TODAY), age(-3))
+        // Heute heißt seit Mitternacht, nicht „in den letzten 24 Stunden“.
+        assertEquals(HomeWidgetAge(HomeWidgetAge.Unit.TODAY), age(21 * 60))
+        assertEquals(HomeWidgetAge(HomeWidgetAge.Unit.YESTERDAY), age(21 * 60 + 1))
         assertEquals(HomeWidgetAge(HomeWidgetAge.Unit.DAYS, 2), age(47 * 60))
         assertEquals(HomeWidgetAge(HomeWidgetAge.Unit.DATE), age(7 * 24 * 60))
         assertEquals(HomeWidgetAge(HomeWidgetAge.Unit.DATE_WITH_YEAR), age(400L * 24 * 60))

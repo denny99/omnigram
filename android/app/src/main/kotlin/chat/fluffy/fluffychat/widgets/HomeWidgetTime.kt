@@ -14,24 +14,22 @@ import java.time.temporal.ChronoUnit
 import java.util.Date
 import java.util.Locale
 
-/** Wie lange etwas her ist. Unter einem Tag nach Stunden, danach nach Kalendertagen. */
+/**
+ * Wie eine Zeit dasteht. Heute die Uhrzeit, nicht „vor 5 Min.“: Ohne neue Daten
+ * zeichnet Android ein Widget nur alle 30 Minuten neu, „jetzt“ stünde so lange da.
+ */
 internal data class HomeWidgetAge(val unit: Unit, val count: Int = 0) {
-    enum class Unit { NOW, MINUTES, HOURS, YESTERDAY, DAYS, DATE, DATE_WITH_YEAR }
+    enum class Unit { TODAY, YESTERDAY, DAYS, DATE, DATE_WITH_YEAR }
 
     companion object {
         fun of(time: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): HomeWidgetAge {
-            val minutes = ChronoUnit.MINUTES.between(
-                Instant.ofEpochMilli(time), Instant.ofEpochMilli(now),
-            )
-            // Auch „in der Zukunft“, wenn die Uhren nicht ganz gleich gehen.
-            if (minutes < 1) return HomeWidgetAge(Unit.NOW)
-            if (minutes < 60) return HomeWidgetAge(Unit.MINUTES, minutes.toInt())
-            if (minutes < 24 * 60) return HomeWidgetAge(Unit.HOURS, (minutes / 60).toInt())
             val day = Instant.ofEpochMilli(time).atZone(zone).toLocalDate()
             val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
             val days = ChronoUnit.DAYS.between(day, today)
             return when {
-                days <= 1 -> HomeWidgetAge(Unit.YESTERDAY)
+                // Auch „in der Zukunft“, wenn die Uhren nicht ganz gleich gehen.
+                days <= 0 -> HomeWidgetAge(Unit.TODAY)
+                days == 1L -> HomeWidgetAge(Unit.YESTERDAY)
                 days < 7 -> HomeWidgetAge(Unit.DAYS, days.toInt())
                 day.year == today.year -> HomeWidgetAge(Unit.DATE)
                 else -> HomeWidgetAge(Unit.DATE_WITH_YEAR)
@@ -41,7 +39,7 @@ internal data class HomeWidgetAge(val unit: Unit, val count: Int = 0) {
 }
 
 /**
- * „vor 5 Min.“ in der Sprache der App. Nicht mit DateUtils, das kennt nur die
+ * Zeiten in der Sprache der App. Nicht mit DateUtils, das kennt nur die
  * Sprache des Systems.
  */
 class HomeWidgetTime(snapshot: HomeWidgetSnapshot) {
@@ -52,14 +50,14 @@ class HomeWidgetTime(snapshot: HomeWidgetSnapshot) {
         locale, null, RelativeDateTimeFormatter.Style.SHORT, DisplayContext.CAPITALIZATION_NONE,
     )
 
-    fun ago(time: Long, now: Long = System.currentTimeMillis()): String {
+    /** „21:00“, „gestern“, „vor 3 Tagen“, „27. Dez.“ */
+    fun since(time: Long, now: Long = System.currentTimeMillis()): String {
         val age = HomeWidgetAge.of(time, now)
         return when (age.unit) {
-            HomeWidgetAge.Unit.NOW -> relative.format(Direction.PLAIN, AbsoluteUnit.NOW)
-            HomeWidgetAge.Unit.MINUTES -> last(age, RelativeUnit.MINUTES)
-            HomeWidgetAge.Unit.HOURS -> last(age, RelativeUnit.HOURS)
+            HomeWidgetAge.Unit.TODAY -> date(time, DateFormat.HOUR_MINUTE)
             HomeWidgetAge.Unit.YESTERDAY -> relative.format(Direction.LAST, AbsoluteUnit.DAY)
-            HomeWidgetAge.Unit.DAYS -> last(age, RelativeUnit.DAYS)
+            HomeWidgetAge.Unit.DAYS ->
+                relative.format(age.count.toDouble(), Direction.LAST, RelativeUnit.DAYS)
             HomeWidgetAge.Unit.DATE -> date(time, DateFormat.ABBR_MONTH_DAY)
             HomeWidgetAge.Unit.DATE_WITH_YEAR -> date(time, DateFormat.YEAR_NUM_MONTH_DAY)
         }
@@ -88,9 +86,6 @@ class HomeWidgetTime(snapshot: HomeWidgetSnapshot) {
             if (isToday) DateFormat.HOUR_MINUTE else DateFormat.ABBR_MONTH_DAY + DateFormat.HOUR_MINUTE,
         )
     }
-
-    private fun last(age: HomeWidgetAge, unit: RelativeUnit) =
-        relative.format(age.count.toDouble(), Direction.LAST, unit)
 
     private fun date(time: Long, skeleton: String) =
         DateFormat.getInstanceForSkeleton(skeleton, locale).format(Date(time))

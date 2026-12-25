@@ -150,7 +150,7 @@ class HouseWidget : HomeWidget<HouseWidget.House>() {
                             Line(
                                 R.drawable.home_widget_bell,
                                 notice.text ?: snapshot.strings["noPreview"].orEmpty(),
-                                time.ago(notice.time),
+                                time.since(notice.time),
                                 snapshot,
                                 notice.url ?: url,
                             )

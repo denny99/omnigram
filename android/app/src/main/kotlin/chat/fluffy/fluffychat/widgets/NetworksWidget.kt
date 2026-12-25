@@ -117,7 +117,7 @@ class NetworksWidget : HomeWidget<List<NetworksWidget.Entry>>() {
         val (network, logo) = entry
         val state = network.shownState
         val stateText = snapshot.strings[state.text].orEmpty()
-        val ago = network.checkedAt?.let { time.ago(it) }
+        val ago = network.checkedAt?.let { time.since(it) }
         val description = snapshot.describe(network.title, stateText, ago)
         val isDown = state == HomeWidgetNetworkState.DISCONNECTED
         val (icon, iconColor) = when (state) {
