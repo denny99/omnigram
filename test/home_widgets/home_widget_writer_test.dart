@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fluffychat/home_widgets/home_widget_builder.dart';
+import 'package:fluffychat/home_widgets/home_widget_push.dart';
 import 'package:fluffychat/home_widgets/home_widget_writer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
@@ -100,6 +101,34 @@ void main() {
     await w.write(snapshot(), now: now);
     expect(file.existsSync(), isFalse);
   });
+
+  test(
+    'Ein Push landet in der Datei, der nächste volle Stand danach auch',
+    () async {
+      final w = writer();
+      await w.write(snapshot(), now: now);
+      await w.applyPush(
+        const HomeWidgetPush(
+          client: 'a',
+          roomId: '!laura:x',
+          time: 2000,
+          title: 'Laura',
+          preview: 'Hallo',
+        ),
+      );
+      Map row() => (read()['chats'] as List).single as Map;
+      // Ohne Datenschutz-Stand im Snapshot keine Vorschau.
+      expect(
+        (row()['unread'], row()['preview'], row()['time']),
+        (1, null, 2000),
+      );
+      expect(reloads, 2);
+
+      await w.write(snapshot(), now: now);
+      expect(row()['time'], 1000);
+      expect(reloads, 3);
+    },
+  );
 
   test('Räumt nur Nachträge weg, die der Snapshot schon kennt', () async {
     final pushes = Directory('${dir.path}/pushes')..createSync();

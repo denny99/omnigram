@@ -4,6 +4,9 @@
 /// test/fixtures/home_widgets/pushes_v1.json.
 library;
 
+import 'dart:math';
+
+import 'package:collection/collection.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 
 import 'home_widget_link.dart';
@@ -170,5 +173,58 @@ Map<String, Object?> applyHomeWidgetPushes(
     },
     'chats': newChats,
     'people': newPeople,
+  };
+}
+
+/// [snapshot], nachdem auf einem anderen Gerät gelesen wurde. [isRead] sagt je
+/// Raum von [client], ob er jetzt gelesen ist. Unverändert, wenn nichts dabei
+/// ist.
+Map<String, Object?> applyHomeWidgetRead(
+  Map<String, Object?> snapshot,
+  String client,
+  bool Function(String roomId) isRead,
+) {
+  if (snapshot['state'] != 'ready') return snapshot;
+  final unread = Map<String, Object?>.from(
+    snapshot['unread'] as Map? ?? const {},
+  );
+  final before = (unread['rooms'] as List? ?? const []).whereType<String>();
+  final prefix = '$client|';
+  bool read(String key) =>
+      key.startsWith(prefix) && isRead(key.substring(prefix.length));
+  final after = before.whereNot(read).toList();
+  if (after.length == before.length) return snapshot;
+
+  // Eine Zeile ist gelesen, wenn keiner ihrer Räume mehr ungelesen ist.
+  bool isDone(Map<String, Object?> row) =>
+      (row['unread'] as int? ?? 0) > 0 &&
+      row['client'] == client &&
+      (row['roomIds'] as List).whereType<String>().every(isRead);
+  Map<String, Object?> cleared(Map<String, Object?> row) =>
+      isDone(row) ? {...row, 'unread': 0, 'mention': false} : row;
+
+  final chats = _rows(snapshot['chats']);
+  final done = chats.where(isDone);
+  final inRows = {
+    for (final row in chats)
+      for (final id in row['roomIds'] as List) '${row['client']}|$id',
+  };
+  final others = before.where((key) => read(key) && !inRows.contains(key));
+  final count =
+      (unread['chats'] as int? ?? 0) -
+      done
+          .where((row) => row['muted'] != true || row['mention'] == true)
+          .length -
+      others.length;
+  return {
+    ...snapshot,
+    'unread': {
+      ...unread,
+      'chats': after.isEmpty ? 0 : max(0, count),
+      'mentions': after.isEmpty ? 0 : unread['mentions'],
+      'rooms': after,
+    },
+    'chats': chats.map(cleared).toList(),
+    'people': _rows(snapshot['people']).map(cleared).toList(),
   };
 }

@@ -26,6 +26,7 @@ import 'package:matrix/matrix.dart';
 
 import 'home_widget_link.dart';
 import 'home_widget_privacy.dart';
+import 'home_widget_sections.dart';
 
 /// So viele Chats stehen je Filter im Snapshot; das größte Widget zeigt
 /// weniger. Je Filter, damit „E-Mail“ oder ein Space nicht leer bleibt, nur
@@ -109,8 +110,8 @@ typedef HomeWidgetAccount = ({Client client, PersonChatIndex index});
 
 /// Baut den Snapshot. Ohne [accounts] ist niemand angemeldet.
 ///
-/// Was [privacy] verbietet, steht gar nicht erst drin. [sections] sind die
-/// Abschnitte der Bridges (gaming, table, home, networks, reminder).
+/// Was [privacy] verbietet, steht gar nicht erst drin. [networks] und
+/// [reminder] holt der Aufrufer, sie stehen nicht in den Räumen.
 HomeWidgetSnapshot buildHomeWidgetSnapshot({
   required List<HomeWidgetAccount> accounts,
   required L10n l10n,
@@ -118,7 +119,8 @@ HomeWidgetSnapshot buildHomeWidgetSnapshot({
   required ColorScheme light,
   required ColorScheme dark,
   required DateTime now,
-  Map<String, Object?> sections = const {},
+  List<Map<String, Object?>> networks = const [],
+  Map<String, Object?>? reminder,
 }) {
   final base = {
     'locale': l10n.localeName,
@@ -174,8 +176,8 @@ HomeWidgetSnapshot buildHomeWidgetSnapshot({
       'people': const <Object>[],
       'spaces': const <Object>[],
       'birthdays': const <Object>[],
-      'networks': sections['networks'] ?? const <Object>[],
-      'reminder': sections['reminder'],
+      'networks': networks,
+      'reminder': reminder,
       'gaming': null,
       'table': null,
       'home': null,
@@ -207,7 +209,7 @@ HomeWidgetSnapshot buildHomeWidgetSnapshot({
         'title': title,
         'unread': unreadEntries.where((e) => e.filters.contains(id)).length,
         'avatar': avatar(HomeWidgetAvatar(client, mxc: space.avatar)),
-        ..._letters(title),
+        ...homeWidgetLetters(title),
         'url': HomeWidgetLink.space(space),
       });
     }
@@ -247,7 +249,7 @@ HomeWidgetSnapshot buildHomeWidgetSnapshot({
     'network': e.network,
     'filters': e.filters.sorted(),
     'avatar': avatar(e.avatar),
-    ..._letters(e.title),
+    ...homeWidgetLetters(e.title),
     'url': HomeWidgetLink.room(e.previewRoom),
   };
 
@@ -266,11 +268,14 @@ HomeWidgetSnapshot buildHomeWidgetSnapshot({
       'people': people.map(row).toList(),
       'spaces': spaces,
       'birthdays': _birthdays(accounts, now, avatar),
-      'networks': sections['networks'] ?? const <Object>[],
-      'reminder': sections['reminder'],
-      'gaming': sections['gaming'],
-      'table': sections['table'],
-      'home': sections['home'],
+      'networks': networks,
+      'reminder': reminder,
+      'gaming': homeWidgetGaming(accounts, l10n, now, avatar),
+      'table': homeWidgetTable(accounts, l10n),
+      'home': homeWidgetHome(
+        accounts,
+        withText: privacy == HomeWidgetPrivacy.full,
+      ),
     },
     avatars: avatars,
     partialRooms: {
@@ -484,7 +489,7 @@ List<Map<String, Object?>> _birthdays(
               mxc: person.avatarUrl,
             ),
           ),
-          ..._letters(person.name),
+          ...homeWidgetLetters(person.name),
           'url': url,
         },
       ));
@@ -502,7 +507,8 @@ List<Map<String, Object?>> _birthdays(
       .toList();
 }
 
-Map<String, Object?> _letters(String title) {
+/// Ersatz für ein fehlendes Bild, wie `Avatar` ihn zeichnet.
+Map<String, Object?> homeWidgetLetters(String title) {
   final letters = avatarFallbackLetters(title);
   final scheme = letters.colorScheme;
   return {

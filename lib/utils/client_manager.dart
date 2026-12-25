@@ -6,6 +6,7 @@
 import 'package:collection/collection.dart';
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/setting_keys.dart';
+import 'package:fluffychat/home_widgets/home_widget_sections.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/presentation/presentation_events.dart';
 import 'package:fluffychat/utils/custom_http_client.dart';
@@ -142,6 +143,8 @@ abstract class ClientManager {
         // Messenger (Präsentationsmodus): der Raum-Marker, damit
         // `isPresentationRoom` auch für noch nicht geöffnete Räume stimmt.
         PresentationTypes.marker,
+        // Messenger: was die Bridges für die Homescreen-Widgets setzen.
+        ...HomeWidgetStateTypes.all,
       },
       customImageResizer: PlatformInfos.supportsCustomImageResizer
           ? customImageResizer

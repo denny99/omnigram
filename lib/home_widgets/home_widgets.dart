@@ -4,14 +4,20 @@ import 'dart:ui';
 
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/networks/network_accounts.dart';
+import 'package:fluffychat/person_chat/delete_on_read.dart';
 import 'package:fluffychat/person_chat/person_chats.dart';
+import 'package:fluffychat/utils/messenger_keepalive.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:matrix/matrix.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'home_widget_builder.dart';
 import 'home_widget_privacy.dart';
+import 'home_widget_push.dart';
+import 'home_widget_sections.dart';
 import 'home_widget_writer.dart';
 
 /// Hält die Daten der Homescreen-Widgets auf iPhone und Android aktuell
@@ -29,8 +35,10 @@ abstract final class HomeWidgets {
   static final _clients = <String, Client>{};
   static final _loginSubs = <String, StreamSubscription>{};
   static Timer? _timer;
-  static Future<void>? _running;
-  static bool _again = false;
+
+  /// Alles, was Dateien schreibt, läuft nacheinander.
+  static Future<void> _queue = Future.value();
+  static Future<void>? _waitingFlush;
   static HomeWidgetWriter? _writer;
   static Color? _seed;
 
@@ -67,28 +75,21 @@ abstract final class HomeWidgets {
     _timer ??= Timer(_interval, () => unawaited(flush()));
   }
 
-  /// Schreibt jetzt. Läuft schon ein Schreiben, danach noch einmal.
+  /// Schreibt jetzt, nach allem, was schon ansteht.
   static Future<void> flush() {
     if (!supported) return Future.value();
     _timer?.cancel();
     _timer = null;
-    if (_running case final running?) {
-      _again = true;
-      return running;
-    }
-    return _running = _run().whenComplete(() => _running = null);
+    return _waitingFlush ??= _enqueue(() {
+      _waitingFlush = null;
+      return _write();
+    });
   }
 
-  static Future<void> _run() async {
-    do {
-      _again = false;
-      try {
-        await _write();
-      } catch (e, s) {
+  static Future<void> _enqueue(Future<void> Function() job) =>
+      _queue = _queue.then((_) => job()).catchError((Object e, StackTrace s) {
         Logs().w('Widgets nicht aktualisiert', e, s);
-      }
-    } while (_again);
-  }
+      });
 
   static Future<void> _write() async {
     final clients = _clients.values.where((c) => c.isLogged()).toList();
@@ -102,6 +103,10 @@ abstract final class HomeWidgets {
     if (writer == null) return;
 
     final l10n = await lookupL10n(PlatformDispatcher.instance.locale);
+    for (final client in clients) {
+      await _loadStates(homeWidgetRoomsToLoad(client));
+    }
+    final networks = await _networks(writer, clients, l10n);
     final privacy = HomeWidgetPrivacy.effective(hasAppLock: await hasAppLock());
     HomeWidgetSnapshot build() => buildHomeWidgetSnapshot(
       accounts: accounts,
@@ -110,6 +115,8 @@ abstract final class HomeWidgets {
       light: FluffyThemes.colorSchemeOf(Brightness.light, _seed),
       dark: FluffyThemes.colorSchemeOf(Brightness.dark, _seed),
       now: DateTime.now(),
+      networks: networks,
+      reminder: _reminder(l10n),
     );
 
     var snapshot = build();
@@ -117,12 +124,109 @@ abstract final class HomeWidgets {
     // sonst erst beim Öffnen eines Chats.
     final partial = snapshot.partialRooms;
     if (partial.isNotEmpty) {
-      for (final room in partial) {
-        await room.postLoad();
-      }
+      await _loadStates(partial);
       snapshot = build();
     }
     await writer.write(snapshot);
+  }
+
+  static Future<void> _loadStates(Iterable<Room> rooms) async {
+    for (final room in rooms) {
+      await room.postLoad();
+    }
+  }
+
+  static const _networksMaxAge = Duration(minutes: 15);
+  static final _overviews = <String, List<NetworkOverview>>{};
+  static DateTime? _networksAt;
+
+  /// Der Stand der Netze, höchstens alle 15 Minuten frisch. Das Schreiben
+  /// wartet nicht auf die Antworten: Bis sie da sind, gilt der letzte Stand,
+  /// nach einem Neustart der aus der Datei.
+  static Future<List<Map<String, Object?>>> _networks(
+    HomeWidgetWriter writer,
+    List<Client> clients,
+    L10n l10n,
+  ) async {
+    final now = DateTime.now();
+    final at = _networksAt;
+    if (at == null || now.difference(at) > _networksMaxAge) {
+      _networksAt = now;
+      unawaited(_loadNetworks(clients));
+    }
+    if (_overviews.isEmpty) return writer.storedList('networks');
+    return [
+      for (final client in clients)
+        for (final overview in _overviews[client.clientName] ?? const [])
+          ?homeWidgetNetwork(overview, client, l10n),
+    ];
+  }
+
+  /// Von der Provisioning-API, für Discord und Google Chat der gespeicherte
+  /// Stand; in einen Bot-Chat schreibt das nie.
+  static Future<void> _loadNetworks(List<Client> clients) async {
+    try {
+      final store = await SharedPreferences.getInstance();
+      for (final client in clients) {
+        _overviews[client.clientName] = await Future.wait([
+          for (final spec in networkSpecs)
+            loadNetworkOverview(client, store, spec),
+        ]).timeout(const Duration(seconds: 30));
+      }
+      schedule();
+    } catch (e, s) {
+      Logs().w('Netze für die Widgets nicht geladen', e, s);
+    }
+  }
+
+  /// Die nächste Erinnerung, WhatsApp und Signal zu öffnen; sie gibt es nur
+  /// auf dem iPhone.
+  static Map<String, Object?>? _reminder(L10n l10n) => PlatformInfos.isIOS
+      ? {
+          'title': l10n.homeWidgetReminder,
+          'time': MessengerKeepalive.nextDates(
+            DateTime.now(),
+            count: 1,
+          ).first.millisecondsSinceEpoch,
+        }
+      : null;
+
+  /// Android: eine Nachricht aus einem Push. Solange die App nicht vorn ist,
+  /// läuft kein Sync, der sie in die Widgets brächte. Auf dem iPhone macht
+  /// das die Notification Service Extension.
+  static Future<void> pushed(
+    Event event, {
+    required String title,
+    required String? preview,
+  }) async {
+    if (!PlatformInfos.isAndroid) return;
+    final push = HomeWidgetPush(
+      client: event.room.client.clientName,
+      roomId: event.room.id,
+      time: event.originServerTs.millisecondsSinceEpoch,
+      title: title,
+      preview: isDeleteOnReadContent(event.content)
+          ? null
+          : preview?.replaceAll(RegExp(r'\s+'), ' ').trim(),
+    );
+    await _enqueue(() async {
+      await (_writer ??= await _createWriter())?.applyPush(push);
+    });
+  }
+
+  /// Android: Der Server meldet, dass anderswo gelesen wurde. [isRead] gilt
+  /// für die Räume von [client].
+  static Future<void> readElsewhere(
+    Client client,
+    bool Function(String roomId) isRead,
+  ) async {
+    if (!PlatformInfos.isAndroid) return;
+    await _enqueue(() async {
+      await (_writer ??= await _createWriter())?.applyRead(
+        client.clientName,
+        isRead,
+      );
+    });
   }
 
   static Future<HomeWidgetWriter?> _createWriter() async {

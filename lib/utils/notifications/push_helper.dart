@@ -11,6 +11,7 @@ import 'dart:ui';
 import 'package:collection/collection.dart';
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/setting_keys.dart';
+import 'package:fluffychat/home_widgets/home_widgets.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/networks/room_display_name.dart';
 import 'package:fluffychat/presentation/presentation_events.dart';
@@ -176,6 +177,8 @@ Future<void> _tryPushHelper(
     if (client.syncPending) return;
     if (clients?.length == 1 && (notification.counts?.unread == 0)) {
       await flutterLocalNotificationsPlugin.cancelAll();
+      // Messenger: auch in den Homescreen-Widgets.
+      await HomeWidgets.readElsewhere(client, (_) => true);
     } else {
       // Make sure client is fully loaded and synced before dismiss notifications:
       await client.roomsLoading;
@@ -190,6 +193,10 @@ Future<void> _tryPushHelper(
         client.userID!,
         l10n,
         flutterLocalNotificationsPlugin,
+      );
+      await HomeWidgets.readElsewhere(
+        client,
+        (id) => client.getRoomById(RoomId(id))?.isUnreadOrInvited == false,
       );
     }
     return;
@@ -284,6 +291,17 @@ Future<void> _tryPushHelper(
   messagingStyleInformation?.messages?.add(newMessage);
 
   final roomName = event.room.getDisplayNameWithoutBots(MatrixLocals(l10n));
+
+  // Messenger: Homescreen-Widgets.
+  await HomeWidgets.pushed(
+    event,
+    title: roomName,
+    preview: event.type == EventTypes.Encrypted
+        ? null
+        : event.room.isDirectChat
+        ? body
+        : l10n.senderMessage(senderName, body),
+  );
 
   final androidPlatformChannelSpecifics = AndroidNotificationDetails(
     AppConfig.pushNotificationsChannelId,

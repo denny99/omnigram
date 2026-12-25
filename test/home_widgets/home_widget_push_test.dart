@@ -48,6 +48,36 @@ void main() {
     expect(applyHomeWidgetPushes(once, pushes.take(4)), same(once));
   });
 
+  test('Anderswo gelesen: die Zeile ist es erst mit allen Räumen', () {
+    Map row(Map<String, Object?> json) => (json['chats'] as List)
+        .cast<Map>()
+        .firstWhere((row) => row['title'] == 'Mara Beispiel');
+
+    final one = applyHomeWidgetRead(
+      snapshot,
+      'omnigram',
+      (id) => id == '!wa-mara:example.org',
+    );
+    expect(row(one)['unread'], 2);
+    expect((one['unread'] as Map)['chats'], 5);
+
+    final both = applyHomeWidgetRead(
+      snapshot,
+      'omnigram',
+      (id) => id.contains('mara'),
+    );
+    expect(row(both)['unread'], 0);
+    expect((both['unread'] as Map)['chats'], 4);
+
+    final all = applyHomeWidgetRead(snapshot, 'omnigram', (_) => true);
+    expect(all['unread'], {'chats': 0, 'mentions': 0, 'rooms': isEmpty});
+
+    expect(
+      applyHomeWidgetRead(snapshot, 'omnigram-2', (_) => true),
+      same(snapshot),
+    );
+  });
+
   test('Der Datenschutz-Stand entscheidet über Name und Vorschau', () {
     const push = HomeWidgetPush(
       client: 'omnigram',

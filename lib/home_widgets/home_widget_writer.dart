@@ -80,6 +80,46 @@ class HomeWidgetWriter {
     await reload();
   }
 
+  Future<Map<String, Object?>?> _stored() async {
+    if (!await _snapshot.exists()) return null;
+    try {
+      final json = jsonDecode(await _snapshot.readAsString());
+      return json is Map ? json.cast<String, Object?>() : null;
+    } on FormatException catch (e, s) {
+      Logs().w('Snapshot der Widgets unlesbar', e, s);
+      return null;
+    }
+  }
+
+  /// Der Abschnitt [key] aus der letzten Datei, etwa die Netze nach einem
+  /// Neustart.
+  Future<List<Map<String, Object?>>> storedList(String key) async => [
+    for (final entry in (await _stored())?[key] as List? ?? const [])
+      if (entry is Map) entry.cast<String, Object?>(),
+  ];
+
+  /// Trägt eine Nachricht aus einem Push in die Datei ein.
+  Future<void> applyPush(HomeWidgetPush push) =>
+      _patch((json) => applyHomeWidgetPushes(json, [push.allowedBy(json)]));
+
+  /// Setzt gelesene Räume von [client] zurück.
+  Future<void> applyRead(String client, bool Function(String roomId) isRead) =>
+      _patch((json) => applyHomeWidgetRead(json, client, isRead));
+
+  Future<void> _patch(
+    Map<String, Object?> Function(Map<String, Object?> json) change,
+  ) async {
+    final json = await _stored();
+    if (json == null) return;
+    final changed = change(json);
+    if (identical(changed, json)) return;
+    await _replace(_snapshot, utf8.encode(jsonEncode(changed)));
+    // Der nächste volle Stand muss auch dann in die Datei, wenn er dem
+    // letzten gleicht.
+    _written = null;
+    await reload();
+  }
+
   /// Ohne die Zeiten des Schreibens; sie allein sind keine Änderung.
   static Object? _withoutClock(Object? value) => switch (value) {
     Map() => {
