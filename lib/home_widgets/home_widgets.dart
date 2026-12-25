@@ -200,6 +200,8 @@ abstract final class HomeWidgets {
     required String? preview,
   }) async {
     if (!PlatformInfos.isAndroid) return;
+    // Eine Bearbeitung ist keine neue Nachricht.
+    if (event.relationshipType == RelationshipTypes.edit) return;
     final push = HomeWidgetPush(
       client: event.room.client.clientName,
       roomId: event.room.id,

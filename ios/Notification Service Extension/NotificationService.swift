@@ -8,6 +8,7 @@
 import Foundation
 import Intents
 import UserNotifications
+import WidgetKit
 import os
 
 class NotificationService: UNNotificationServiceExtension {
@@ -455,6 +456,9 @@ class NotificationService: UNNotificationServiceExtension {
             } catch {
                 os_log("[FluffyChatPushHelper] Not decrypted: %{public}@", type: .info, Self.describe(error))
                 logFailure("Entschlüsseln: \(Self.describe(error))")
+                if !isSuppressingUnlessMentioned() {
+                    updateWidgets(context: context, event: event, content: [:], title: title, preview: nil)
+                }
                 let fetchedAvatar = await serverRoomAvatar
                 await attachAvatar(
                     mxc: context.hasAvatar ? nil : (context.roomAvatarUrl ?? fetchedAvatar),
@@ -508,6 +512,8 @@ class NotificationService: UNNotificationServiceExtension {
         ) {
             update { $0.body = body }
             hasBody = true
+            updateWidgets(
+                context: context, event: event, content: payload.content, title: title, preview: body)
             os_log("[FluffyChatPushHelper] Notification text set")
         } else {
             hasBody = false
@@ -543,6 +549,26 @@ class NotificationService: UNNotificationServiceExtension {
                 client: client,
                 hasTime: hasTime
             )
+        }
+    }
+
+    /// Messenger: dieselbe Nachricht für die Homescreen-Widgets. Ein Fehler
+    /// hier darf die Mitteilung nie aufhalten.
+    private func updateWidgets(
+        context: PushContext, event: [String: Any], content: [String: Any],
+        title: String, preview: String?
+    ) {
+        guard let store = HomeWidgetStore(),
+            let push = HomeWidgetPush(
+                client: context.clientName, roomId: context.roomId, event: event,
+                content: content, title: title, preview: preview)
+        else { return }
+        do {
+            if try store.add(push, eventId: context.eventId) {
+                WidgetCenter.shared.reloadAllTimelines()
+            }
+        } catch {
+            os_log("[FluffyChatPushHelper] Widgets not updated: %{public}@", Self.describe(error))
         }
     }
 

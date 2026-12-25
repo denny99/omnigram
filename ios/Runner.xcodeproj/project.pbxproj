@@ -126,6 +126,13 @@
 			);
 			target = D61D0A052F20000000000001 /* Omnigram Widgets */;
 		};
+		D61D0A0F2F20000000000001 /* Exceptions for "Omnigram Widgets" folder in "Notification Service Extension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				HomeWidgetStore.swift,
+			);
+			target = C14695512E642D400075F2F7 /* Notification Service Extension */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -141,6 +148,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				D61D0A062F20000000000001 /* Exceptions for "Omnigram Widgets" folder in "Omnigram Widgets" target */,
+				D61D0A0F2F20000000000001 /* Exceptions for "Omnigram Widgets" folder in "Notification Service Extension" target */,
 			);
 			path = "Omnigram Widgets";
 			sourceTree = "<group>";

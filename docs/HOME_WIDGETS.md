@@ -166,7 +166,8 @@ umbenennen) und ruft `WidgetCenter.reloadAllTimelines()`. Eine Datei je Nachrich
 
 `preview` setzt sie nur, wenn der Snapshot `privacy: "full"` sagt und der Raum nicht in `noPreviewRooms` steht; `title` nur bei
 `full` und `names`. Fehlt der Snapshot oder die Zeile, gibt es keine Vorschau, ebenso
-bei einer Nachricht mit `com.deltastone.delete_on_read: true` im Inhalt. Bei `counts` steht nur Raum, Event und
+bei einer Nachricht mit `com.deltastone.delete_on_read: true` im Inhalt. Bearbeitungen (`m.replace`) sind
+keine neue Nachricht und bekommen keinen Nachtrag. Bei `counts` steht nur Raum, Event und
 Zeit darin.
 
 **Zusammenführen** (Swift im Widget, Dart für Android):
