@@ -29,6 +29,7 @@
 		C14695682E642E450075F2F7 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C14695652E642E450075F2F7 /* Localizable.xcstrings */; };
 		C149567C25C7274F00A16396 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = C149567B25C7274F00A16396 /* GoogleService-Info.plist */; };
 		D1A10C5A2F20000000000002 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = D1A10C5A2F20000000000001 /* InfoPlist.xcstrings */; };
+		D61D0A122F20000000000001 /* TableActivities.swift in Sources */ = {isa = PBXBuildFile; fileRef = D61D0A112F20000000000001 /* TableActivities.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -109,6 +110,7 @@
 		C149567B25C7274F00A16396 /* GoogleService-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		C149567D25C7276200A16396 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		D1A10C5A2F20000000000001 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		D61D0A112F20000000000001 /* TableActivities.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TableActivities.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -133,6 +135,17 @@
 			);
 			target = C14695512E642D400075F2F7 /* Notification Service Extension */;
 		};
+		D61D0A102F20000000000001 /* Exceptions for "Omnigram Widgets" folder in "Runner" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				HomeWidgetOpenIntent.swift,
+				HomeWidgetStore.swift,
+				HomeWidgetTable.swift,
+				TableActivityAttributes.swift,
+				TableActivityState.swift,
+			);
+			target = 97C146ED1CF9000F007C117D /* Runner */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -149,6 +162,7 @@
 			exceptions = (
 				D61D0A062F20000000000001 /* Exceptions for "Omnigram Widgets" folder in "Omnigram Widgets" target */,
 				D61D0A0F2F20000000000001 /* Exceptions for "Omnigram Widgets" folder in "Notification Service Extension" target */,
+				D61D0A102F20000000000001 /* Exceptions for "Omnigram Widgets" folder in "Runner" target */,
 			);
 			path = "Omnigram Widgets";
 			sourceTree = "<group>";
@@ -241,6 +255,7 @@
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				D51A0A012F10000000000001 /* SiriConversations.swift */,
+				D61D0A112F20000000000001 /* TableActivities.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
 			path = Runner;
@@ -507,6 +522,7 @@
 			files = (
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				D51A0A022F10000000000001 /* SiriConversations.swift in Sources */,
+				D61D0A122F20000000000001 /* TableActivities.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

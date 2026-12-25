@@ -2,8 +2,9 @@
 //  HomeWidgetSections.swift
 //  Omnigram Widgets
 //
-//  Messenger: Was „Wer ist da“, „Netze“, „Spieltisch“ und „Zuhause“ aus ihrem
-//  Abschnitt zeigen: Reihenfolge, Auswahl und Zahlen in der Sprache der App.
+//  Messenger: Was „Wer ist da“, „Netze“ und „Zuhause“ aus ihrem Abschnitt
+//  zeigen: Reihenfolge, Auswahl und Zahlen in der Sprache der App. Der
+//  „Spieltisch“ steht in HomeWidgetTable.swift.
 //
 //  Per Symlink im Swift-Paket ios/NotificationServiceTests, daher nur
 //  Foundation.
@@ -91,39 +92,6 @@ extension [HomeWidgetSnapshot.Network] {
     var checkedAt: Int? {
         filter { $0.slug != nil }.compactMap(\.checkedAt).min()
     }
-}
-
-// MARK: - Spieltisch
-
-extension HomeWidgetSnapshot.Table {
-
-    enum Activity: Hashable {
-        case paused
-        case turn(who: String, ask: String?)
-        case busy(String)
-
-        func text(_ strings: HomeWidgetStrings) -> String {
-            switch self {
-            case .paused: strings[.tablePaused]
-            case .turn(let who, _): strings[.turn].replacing("{name}", with: who)
-            case .busy(let text): text
-            }
-        }
-    }
-
-    /// Was am Tisch passiert, das Wichtigste zuerst. Die Pause verdeckt auch in
-    /// der App alles andere.
-    func activities(_ strings: HomeWidgetStrings) -> [Activity] {
-        if paused { return [.paused] }
-        return [
-            spotlight.map { .turn(who: $0.who, ask: $0.ask.flatMap { $0.isEmpty ? nil : $0 }) },
-            doing.flatMap(strings.doing).map { .busy($0) },
-        ].compactMap { $0 }
-    }
-}
-
-extension HomeWidgetSnapshot.Table.Hero {
-    var isLow: Bool { values.contains(where: \.low) }
 }
 
 // MARK: - Zuhause

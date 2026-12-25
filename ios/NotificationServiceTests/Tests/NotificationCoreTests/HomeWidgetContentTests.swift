@@ -271,4 +271,23 @@ final class HomeWidgetContentTests: XCTestCase {
         XCTAssertEqual([20, 19, 2, 1].map(d20.outcome), [.highest, .normal, .normal, .lowest])
         XCTAssertEqual([6, 1].map(HomeWidgetDie(sides: 6).outcome), [.normal, .normal])
     }
+
+    // MARK: Steuerelement „Chat mit …“
+
+    func testShortcutToPerson() throws {
+        let snapshot = try snapshot()
+        let person = try XCTUnwrap(snapshot.people.first)
+        XCTAssertEqual(
+            snapshot.shortcut(to: person.id), .init(name: person.title, url: person.url)
+        )
+        // Ohne Namen in die Chatliste: niemand gewählt, nicht mehr da,
+        // ausgeblendet oder abgemeldet.
+        let chats = HomeWidgetSnapshot.Shortcut(name: nil, url: HomeWidgetLink.chats)
+        XCTAssertEqual(snapshot.shortcut(to: nil), chats)
+        XCTAssertEqual(snapshot.shortcut(to: "omnigram|weg"), chats)
+        XCTAssertEqual(HomeWidgetSnapshot.loggedOut.shortcut(to: person.id), chats)
+        var hidden = snapshot
+        hidden.privacy = .counts
+        XCTAssertEqual(hidden.shortcut(to: person.id), chats)
+    }
 }

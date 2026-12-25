@@ -69,6 +69,23 @@
         }
       }
     },
+    "Chat with …" : {
+      "comment" : "Control Center: button that opens the chat with a chosen person; shown without a name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat mit …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat with …"
+          }
+        }
+      }
+    },
     "Chats" : {
       "comment" : "Widget gallery: name of the chat list widget",
       "localizations" : {
@@ -273,6 +290,23 @@
         }
       }
     },
+    "Destination" : {
+      "comment" : "Control Center: what a button opens; not shown",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziel"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Destination"
+          }
+        }
+      }
+    },
     "Dice" : {
       "comment" : "Widget gallery: name of the dice widget",
       "localizations" : {
@@ -426,6 +460,23 @@
         }
       }
     },
+    "New Message" : {
+      "comment" : "Control Center: button that starts a new chat",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Nachricht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Message"
+          }
+        }
+      }
+    },
     "No longer available" : {
       "comment" : "Widget: a chosen person, space or filter that is gone",
       "localizations" : {
@@ -443,6 +494,23 @@
         }
       }
     },
+    "Open" : {
+      "comment" : "Control Center: action of a button that opens the app",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        }
+      }
+    },
     "Open a chat with your favorite people." : {
       "comment" : "Widget gallery: description of the people widget",
       "localizations" : {
@@ -456,6 +524,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open a chat with your favorite people."
+          }
+        }
+      }
+    },
+    "Open Claude" : {
+      "comment" : "Control Center: button that opens the Claude app",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Claude"
+          }
+        }
+      }
+    },
+    "Open the chat with a person you choose." : {
+      "comment" : "Control gallery: description of the button that opens the chat with a chosen person",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne den Chat mit einer Person deiner Wahl."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the chat with a person you choose."
+          }
+        }
+      }
+    },
+    "Open the Claude app." : {
+      "comment" : "Control gallery: description of the button that opens the Claude app",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne die Claude-App."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the Claude app."
           }
         }
       }
@@ -609,6 +728,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spaces"
+          }
+        }
+      }
+    },
+    "Start a new chat." : {
+      "comment" : "Control gallery: description of the button that starts a new chat",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beginne einen neuen Chat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start a new chat."
           }
         }
       }

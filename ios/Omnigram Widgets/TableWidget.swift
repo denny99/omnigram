@@ -26,21 +26,12 @@ struct TableWidget: Widget {
 }
 
 extension HomeWidgetSnapshot.Table.Activity {
-    fileprivate var symbol: String {
+    var symbol: String {
         switch self {
         case .paused: "pause.circle.fill"
         case .turn: "hand.point.right.fill"
         case .busy: "ellipsis.bubble.fill"
         }
-    }
-
-    /// „Brór ist dran · Wahrnehmung“
-    fileprivate func line(_ strings: HomeWidgetStrings) -> String {
-        if case .turn(_, let ask?) = self { "\(text(strings)) · \(ask)" } else { text(strings) }
-    }
-
-    fileprivate var isTurn: Bool {
-        if case .turn = self { true } else { false }
     }
 }
 
@@ -113,7 +104,7 @@ private struct TableBoard: View {
             ForEach(
                 table.activities(strings).prefix(family == .systemLarge ? 2 : 1), id: \.self
             ) {
-                TableActivity(activity: $0, strings: strings)
+                TableActivity(activity: $0, line: $0.line(strings))
             }
             HomeWidgetRows(items: places, url: { _ in table.url }) { place in
                 TableHero(hero: place.hero, isBorder: place.isBorder)
@@ -122,15 +113,16 @@ private struct TableBoard: View {
     }
 }
 
-/// Wer dran ist, hervorgehoben; Pause und Spielleitung schlicht.
-private struct TableActivity: View {
+/// Wer dran ist, hervorgehoben; Pause und Spielleitung schlicht. Auch in der
+/// Live Activity.
+struct TableActivity: View {
     let activity: HomeWidgetSnapshot.Table.Activity
-    let strings: HomeWidgetStrings
+    /// `activity.line`, dort schon fertig im Zustand.
+    let line: String
 
     @Environment(\.homeWidgetTheme) private var theme
 
     var body: some View {
-        let line = activity.line(strings)
         HStack(spacing: 6) {
             Image(systemName: activity.symbol)
             Text(line)
@@ -223,7 +215,7 @@ private struct TableConditions: View {
     }
 }
 
-private struct TableValue: View {
+struct TableValue: View {
     let value: HomeWidgetSnapshot.Table.Value
 
     @Environment(\.homeWidgetTheme) private var theme

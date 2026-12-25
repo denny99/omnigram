@@ -11,7 +11,7 @@ import WidgetKit
 
 @main
 struct OmnigramWidgets: WidgetBundle {
-    // Höchstens zehn, danach ein weiteres `WidgetBundle` einschachteln.
+    // Höchstens zehn, alles Weitere eingeschachtelt.
     var body: some Widget {
         ChatListWidget()
         PeopleWidget()
@@ -23,5 +23,16 @@ struct OmnigramWidgets: WidgetBundle {
         NetworksWidget()
         TableWidget()
         HouseWidget()
+        OmnigramControls().body
+    }
+}
+
+/// Steuerelemente und Live Activity.
+struct OmnigramControls: WidgetBundle {
+    var body: some Widget {
+        NewMessageControl()
+        PersonControl()
+        ClaudeControl()
+        TableLiveActivity()
     }
 }

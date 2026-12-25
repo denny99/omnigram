@@ -304,6 +304,15 @@ struct HomeWidgetColor: Equatable, Decodable {
     }
 }
 
+/// Für die Live Activity, als `#RRGGBB` wie im Snapshot.
+extension HomeWidgetColor: Encodable, Hashable {
+    func encode(to encoder: Encoder) throws {
+        let parts = [red, green, blue].map { String(format: "%02X", Int(($0 * 255).rounded())) }
+        var container = encoder.singleValueContainer()
+        try container.encode("#" + parts.joined())
+    }
+}
+
 struct HomeWidgetColors: Equatable {
 
     enum Role: String, CaseIterable {
@@ -351,6 +360,11 @@ enum HomeWidgetLink {
     static let chats = url("chats", [])
     /// Einstellungen → Netze.
     static let networks = url("networks", [])
+    /// „Neuer Chat“
+    static let newChat = url("new", [])
+    /// Die Claude-App; öffnet nur die App selbst (`HomeWidgetOpener`), der
+    /// Router kennt sie nicht.
+    static let claude = URL(string: "claude://")!
 
     static func room(_ id: String, client: String) -> URL {
         url("room", [("id", id), ("client", client)])
@@ -595,6 +609,8 @@ extension HomeWidgetSnapshot: Decodable {
     }
 }
 
+extension HomeWidgetColors: Encodable, Hashable {}
+
 extension HomeWidgetColors: Decodable {
     init(from decoder: Decoder) throws {
         let fields = try HomeWidgetFields(decoder)
@@ -733,6 +749,8 @@ extension HomeWidgetSnapshot.Table.Hero: Decodable {
         conditions = fields.list("conditions")
     }
 }
+
+extension HomeWidgetSnapshot.Table.Value: Encodable, Hashable {}
 
 extension HomeWidgetSnapshot.Table.Value: Decodable {
     init(from decoder: Decoder) throws {

@@ -78,6 +78,19 @@ extension HomeWidgetSnapshot {
         }
     }
 
+    /// Ziel des Steuerelements „Chat mit …“.
+    struct Shortcut: Equatable {
+        /// `nil`: niemand gewählt, nicht mehr da, abgemeldet oder ausgeblendet.
+        let name: String?
+        let url: URL
+    }
+
+    func shortcut(to id: String?) -> Shortcut {
+        guard let id, privacy != .counts, let person = people([id], first: 1).first
+        else { return Shortcut(name: nil, url: HomeWidgetLink.chats) }
+        return Shortcut(name: person.title, url: person.url)
+    }
+
     /// Wie `people(_:first:)`.
     func spaces(_ selection: [String], first count: Int) -> [Space] {
         guard !selection.isEmpty else { return Array(spaces.prefix(count)) }

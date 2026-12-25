@@ -473,15 +473,29 @@ let hidePasskeysScript = WKUserScript(
 /// laufenden App reicht Flutter sie selbst an den Router, beim Start nicht:
 /// receive_sharing_intent meldet jeden Startlink als erledigt, auch fremde.
 /// Deshalb vor den Plugins angemeldet; die App holt sie mit takePending ab.
+///
+/// Steuerelemente im Control Center gehen denselben Weg über `open`.
 class HomeWidgetsPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
-  private var pending: String?
+  // Statisch: Ein Steuerelement kann die App starten, bevor es die Engine und
+  // damit dieses Plugin gibt.
+  private static var channel: FlutterMethodChannel?
+  private static var pending: String?
+  /// Dart hört erst ab dem ersten takePending zu.
+  private static var isListening = false
 
   static func register(with registrar: FlutterPluginRegistrar) {
     let instance = HomeWidgetsPlugin()
     let channel = FlutterMethodChannel(
       name: "com.deltastone.chat/home_widgets", binaryMessenger: registrar.messenger())
+    self.channel = channel
+    isListening = false
     registrar.addMethodCallDelegate(instance, channel: channel)
     registrar.addSceneDelegate(instance)
+    if #available(iOS 18.5, *) {
+      NotificationCenter.default.addObserver(
+        forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+      ) { _ in TableActivities.sync() }
+    }
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -495,10 +509,16 @@ class HomeWidgetsPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate 
       }
     case "reload":
       WidgetCenter.shared.reloadAllTimelines()
+      if #available(iOS 18.5, *) {
+        // Sonst bliebe der Name nach dem Abmelden stehen.
+        ControlCenter.shared.reloadControls(ofKind: HomeWidgetControlKind.person)
+        TableActivities.sync()
+      }
       result(nil)
     case "takePending":
-      result(pending)
-      pending = nil
+      Self.isListening = true
+      result(Self.pending)
+      Self.pending = nil
     default:
       result(FlutterMethodNotImplemented)
     }
@@ -508,12 +528,50 @@ class HomeWidgetsPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate 
     _ scene: UIScene, willConnectTo session: UISceneSession,
     options connectionOptions: UIScene.ConnectionOptions?
   ) -> Bool {
-    let url = connectionOptions?.urlContexts.first?.url
-    // Schema und Host wie HomeWidgetLink (lib/home_widgets/home_widget_link.dart).
-    if let url, url.scheme == "com.deltastone.chat-dev", url.host == "widget" {
-      pending = url.absoluteString
+    if let url = connectionOptions?.urlContexts.first?.url, Self.isLink(url) {
+      Self.pending = url.absoluteString
     }
     return false
+  }
+
+  /// Schema und Host wie HomeWidgetLink (lib/home_widgets/home_widget_link.dart).
+  static func isLink(_ url: URL) -> Bool {
+    url.scheme == "com.deltastone.chat-dev" && url.host == "widget"
+  }
+
+  /// Auf dem Hauptthread aufrufen. Entweder jetzt oder über takePending, nie
+  /// beides.
+  static func open(_ url: URL) {
+    if isListening, let channel {
+      channel.invokeMethod("open", arguments: url.absoluteString)
+    } else {
+      pending = url.absoluteString
+    }
+  }
+}
+
+/// Was `HomeWidgetOpenIntent` (Steuerelemente im Control Center) in der App
+/// öffnet. Der Intent holt sie vorher nach vorn.
+@available(iOS 18.5, *)
+@MainActor
+enum HomeWidgetOpener {
+  static func open(_ url: URL) async {
+    if HomeWidgetsPlugin.isLink(url) {
+      HomeWidgetsPlugin.open(url)
+    } else if url == HomeWidgetLink.claude {
+      await openClaude()
+    }
+  }
+
+  /// Wie openClaudeApp (lib/networks/app_shortcuts.dart): claude://, ohne die App
+  /// claude.ai. Nicht über Dart: So muss niemand auf den Start warten.
+  private static func openClaude() async {
+    // Eine App, die noch nicht vorn ist, darf keine andere öffnen.
+    for _ in 0..<50 where UIApplication.shared.applicationState != .active {
+      try? await Task.sleep(for: .milliseconds(100))
+    }
+    if await UIApplication.shared.open(HomeWidgetLink.claude) { return }
+    if let web = URL(string: "https://claude.ai/") { _ = await UIApplication.shared.open(web) }
   }
 }
 
