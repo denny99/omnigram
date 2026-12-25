@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- updatePeriodMillis: Ab Mitternacht gehört zur Uhrzeit das Datum.
+<!-- updatePeriodMillis: Ab Mitternacht gehört zur Uhrzeit das Datum, und eine
+     Stunde nach dem Spielabend kommt die Übersicht zurück.
      Das Vorschaubild (vor Android 12) deutet nur an und passt für jede Liste. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="chat.fluffy.fluffychat.widgets.HomeWidgetConfigureActivity"
     android:description="@string/home_widget_table_description"
     android:initialLayout="@layout/home_widget_table_preview"
     android:minWidth="250dp"
@@ -14,4 +16,5 @@
     android:targetCellWidth="4"
     android:targetCellHeight="2"
     android:updatePeriodMillis="1800000"
-    android:widgetCategory="home_screen" />
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

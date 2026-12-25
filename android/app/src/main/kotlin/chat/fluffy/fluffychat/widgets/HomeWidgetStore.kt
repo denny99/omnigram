@@ -52,6 +52,9 @@ data class HomeWidgetSnapshot(
     val networks: List<HomeWidgetNetwork> = emptyList(),
     val reminder: HomeWidgetReminder? = null,
     val gaming: HomeWidgetGaming? = null,
+    /** Alle Spielrunden, die mit der neuesten Nachricht zuerst. */
+    val tables: List<HomeWidgetTable> = emptyList(),
+    /** Die Runde für die Live-Anzeige, das Widget nimmt [tables]. */
     val table: HomeWidgetTable? = null,
     val home: HomeWidgetHome? = null,
 ) {
@@ -114,6 +117,7 @@ data class HomeWidgetSnapshot(
                     HomeWidgetReminder(it.title(), it.long("time") ?: return@let null)
                 },
                 gaming = json.child("gaming")?.let(::gaming),
+                tables = json.children("tables", ::table),
                 table = json.child("table")?.let(::table),
                 home = json.child("home")?.let(::home),
             )
@@ -145,9 +149,13 @@ data class HomeWidgetSnapshot(
         )
 
         private fun table(json: JSONObject) = HomeWidgetTable(
+            // Wie die ID einer Zeile: Derselbe Raum kann in zwei Konten sein.
+            id = "${json.text("client").orEmpty()}|${json.text("roomId").orEmpty()}",
+            kind = HomeWidgetTableKind.of(json.text("kind")),
             title = json.title(),
             url = json.text("url"),
             updatedAt = json.long("updatedAt") ?: 0,
+            unread = json.int("unread") ?: 0,
             paused = json.flag("paused"),
             doing = json.text("doing"),
             spotlight = json.child("spotlight")?.let {
@@ -165,6 +173,9 @@ data class HomeWidgetSnapshot(
                     conditions = hero.texts("conditions"),
                 )
             },
+            scene = json.text("scene"),
+            line = json.text("line"),
+            offer = json.child("offer")?.let { HomeWidgetOffer(it.texts("options")) },
         )
 
         private fun home(json: JSONObject) = HomeWidgetHome(
@@ -281,15 +292,37 @@ data class HomeWidgetVoice(
     val joinUrl: String?,
 )
 
+enum class HomeWidgetTableKind {
+    /** Eigener Raum der D&D-Bridge, mit Helden und Werten. */
+    STAGE,
+
+    /** Runde in der Gruppe eines anderen Netzes: nur, was geschrieben steht. */
+    CHAT;
+
+    companion object {
+        fun of(value: String?) = if (value == "chat") CHAT else STAGE
+    }
+}
+
 data class HomeWidgetTable(
+    val id: String,
+    val kind: HomeWidgetTableKind,
     val title: String,
     val url: String?,
     val updatedAt: Long,
+    val unread: Int,
     val paused: Boolean,
     val doing: String?,
     val spotlight: HomeWidgetSpotlight?,
     val heroes: List<HomeWidgetHero>,
+    val scene: String?,
+    /** Das Letzte von der Spielleitung, bei einem [offer] die Frage. */
+    val line: String?,
+    val offer: HomeWidgetOffer?,
 )
+
+/** Die Spielleitung wartet auf eine Wahl; [options] ist leer, wenn Text nicht gezeigt werden darf. */
+data class HomeWidgetOffer(val options: List<String>)
 
 data class HomeWidgetSpotlight(val who: String, val ask: String?)
 

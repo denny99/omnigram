@@ -145,6 +145,93 @@ class HomeWidgetSelectionTest {
         assertNull(snapshot.statusOf(idle.copy(doing = null)))
     }
 
+    private val stage = snapshot.tables.first { it.kind == HomeWidgetTableKind.STAGE }
+    private val coup = snapshot.tables.first { it.offer != null }
+    private val roadtrip = snapshot.tables.last()
+
+    private fun view(
+        vararg tables: HomeWidgetTable,
+        choice: String? = null,
+        minutes: Long = 0,
+        privacy: HomeWidgetPrivacy = HomeWidgetPrivacy.FULL,
+    ) = snapshot.copy(tables = tables.toList(), privacy = privacy)
+        .tableView(choice, stage.updatedAt + minutes * 60_000)
+
+    @Test
+    fun `gewählte Runde im Detail, für eine verschwundene rückt keine nach`() {
+        val detail = HomeWidgetTableView.Detail(roadtrip)
+        assertEquals(detail, view(stage, coup, roadtrip, choice = roadtrip.id))
+        val gone = HomeWidgetTableView.Message("gone")
+        assertEquals(gone, view(stage, coup, choice = roadtrip.id))
+        assertEquals(gone, view(coup, choice = roadtrip.id))
+        assertEquals(gone, view(choice = roadtrip.id))
+    }
+
+    @Test
+    fun `alle Runden als Übersicht, eine einzige im Detail`() {
+        val overview = HomeWidgetTableView.Overview(listOf(coup, roadtrip))
+        assertEquals(overview, view(coup, roadtrip))
+        assertEquals(overview, view(coup, roadtrip, choice = HOME_WIDGET_TABLES_ALL))
+        assertEquals(HomeWidgetTableView.Detail(coup), view(coup))
+        assertEquals(HomeWidgetTableView.Detail(stage), view(stage, minutes = 600))
+        assertEquals(HomeWidgetTableView.Message("noTable"), view())
+    }
+
+    @Test
+    fun `ein laufender Spielabend geht der Übersicht vor`() {
+        val detail = HomeWidgetTableView.Detail(stage)
+        assertEquals(detail, view(stage, coup))
+        assertEquals(detail, view(stage, coup, choice = HOME_WIDGET_TABLES_ALL, minutes = 60))
+        // Die Uhr des Servers kann vorgehen.
+        assertEquals(detail, view(stage, coup, minutes = -3))
+        assertEquals(HomeWidgetTableView.Overview(listOf(stage, coup)), view(stage, coup, minutes = 61))
+        // Auch wenn in der anderen Runde gerade jemand geschrieben hat.
+        assertEquals(detail, view(coup, stage))
+
+        val heroless = stage.copy(heroes = emptyList())
+        assertEquals(HomeWidgetTableView.Detail(heroless), view(heroless, coup))
+        val idle = heroless.copy(spotlight = null)
+        assertEquals(HomeWidgetTableView.Overview(listOf(idle, coup)), view(idle, coup))
+    }
+
+    @Test
+    fun `ohne Namen bleibt auch die gewählte Runde verborgen`() {
+        val hidden = HomeWidgetTableView.Message("hidden")
+        assertEquals(hidden, view(privacy = HomeWidgetPrivacy.COUNTS))
+        assertEquals(hidden, view(choice = coup.id, privacy = HomeWidgetPrivacy.COUNTS))
+        assertEquals(hidden, view(coup, choice = coup.id, privacy = HomeWidgetPrivacy.COUNTS))
+    }
+
+    @Test
+    fun `Zeile einer Runde, Angebot vor Stand vor Text vor Szene`() {
+        val offer = HomeWidgetTableSummary("Ihr habt die Wahl", isOffer = true)
+        assertEquals(offer, snapshot.summaryOf(coup))
+        // „Nur Namen“: Dass eine Wahl wartet, ist kein Text aus dem Chat.
+        val names = coup.copy(scene = null, line = null, offer = HomeWidgetOffer(emptyList()))
+        assertEquals(offer, snapshot.summaryOf(names))
+        assertNull(snapshot.summaryOf(names.copy(offer = null)))
+
+        assertEquals("Brór ist dran · Wahrnehmung", snapshot.summaryOf(stage)?.text)
+        assertEquals(
+            "Spielleitung denkt nach …", snapshot.summaryOf(stage.copy(spotlight = null))?.text,
+        )
+        assertEquals(
+            HomeWidgetTableSummary("Im Rückspiegel geht ein Licht an."),
+            snapshot.summaryOf(roadtrip),
+        )
+        assertEquals("Meile 47", snapshot.summaryOf(roadtrip.copy(line = null))?.text)
+    }
+
+    @Test
+    fun `im Detail steht oben das Angebot, sonst der Stand am Tisch`() {
+        val offer = HomeWidgetTableStatus("Ihr habt die Wahl", isTurn = true)
+        assertEquals(offer, snapshot.detailStatusOf(coup))
+        val names = coup.copy(scene = null, line = null, offer = HomeWidgetOffer(emptyList()))
+        assertEquals(offer, snapshot.detailStatusOf(names))
+        assertNull(snapshot.detailStatusOf(roadtrip))
+        assertEquals(snapshot.statusOf(stage), snapshot.detailStatusOf(stage))
+    }
+
     @Test
     fun `niedriges Leben fällt nie aus der Auswahl`() {
         fun value(label: String, low: Boolean = false) = HomeWidgetHeroValue(label, "1", low)

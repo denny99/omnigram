@@ -27,6 +27,8 @@
     <string name="home_widget_networks_description">Whether your networks are connected</string>
     <string name="home_widget_table_name">Game table</string>
     <string name="home_widget_table_description">Whose turn it is and how the heroes are doing</string>
+    <string name="home_widget_table_hint">Which round the widget shows. With “All rounds”, a running game night takes over.</string>
+    <string name="home_widget_table_all">All rounds</string>
     <string name="home_widget_table_foes">Foes</string>
     <string name="home_widget_table_live_name">Game night</string>
     <string name="home_widget_table_live_description">Shows whose turn it is while you play</string>

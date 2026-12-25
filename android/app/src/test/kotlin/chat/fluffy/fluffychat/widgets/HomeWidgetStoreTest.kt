@@ -90,6 +90,32 @@ class HomeWidgetStoreTest {
     }
 
     @Test
+    fun `Spielrunden am Tisch und in fremden Gruppen`() {
+        val tables = snapshot.tables
+        assertEquals(JSONObject(fixture).getJSONArray("tables").length(), tables.size)
+        // Die Live-Anzeige nimmt dieselbe Runde aus „table“.
+        assertEquals(snapshot.table, tables.first { it.kind == HomeWidgetTableKind.STAGE })
+
+        val coup = tables.first { it.title == "Der Coup" }
+        assertEquals("omnigram|!coup:example.org", coup.id)
+        assertEquals(HomeWidgetTableKind.CHAT, coup.kind)
+        assertEquals(1766691720000, coup.updatedAt)
+        assertEquals(2, coup.unread)
+        assertEquals("Die Tiefgarage", coup.scene)
+        assertEquals("Der Wachmann dreht sich um. Was tut ihr?", coup.line)
+        assertEquals(
+            listOf("Ablenken", "Zum Aufzug rennen", "Den Alarm auslösen"), coup.offer?.options,
+        )
+        assertTrue(coup.heroes.isEmpty())
+        assertNull(coup.spotlight)
+
+        assertNull(tables.first { it.title == "Roadtrip-Horror" }.offer)
+        // JSON-null darf nie zum Text „null“ werden.
+        assertNull(tables.first().scene)
+        assertNull(tables.first().line)
+    }
+
+    @Test
     fun `fehlende und fremde Felder stören nicht`() {
         val sparse = HomeWidgetSnapshot.parse(
             """{"version": 1, "state": "ready", "privacy": "names", "neu": {"a": 1}, "home": null,
@@ -101,6 +127,7 @@ class HomeWidgetStoreTest {
         assertNull(sparse.chats.single().avatar.background)
         assertNull(sparse.home)
         assertTrue(sparse.strings.isEmpty())
+        assertTrue(sparse.tables.isEmpty())
     }
 
     @Test

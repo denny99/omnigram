@@ -27,6 +27,8 @@
     <string name="home_widget_networks_description">Ob deine Netze verbunden sind</string>
     <string name="home_widget_table_name">Spieltisch</string>
     <string name="home_widget_table_description">Wer dran ist und wie es den Helden geht</string>
+    <string name="home_widget_table_hint">Welche Runde das Widget zeigt. Bei „Alle Runden“ geht ein laufender Spielabend vor.</string>
+    <string name="home_widget_table_all">Alle Runden</string>
     <string name="home_widget_table_foes">Gegner</string>
     <string name="home_widget_table_live_name">Spielabend</string>
     <string name="home_widget_table_live_description">Zeigt, wer dran ist, solange ihr spielt</string>
