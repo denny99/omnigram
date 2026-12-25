@@ -108,6 +108,7 @@ Map<String, Object?> applyHomeWidgetPushes(
   final people = _rows(snapshot['people']);
   final known = [...chats, ...people];
   var changed = false;
+  final nowUnread = <Map<String, Object?>>[];
 
   final newChats = <Map<String, Object?>>[];
   final listed = {for (final row in chats) row['id']};
@@ -119,8 +120,9 @@ Map<String, Object?> applyHomeWidgetPushes(
     if (next != null || listed.contains(row['id'])) newChats.add(next ?? row);
     if (next == null) continue;
     changed = true;
-    if ((row['unread'] as int? ?? 0) == 0 && row['muted'] != true) {
-      unreadChats++;
+    if ((row['unread'] as int? ?? 0) == 0) {
+      if (row['muted'] != true) unreadChats++;
+      nowUnread.add(row);
     }
     unreadRooms.addAll(
       (row['roomIds'] as List).map((id) => '${row['client']}|$id'),
@@ -177,8 +179,33 @@ Map<String, Object?> applyHomeWidgetPushes(
     },
     'chats': newChats,
     'people': newPeople,
+    'spaces': _countInSpaces(snapshot, nowUnread, 1),
   };
 }
+
+/// Die Kacheln der Spaces, in denen [rows] stehen, um [step] weiter gezählt.
+List<Map<String, Object?>> _countInSpaces(
+  Map<String, Object?> snapshot,
+  Iterable<Map<String, Object?>> rows,
+  int step,
+) => [
+  for (final space in _rows(snapshot['spaces']))
+    {
+      ...space,
+      'unread': max(
+        0,
+        (space['unread'] as int? ?? 0) +
+            step *
+                rows
+                    .where(
+                      (row) => (row['filters'] as List? ?? const []).contains(
+                        'space:${space['id']}',
+                      ),
+                    )
+                    .length,
+      ),
+    },
+];
 
 /// [snapshot], nachdem auf einem anderen Gerät gelesen wurde. [isRead] sagt je
 /// Raum von [client], ob er jetzt gelesen ist. Unverändert, wenn nichts dabei
@@ -211,7 +238,7 @@ Map<String, Object?> applyHomeWidgetRead(
   final rows = {
     for (final row in [..._rows(snapshot['people']), ...chats]) row['id']: row,
   }.values;
-  final done = rows.where(isDone);
+  final done = rows.where(isDone).toList();
   final inRows = {
     for (final row in rows)
       for (final id in row['roomIds'] as List) '${row['client']}|$id',
@@ -233,5 +260,6 @@ Map<String, Object?> applyHomeWidgetRead(
     },
     'chats': chats.map(cleared).toList(),
     'people': _rows(snapshot['people']).map(cleared).toList(),
+    'spaces': _countInSpaces(snapshot, done, -1),
   };
 }

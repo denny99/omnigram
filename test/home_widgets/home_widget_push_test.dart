@@ -46,6 +46,22 @@ void main() {
     );
   });
 
+  test('Die Kachel des Space zählt mit, beim Schreiben und beim Lesen', () {
+    int familie(Map<String, Object?> json) =>
+        ((json['spaces'] as List).first as Map)['unread'] as int;
+    expect(familie(snapshot), 2);
+    // Mara ist schon ungelesen: kein weiterer Chat.
+    expect(familie(applyHomeWidgetPushes(snapshot, pushes)), 2);
+
+    final read = applyHomeWidgetRead(
+      snapshot,
+      'omnigram',
+      (id) => id.contains('mara'),
+    );
+    expect(familie(read), 1);
+    expect(familie(applyHomeWidgetPushes(read, pushes)), 2);
+  });
+
   test('Zweimal dieselben Nachträge zählen nicht doppelt', () {
     final once = applyHomeWidgetPushes(snapshot, pushes);
     expect(applyHomeWidgetPushes(once, pushes.take(4)), same(once));

@@ -34,7 +34,7 @@ import 'home_widget_sections.dart';
 const homeWidgetChatsPerFilter = 12;
 
 /// So viele Personen stehen zur Auswahl.
-const homeWidgetMaxPeople = 40;
+const homeWidgetMaxPeople = 60;
 
 const _maxBirthdays = 10;
 const _birthdayDays = 60;

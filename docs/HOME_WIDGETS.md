@@ -175,7 +175,8 @@ Zeit darin.
 1. Zeile suchen: gleiches `client`, `roomId` in `roomIds`.
 2. Zählt nur, wenn `time` größer ist als die der Zeile im Snapshot. Sonst kennt die App die Nachricht schon.
 3. Je zählender Nachricht `unread + 1`. War die Zeile gelesen und nicht `muted`, steigt `unread.chats` um 1.
-   Steht die Zeile nur in `people`, kommt sie damit auch in `chats` dazu.
+   Steht die Zeile nur in `people`, kommt sie damit auch in `chats` dazu. War sie gelesen, steigt auch `unread` der
+   Spaces aus ihren `filters`.
 4. `time` und `preview` kommen von der neuesten zählenden Nachricht; ist deren `preview` `null`, wird die Vorschau
    `null`, nie bleibt die alte stehen.
 5. Ohne passende Zeile zählt der Nachtrag nur, wenn `time` größer als `generatedAt` ist. Mit `title` kommt eine neue
