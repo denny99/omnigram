@@ -225,8 +225,12 @@ struct TableValue: View {
             if value.low {
                 Image(systemName: "exclamationmark.triangle.fill")
             }
-            Text(verbatim: "\(value.label) \(value.value)")
-                .monospacedDigit()
+            // Ist es zu eng, fällt die Bezeichnung weg, nie die Zahl.
+            ViewThatFits(in: .horizontal) {
+                Text(verbatim: "\(value.label) \(value.value)")
+                Text(verbatim: value.value)
+            }
+            .monospacedDigit()
         }
         .font(.caption)
         .fontWeight(value.low ? .bold : .medium)

@@ -198,4 +198,18 @@ final class TableActivityTests: XCTestCase {
         let data = try JSONEncoder().encode(memory)
         XCTAssertEqual(try JSONDecoder().decode(TableActivityMemory.self, from: data), memory)
     }
+
+    /// Was verlangt wird, darf ein langer Name nicht verdrängen.
+    func testLongNameLeavesRoomForTheRequest() {
+        let strings = HomeWidgetStrings(values: ["turn": "{name} ist dran"])
+        func line(_ who: String, _ ask: String?) -> String {
+            HomeWidgetSnapshot.Table.Activity.turn(who: who, ask: ask).line(strings)
+        }
+        XCTAssertEqual(line("Brór", "Wahrnehmung"), "Brór ist dran · Wahrnehmung")
+        XCTAssertEqual(
+            line("Bartholomäus der Schweigsame", "Rettungswurf"),
+            "Bartholomäus ist dran · Rettungswurf")
+        XCTAssertEqual(
+            line("Bartholomäus der Schweigsame", nil), "Bartholomäus der Schweigsame ist dran")
+    }
 }

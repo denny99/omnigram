@@ -32,7 +32,17 @@ extension HomeWidgetSnapshot.Table {
 
         /// „Brór ist dran · Wahrnehmung“
         func line(_ strings: HomeWidgetStrings) -> String {
-            if case .turn(_, let ask?) = self { "\(text(strings)) · \(ask)" } else { text(strings) }
+            guard case .turn(let who, let ask?) = self else { return text(strings) }
+            let turn = Activity.turn(who: Self.shortened(who), ask: nil).text(strings)
+            return "\(turn) · \(ask)"
+        }
+
+        /// „Bartholomäus der Schweigsame“ → „Bartholomäus“: Was verlangt wird,
+        /// ist wichtiger als der ganze Name.
+        private static func shortened(_ name: String) -> String {
+            guard name.count > 16 else { return name }
+            let first = name.split(separator: " ").first.map(String.init) ?? name
+            return first.count > 16 ? first.prefix(15) + "…" : first
         }
     }
 

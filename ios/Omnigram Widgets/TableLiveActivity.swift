@@ -20,18 +20,18 @@ struct TableLiveActivity: Widget {
             let theme = HomeWidgetTheme.island(state)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Image(systemName: "dice.fill")
-                        .font(.title3)
-                        .foregroundStyle(theme.color(.primary))
-                        .accessibilityHidden(true)
-                }
-                DynamicIslandExpandedRegion(.center) {
-                    TableLiveTitle(title: state.title)
-                        .environment(\.homeWidgetTheme, theme)
+                    // Neben der Kamera, wenn der Name passt: Das spart die
+                    // Zeile, die unten für den Abstand zur Rundung fehlt.
+                    TableLiveHeader(title: state.title)
+                        .dynamicIsland(verticalPlacement: .belowIfTooWide)
+                        .islandStyle(theme)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     TableLiveBoard(state: state, isStale: context.isStale)
-                        .environment(\.homeWidgetTheme, theme)
+                        // Sonst schneidet die runde Ecke die Werte an.
+                        .padding(.horizontal, 10)
+                        .padding(.bottom, 6)
+                        .islandStyle(theme)
                 }
             } compactLeading: {
                 Image(systemName: "dice.fill")
@@ -39,10 +39,10 @@ struct TableLiveActivity: Widget {
                     .accessibilityHidden(true)
             } compactTrailing: {
                 TableLiveGlance(state: state, isStale: context.isStale, showsName: true)
-                    .environment(\.homeWidgetTheme, theme)
+                    .islandStyle(theme)
             } minimal: {
                 TableLiveGlance(state: state, isStale: context.isStale, showsName: false)
-                    .environment(\.homeWidgetTheme, theme)
+                    .islandStyle(theme)
             }
             .keylineTint(theme.color(.primary))
             .widgetURL(state.url)
@@ -57,6 +57,15 @@ extension HomeWidgetTheme {
     }
 }
 
+extension View {
+    /// Farben und Schriftgrenze für jeden Teil der Insel; keiner erbt sie vom
+    /// anderen. Größer reicht die Höhe nicht, dann fehlten die Werte ganz.
+    fileprivate func islandStyle(_ theme: HomeWidgetTheme) -> some View {
+        environment(\.homeWidgetTheme, theme)
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+}
+
 private struct TableLockScreen: View {
     let state: TableActivityState
     let isStale: Bool
@@ -66,12 +75,7 @@ private struct TableLockScreen: View {
     var body: some View {
         let theme = HomeWidgetTheme(colors: state.colors, isDark: colorScheme == .dark)
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: "dice.fill")
-                    .foregroundStyle(theme.color(.primary))
-                    .accessibilityHidden(true)
-                TableLiveTitle(title: state.title)
-            }
+            TableLiveHeader(title: state.title)
             TableLiveBoard(state: state, isStale: isStale)
         }
         .padding(14)
@@ -84,18 +88,22 @@ private struct TableLockScreen: View {
     }
 }
 
-private struct TableLiveTitle: View {
+private struct TableLiveHeader: View {
     let title: String
 
     @Environment(\.homeWidgetTheme) private var theme
 
     var body: some View {
-        Text(title)
-            .font(.headline)
-            .foregroundStyle(theme.color(.primary))
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .privacySensitive()
+        HStack(spacing: 6) {
+            Image(systemName: "dice.fill")
+                .accessibilityHidden(true)
+            Text(title)
+                .font(.headline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .privacySensitive()
+        }
+        .foregroundStyle(theme.color(.primary))
     }
 }
 
