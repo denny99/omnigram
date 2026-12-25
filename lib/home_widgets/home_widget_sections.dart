@@ -22,7 +22,9 @@ abstract final class HomeWidgetStateTypes {
   static const home = 'com.deltastone.zuhause.status';
   static const teamspeakClients = 'com.deltastone.teamspeak.clients';
 
-  static const all = {home, teamspeakClients, teamspeakChannelStateType};
+  /// Nur Typen, die es vorher nicht gab: Einen schon gespeicherten Typ fände
+  /// das SDK nicht mehr, bis die Bridge ihn neu setzt.
+  static const all = {home, teamspeakClients};
 }
 
 /// So viele Steam-Chats stehen drin; das iPhone fragt jeden einzeln ab.
@@ -31,7 +33,8 @@ const _maxHeroes = 8;
 
 /// Räume, deren Zustand ein Abschnitt braucht, die das SDK aber noch nicht
 /// aus der Datenbank geladen hat: das Spiel (Thema des Steam-Chats), der
-/// Spieltisch und das Postfach eines Mail-Chats.
+/// Spieltisch, das Postfach eines Mail-Chats und der Beitreten-Link eines
+/// TeamSpeak-Kanals.
 List<Room> homeWidgetRoomsToLoad(Client client) {
   Iterable<Room> newest(Iterable<Room> rooms, int count) => rooms
       .where((r) => r.lastEvent != null)
@@ -47,6 +50,9 @@ List<Room> homeWidgetRoomsToLoad(Client client) {
     ...newest(joined.where(_isSteamChat), _maxFriends),
     ...newest(joined.where(isEmailRoom), 60),
     ...newest(joined.where(isPresentationRoom), 1),
+    ...joined.where(
+      (r) => r.getState(HomeWidgetStateTypes.teamspeakClients) != null,
+    ),
   }.where((r) => r.partial).toList();
 }
 

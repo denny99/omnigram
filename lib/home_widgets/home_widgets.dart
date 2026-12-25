@@ -32,6 +32,9 @@ abstract final class HomeWidgets {
   /// Hintergrund sofort ([flush]).
   static const _interval = Duration(seconds: 5);
 
+  static const _syncGrace = Duration(seconds: 20);
+  static final _startedAt = DateTime.now();
+
   static final _clients = <String, Client>{};
   static final _loginSubs = <String, StreamSubscription>{};
   static Timer? _timer;
@@ -93,6 +96,14 @@ abstract final class HomeWidgets {
 
   static Future<void> _write() async {
     final clients = _clients.values.where((c) => c.isLogged()).toList();
+    // Erst nach dem ersten Sync: Davor ist die Datenbank veraltet, und was er
+    // an Themen und Tisch-Werten bringt, legt das SDK in noch nicht geladenen
+    // Räumen nur dort ab. Ohne Netz geht es nach kurzer Zeit trotzdem weiter.
+    if (clients.any((c) => c.onSync.value == null) &&
+        DateTime.now().difference(_startedAt) < _syncGrace) {
+      schedule();
+      return;
+    }
     // Vor dem ersten fertigen Index nichts überschreiben.
     if (clients.any((c) => !PersonChats.of(c).index.value.ready)) return;
     for (final client in clients) {

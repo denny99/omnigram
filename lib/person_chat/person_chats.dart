@@ -572,7 +572,6 @@ class PersonChats {
   Future<void> _loadMembers() async {
     await client.roomsLoading;
     await client.accountDataLoading;
-    var loaded = false;
     final rooms = client.rooms
         .where((r) => r.lastEvent != null && !r.isSpace)
         .sortedBy((r) => r.lastEvent!.originServerTs)
@@ -588,16 +587,17 @@ class PersonChats {
         if (room.getState(EventTypes.RoomMember, id) != null) continue;
         // Nur aus der Datenbank: Hunderte Anfragen an den Server beim Start
         // wären zu viel.
-        final user = await room.requestUser(
+        await room.requestUser(
           UserId(id),
           ignoreErrors: true,
           requestState: false,
           requestProfile: false,
         );
-        loaded |= user != null;
       }
     }
-    if (loaded) rebuild();
+    // Immer: Auch die Chatliste lädt Mitglieder nach, ohne dass der Index es
+    // merkt.
+    rebuild();
   }
 
   final _previewRequested = <String>{};
