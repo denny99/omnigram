@@ -71,9 +71,19 @@
       "time": 1766693220000,
       "title": "Nora",
       "preview": "Lange nichts gehört"
+    },
+    {
+      "version": 1,
+      "client": "omnigram",
+      "roomId": "!tisch:example.org",
+      "eventId": "$neu8",
+      "time": 1766692770000,
+      "title": "Das Ödland",
+      "preview": "kennt die App schon"
     }
   ],
   "expected": {
+    "tableUpdatedAt": 1766692770000,
     "spaces": {
       "omnigram|!familie:example.org": 2,
       "omnigram|!verein:example.org": 1

@@ -118,6 +118,16 @@ die Provisioning-API oder `null` (Discord, Google Chat: nur gespeicherter Stand,
 `strings["doing.<wert>"]`), `spotlight` `{ who, ask }` oder `null`, `heroes`
 `[ { name, foe, values: [ { label, value, low } ], conditions } ]`.
 
+**Live-Anzeige:** Aus `table` entsteht auf dem iPhone eine Live Activity (`TableActivities.swift`, Regeln in
+`TableActivityState.swift`), unter Android eine laufende Mitteilung (`HomeWidgetTableNotification.kt`, Regeln in
+`HomeWidgetTableLive.kt`), ab Android 16 QPR1 als „Live Update“. Dieselben Regeln auf beiden:
+
+- Sie beginnt nur bei offener App, wenn der Nutzer sie erlaubt, `privacy` nicht `counts` ist und `updatedAt` höchstens
+  15 min alt ist.
+- Jeder `reload` zieht sie nach. Auf dem iPhone heißt das: nur, solange die App läuft; einen Push dafür gibt es nicht.
+- Sie endet 60 min nach `updatedAt`, ohne Tisch, bei `counts` und abgemeldet.
+- Weggewischt kommt sie erst wieder, wenn der Tisch 3 h ruhte.
+
 ### Zuhause (`home`)
 
 `url`, `notice` `{ text, time, url }` oder `null`, `status` oder `null`:
@@ -149,9 +159,9 @@ mit `takePending` abholt.
 | Richtung | Methode | |
 |---|---|---|
 | Dart → nativ | `directory` | legt den Ordner an, liefert den Pfad |
-| Dart → nativ | `reload` | alle Widgets neu zeichnen |
+| Dart → nativ | `reload` | alle Widgets neu zeichnen, dazu Live-Anzeige und (iPhone) das Steuerelement „Chat mit …“ |
 | Dart → nativ | `takePending` | aufgehobene Adresse oder `null`, nur einmal |
-| nativ → Dart | `open` | Adresse, während die App läuft |
+| nativ → Dart | `open` | Adresse, während die App läuft (Android ohne Activity, iPhone aus dem Control Center) |
 
 Android registriert den Kanal an der Engine, nicht an der Activity, sonst fehlt er nach einem Push.
 
@@ -186,6 +196,7 @@ Zeit darin.
    Zeile dazu (Schlüssel `<client>|<roomId>`, ohne Bild, ohne Filter). `unread.chats` steigt um 1, wenn der Raum weder
    in `unread.rooms` steht noch schon durch einen anderen Nachtrag zählt.
 6. `chats` danach neu sortieren, neueste zuerst. `people` bekommt dieselben Werte, behält aber seine Reihenfolge.
+7. Kommt die Nachricht aus dem Raum des Spieltischs, wird ihre Zeit zu `table.updatedAt`.
 
 Die App löscht beim Schreiben jeden Nachtrag, dessen Raum sie mit mindestens dieser Zeit kennt, und alles, was älter
 als einen Tag ist.

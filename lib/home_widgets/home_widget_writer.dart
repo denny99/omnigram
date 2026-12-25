@@ -120,16 +120,21 @@ class HomeWidgetWriter {
     await reload();
   }
 
-  /// Ohne die Zeiten des Schreibens; sie allein sind keine Änderung.
-  static Object? _withoutClock(Object? value) => switch (value) {
-    Map() => {
-      for (final MapEntry(:key, :value) in value.entries)
-        if (key != 'generatedAt' && key != 'updatedAt' && key != 'checkedAt')
-          key: _withoutClock(value),
-    },
-    List() => value.map(_withoutClock).toList(),
-    _ => value,
-  };
+  /// Ohne die Zeiten der Abfrage; sie allein sind keine Änderung. Am
+  /// Spieltisch und im Haus ist `updatedAt` dagegen die letzte Änderung.
+  static Map<String, Object?> _withoutClock(Map<String, Object?> json) {
+    Object? without(Object? value, String key) =>
+        value is Map ? ({...value}..remove(key)) : value;
+    return {
+      ...json,
+      'generatedAt': null,
+      'gaming': without(json['gaming'], 'updatedAt'),
+      'networks': [
+        for (final network in json['networks'] as List? ?? const [])
+          without(network, 'checkedAt'),
+      ],
+    };
+  }
 
   /// Daneben schreiben und umbenennen: Das Widget liest nie eine halbe Datei.
   Future<void> _replace(File file, List<int> bytes) async {

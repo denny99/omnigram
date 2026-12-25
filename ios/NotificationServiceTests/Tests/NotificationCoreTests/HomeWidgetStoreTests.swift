@@ -20,6 +20,7 @@ final class HomeWidgetStoreTests: XCTestCase {
         let rows: [String: Row]
         let people: [String]
         let spaces: [String: Int]
+        let tableUpdatedAt: Int
     }
 
     private struct PushFixture: Decodable {
@@ -150,7 +151,7 @@ final class HomeWidgetStoreTests: XCTestCase {
 
     func testMergesLikeTheSharedFixture() throws {
         let file = try JSONDecoder().decode(PushFixture.self, from: fixture("pushes_v1.json"))
-        XCTAssertEqual(file.pushes.count, 8)
+        XCTAssertEqual(file.pushes.count, 9)
         let result = try snapshot().merging(file.pushes)
 
         XCTAssertEqual(result.unread.chats, file.expected.unread.chats)
@@ -161,6 +162,7 @@ final class HomeWidgetStoreTests: XCTestCase {
             Dictionary(uniqueKeysWithValues: result.spaces.map { ($0.id, $0.unread) }),
             file.expected.spaces
         )
+        XCTAssertEqual(result.table?.updatedAt, file.expected.tableUpdatedAt)
         for (id, expected) in file.expected.rows {
             let row = try XCTUnwrap(result.chats.first { $0.id == id }, id)
             XCTAssertEqual(row.unread, expected.unread, id)

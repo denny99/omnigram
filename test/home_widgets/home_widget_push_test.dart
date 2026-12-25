@@ -48,6 +48,7 @@ void main() {
       for (final space in (result['spaces'] as List).cast<Map>())
         space['id']: space['unread'],
     }, expected['spaces']);
+    expect((result['table'] as Map)['updatedAt'], expected['tableUpdatedAt']);
   });
 
   test('Die Kachel des Space zählt mit, beim Schreiben und beim Lesen', () {

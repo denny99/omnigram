@@ -457,6 +457,17 @@ extension HomeWidgetSnapshot {
             if let row = Row(newest, count: news.count) { result.chats.append(row) }
         }
 
+        // Die Live Activity des Spieltischs endet eine Stunde nach der letzten
+        // Nachricht dort.
+        if let table,
+            let newest = pushes
+                .filter({ $0.client == table.client && $0.roomId == table.roomId }).newest,
+            newest.time > table.updatedAt
+        {
+            result.table?.updatedAt = newest.time
+            changed = true
+        }
+
         guard changed else { return self }
         result.people = people.map { $0.merging(pushes) ?? $0 }
         // `sort` ist nicht zugesichert stabil: bei gleicher Zeit zählt die alte

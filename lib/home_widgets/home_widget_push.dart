@@ -161,6 +161,23 @@ Map<String, Object?> applyHomeWidgetPushes(
     });
   }
 
+  // Die Live-Anzeige des Spieltischs endet eine Stunde nach der letzten
+  // Nachricht dort.
+  var table = snapshot['table'];
+  if (table case final Map old) {
+    final since = old['updatedAt'] as int? ?? 0;
+    final newest = [
+      since,
+      for (final push in pushes)
+        if (push.client == old['client'] && push.roomId == old['roomId'])
+          push.time,
+    ].max;
+    if (newest > since) {
+      table = {...old, 'updatedAt': newest};
+      changed = true;
+    }
+  }
+
   final newPeople = [for (final row in people) updated(row) ?? row];
   if (!changed) return snapshot;
 
@@ -180,6 +197,7 @@ Map<String, Object?> applyHomeWidgetPushes(
     'chats': newChats,
     'people': newPeople,
     'spaces': _countInSpaces(snapshot, nowUnread, 1),
+    'table': table,
   };
 }
 
