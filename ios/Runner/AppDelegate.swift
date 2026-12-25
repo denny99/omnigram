@@ -5,6 +5,7 @@ import ImageIO
 import Intents
 import UserNotifications
 import WebKit
+import WidgetKit
 import webview_flutter_wkwebview
 
 @main
@@ -74,6 +75,9 @@ import webview_flutter_wkwebview
     }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SeasonIcon") {
       SeasonIconPlugin.register(with: registrar)
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HomeWidgets") {
+      registerHomeWidgetsChannel(messenger: registrar.messenger())
     }
     
     // From https://pub.dev/packages/flutter_local_notifications#-ios-setup
@@ -459,6 +463,51 @@ let hidePasskeysScript = WKUserScript(
     }
     """,
   injectionTime: .atDocumentStart, forMainFrameOnly: false)
+
+/// Kanal für die Homescreen-Widgets (lib/home_widgets/home_widgets.dart,
+/// docs/HOME_WIDGETS.md): Die App schreibt in den Ordner in der App Group, die
+/// Widgets („Omnigram Widgets“) lesen daraus.
+func registerHomeWidgetsChannel(messenger: FlutterBinaryMessenger) {
+  let channel = FlutterMethodChannel(
+    name: "com.deltastone.chat/home_widgets", binaryMessenger: messenger)
+  channel.setMethodCallHandler { call, result in
+    switch call.method {
+    case "directory":
+      do {
+        result(try homeWidgetsDirectory()?.path)
+      } catch {
+        result(
+          FlutterError(code: "home_widgets", message: error.localizedDescription, details: nil))
+      }
+    case "reload":
+      WidgetCenter.shared.reloadAllTimelines()
+      result(nil)
+    case "takePending":
+      // Angetippte Adressen reicht iOS selbst an den Router; nur Android hebt
+      // sie auf.
+      result(nil)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+}
+
+/// `<App Group>/widgets`; nil, wenn die App Group fehlt. Der Dateischutz gilt
+/// auch für alles, was darin entsteht: Widgets lesen auch bei gesperrtem Gerät.
+private func homeWidgetsDirectory() throws -> URL? {
+  let files = FileManager.default
+  guard
+    let container = files.containerURL(
+      forSecurityApplicationGroupIdentifier: SiriConversations.appGroup)
+  else { return nil }
+  let directory = container.appendingPathComponent("widgets", isDirectory: true)
+  try files.createDirectory(at: directory, withIntermediateDirectories: true)
+  // Nicht beim Anlegen: Für einen Ordner, den es schon gibt, zählte es nicht.
+  try files.setAttributes(
+    [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+    ofItemAtPath: directory.path)
+  return directory
+}
 
 /// Kanal für die Kontakte (lib/contacts/contact_book.dart): liest das
 /// Adressbuch, damit die App die Chats aus allen Netzen den Personen zuordnen
