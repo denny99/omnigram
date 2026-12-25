@@ -2,27 +2,46 @@
 //  TableWidget.swift
 //  Omnigram Widgets
 //
-//  Messenger: Der Spieltisch: wer dran ist, was die Spielleitung tut und wie es
-//  den Helden geht.
+//  Messenger: Die Spielrunden: am eigenen Tisch, wer dran ist, was die
+//  Spielleitung tut und wie es den Helden geht, in fremden Gruppen, was dort
+//  zuletzt geschah (TableRounds.swift).
 //
 
+import AppIntents
 import SwiftUI
 import WidgetKit
 
 struct TableWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(
+        AppIntentConfiguration(
             kind: "Table",
-            provider: HomeWidgetProvider(refreshing: .table) { _, _ in [] }
+            intent: TableConfiguration.self,
+            provider: HomeWidgetConfiguredProvider(
+                followUps: { snapshot, now in
+                    // Danach ist der Spielabend vorbei, auch ohne neue Daten.
+                    snapshot.eveningEnds(after: now).map { [$0.addingTimeInterval(1)] } ?? []
+                },
+                refreshing: .table
+            ) { _, _, _ in [] }
         ) { entry in
-            HomeWidgetFrame(entry: entry) { snapshot in
-                TableContent(snapshot: snapshot, now: entry.date)
+            HomeWidgetFrame(entry: entry.base) { snapshot in
+                TableContent(
+                    choice: snapshot.tables(entry.configuration.table?.id, now: entry.date),
+                    snapshot: snapshot, now: entry.date
+                )
             }
         }
         .configurationDisplayName("Game Table")
-        .description("Whose turn it is and how the heroes are doing.")
-        .supportedFamilies([.systemMedium, .systemLarge, .accessoryRectangular])
+        .description("What is happening in your games and whose turn it is.")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular])
     }
+}
+
+struct TableConfiguration: WidgetConfigurationIntent {
+    static let title: LocalizedStringResource = "Game Table"
+    static let description = IntentDescription("Choose which game the widget shows.")
+
+    @Parameter(title: "Game") var table: TableEntity?
 }
 
 extension HomeWidgetSnapshot.Table.Activity {
@@ -52,27 +71,50 @@ extension HomeWidgetSnapshot.Table.Hero {
 }
 
 private struct TableContent: View {
+    let choice: HomeWidgetSnapshot.TableSelection
     let snapshot: HomeWidgetSnapshot
     let now: Date
 
     @Environment(\.widgetFamily) private var family
+
+    /// Mehrere Runden, und Platz für alle.
+    private var overview: [HomeWidgetSnapshot.Table]? {
+        guard family == .systemMedium || family == .systemLarge, case .all(let tables) = choice
+        else { return nil }
+        return tables
+    }
+
+    private var isGone: Bool {
+        if case .gone = choice { true } else { false }
+    }
 
     var body: some View {
         let strings = snapshot.strings
         Group {
             if snapshot.privacy == .counts {
                 HomeWidgetHidden(strings: strings)
-            } else if let table = snapshot.table {
-                if family == .accessoryRectangular {
+            } else if let overview {
+                TableOverview(tables: overview, strings: strings, now: now)
+            } else if let table = choice.newest {
+                switch family {
+                case .accessoryRectangular:
                     TableAccessory(table: table, strings: strings)
-                } else {
-                    TableBoard(table: table, strings: strings, now: now)
+                case .systemSmall:
+                    TableSmall(table: table, strings: strings, now: now)
+                default:
+                    if table.kind == .stage {
+                        TableBoard(table: table, strings: strings, now: now)
+                    } else {
+                        TableChat(table: table, strings: strings, now: now)
+                    }
                 }
             } else {
-                HomeWidgetMessage(text: Text(strings[.noTable]), systemImage: "dice")
+                HomeWidgetMessage(
+                    text: Text(strings[isGone ? .gone : .noTable]), systemImage: "dice"
+                )
             }
         }
-        .widgetURL(snapshot.table?.url ?? HomeWidgetLink.chats)
+        .widgetURL((overview == nil ? choice.newest?.url : nil) ?? HomeWidgetLink.chats)
     }
 }
 
@@ -82,6 +124,26 @@ private struct TableBoard: View {
     let now: Date
 
     @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                HomeWidgetHeader(title: table.title, isPrivate: true)
+                // Die letzte Nachricht am Tisch: Der Abend kann vorbei sein.
+                HomeWidgetSizedTime(time: Date(milliseconds: table.updatedAt), now: now)
+            }
+            ForEach(
+                table.activities(strings).prefix(family == .systemLarge ? 2 : 1), id: \.self
+            ) {
+                TableActivity(activity: $0, line: $0.line(strings))
+            }
+            TableHeroes(table: table)
+        }
+    }
+}
+
+struct TableHeroes: View {
+    let table: HomeWidgetSnapshot.Table
 
     private struct Place: Identifiable {
         let id: Int
@@ -95,20 +157,8 @@ private struct TableBoard: View {
         let places = table.heroes.enumerated().map { index, hero in
             Place(id: index, hero: hero, isBorder: index > 0 && index == firstFoe)
         }
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                HomeWidgetHeader(title: table.title, isPrivate: true)
-                // Die letzte Nachricht am Tisch: Der Abend kann vorbei sein.
-                HomeWidgetSizedTime(time: Date(milliseconds: table.updatedAt), now: now)
-            }
-            ForEach(
-                table.activities(strings).prefix(family == .systemLarge ? 2 : 1), id: \.self
-            ) {
-                TableActivity(activity: $0, line: $0.line(strings))
-            }
-            HomeWidgetRows(items: places, url: { _ in table.url }) { place in
-                TableHero(hero: place.hero, isBorder: place.isBorder)
-            }
+        HomeWidgetRows(items: places, url: { _ in table.url }) { place in
+            TableHero(hero: place.hero, isBorder: place.isBorder)
         }
     }
 }
@@ -179,11 +229,11 @@ private struct TableHero: View {
                     .minimumScaleFactor(0.8)
                     .privacySensitive()
                     .layoutPriority(1)
-                if !isLarge {
+                if family == .systemMedium {
                     TableConditions(conditions: hero.conditions)
                 }
                 Spacer(minLength: 0)
-                ForEach(hero.values(first: isLarge ? 3 : 2), id: \.label) {
+                ForEach(hero.values(first: valueCount), id: \.label) {
                     TableValue(value: $0)
                 }
                 .layoutPriority(2)
@@ -195,6 +245,14 @@ private struct TableHero: View {
             }
         }
         .homeWidgetAccessibility(names: hero.spoken, details: [])
+    }
+
+    private var valueCount: Int {
+        switch family {
+        case .systemSmall: 1
+        case .systemMedium: 2
+        default: 3
+        }
     }
 }
 
@@ -250,17 +308,29 @@ private struct TableAccessory: View {
     let strings: HomeWidgetStrings
 
     var body: some View {
-        let activity = table.activities(strings).first?.line(strings)
+        let headline = table.headline(strings)
         let party = table.heroes.filter { !$0.foe }
         // Wem es schlecht geht, zuerst: Für alle ist kein Platz.
         let heroes = (party.filter(\.isLow) + party.filter { !$0.isLow }).prefix(2)
+        let question = headline == .offer ? table.line : nil
         VStack(alignment: .leading, spacing: 1) {
-            Text(table.title)
-                .font(.caption)
-                .widgetAccentable()
-            if let activity {
-                Text(activity)
+            HStack(spacing: 4) {
+                Text(table.title)
+                    .font(.caption)
+                    .widgetAccentable()
+                if table.kind == .chat {
+                    Spacer(minLength: 0)
+                    HomeWidgetBadge(count: table.unread)
+                }
+            }
+            if let headline {
+                Text(headline.text(strings))
                     .font(.headline)
+                    .lineLimit(heroes.isEmpty && question == nil ? 2 : 1)
+            }
+            if let question {
+                Text(question)
+                    .font(.footnote)
             }
             HStack(spacing: 6) {
                 ForEach(heroes, id: \.name) { hero in
@@ -280,7 +350,8 @@ private struct TableAccessory: View {
         .privacySensitive()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .homeWidgetAccessibility(
-            names: [table.title, activity] + heroes.flatMap(\.spoken), details: []
+            names: [table.title, headline?.text(strings), question] + heroes.flatMap(\.spoken),
+            details: table.spokenUnread(strings)
         )
     }
 }

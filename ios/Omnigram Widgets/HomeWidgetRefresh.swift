@@ -242,8 +242,10 @@ extension HomeWidgetSnapshot {
 
     /// Wie viele Steam-Chats ein Widget höchstens abfragt.
     private static let maxFriends = 20
-    /// Wie `_maxHeroes` in lib/home_widgets/home_widget_sections.dart.
+    /// Wie `_maxHeroes` in lib/home_widgets/home_widget_tables.dart.
     private static let maxHeroes = 8
+    /// Vier Anfragen je Tisch.
+    private static let maxTables = 3
 
     /// Was für `section` zu fragen ist. Bei `counts` zeigen die Widgets nur
     /// noch die Netze, für den Rest gäbe es auch nichts zu fragen.
@@ -257,9 +259,11 @@ extension HomeWidgetSnapshot {
         case .networks:
             return networks.compactMap(\.request)
         case .table:
-            guard let table else { return [] }
-            return [StateType.marker, StateType.status, StateType.spotlight, StateType.table]
-                .map(table.request)
+            // In fremden Gruppen gibt es keine Tisch-Daten.
+            return tables.filter { $0.kind == .stage }.prefix(Self.maxTables).flatMap { table in
+                [StateType.marker, StateType.status, StateType.spotlight, StateType.table]
+                    .map(table.request)
+            }
         case .home:
             return [home?.request].compactMap { $0 }
         }
@@ -272,7 +276,12 @@ extension HomeWidgetSnapshot {
         switch section {
         case .gaming: result.gaming?.apply(answers, now: now)
         case .networks: result.networks = networks.compactMap { $0.applying(answers, now: now) }
-        case .table: result.table?.apply(answers, maxHeroes: Self.maxHeroes)
+        case .table:
+            result.table?.apply(answers, maxHeroes: Self.maxHeroes)
+            for index in tables.indices {
+                result.tables[index].apply(answers, maxHeroes: Self.maxHeroes)
+            }
+            result.tables = result.tables.newestFirst(by: \.updatedAt)
         case .home: result.home?.apply(answers, now: now)
         }
         return result

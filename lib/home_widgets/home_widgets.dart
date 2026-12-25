@@ -7,6 +7,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/networks/network_accounts.dart';
 import 'package:fluffychat/person_chat/delete_on_read.dart';
 import 'package:fluffychat/person_chat/person_chats.dart';
+import 'package:fluffychat/presentation/foreign_table.dart';
 import 'package:fluffychat/utils/messenger_keepalive.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:flutter/services.dart';
@@ -230,6 +231,11 @@ abstract final class HomeWidgets {
       preview: isDeleteOnReadContent(event.content)
           ? null
           : preview?.replaceAll(RegExp(r'\s+'), ' ').trim(),
+      isText: {
+        MessageTypes.Text,
+        MessageTypes.Notice,
+      }.contains(event.messageType),
+      isOffer: event.body.trimRight().endsWith(ForeignTable.offerEnd),
     );
     await _enqueue(() async {
       await (_writer ??= await _createWriter())?.applyPush(push);

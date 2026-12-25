@@ -130,6 +130,10 @@ struct HomeWidgetConfiguredEntry<Intent: WidgetConfigurationIntent>: TimelineEnt
 struct HomeWidgetConfiguredProvider<Intent: WidgetConfigurationIntent>: AppIntentTimelineProvider {
 
     var avatarSize = HomeWidgetImages.avatarSize
+    /// Zeiten, zu denen sich die Anzeige ohne neue Daten ändert.
+    var followUps: (HomeWidgetSnapshot, Date) -> [Date] = { _, _ in [] }
+    /// Was vor dem Zeichnen frisch vom Homeserver kommt.
+    var refreshing: HomeWidgetRefresh.Section?
     let images: (HomeWidgetSnapshot, Intent, WidgetFamily) -> [HomeWidgetImages.Source]
 
     func placeholder(in context: Context) -> HomeWidgetConfiguredEntry<Intent> {
@@ -152,8 +156,30 @@ struct HomeWidgetConfiguredProvider<Intent: WidgetConfigurationIntent>: AppInten
     func timeline(
         for configuration: Intent, in context: Context
     ) async -> Timeline<HomeWidgetConfiguredEntry<Intent>> {
-        let entry = await snapshot(for: configuration, in: context)
-        return Timeline(entries: [entry], policy: .after(entry.base.nextReload))
+        guard let refreshing else {
+            let entry = await snapshot(for: configuration, in: context)
+            return timeline(entry, reload: entry.base.nextReload)
+        }
+        let base = await HomeWidgetEntry.load(in: context, refreshing: refreshing) {
+            images($0, configuration, $1)
+        }
+        return timeline(
+            HomeWidgetConfiguredEntry(base: base, configuration: configuration),
+            reload: base.nextReload(minutes: refreshing.reloadMinutes)
+        )
+    }
+
+    private func timeline(
+        _ entry: HomeWidgetConfiguredEntry<Intent>, reload: Date
+    ) -> Timeline<HomeWidgetConfiguredEntry<Intent>> {
+        let base = entry.base
+        let later = (base.snapshot.map { followUps($0, base.date) } ?? []).map {
+            HomeWidgetConfiguredEntry(
+                base: HomeWidgetEntry(date: $0, snapshot: base.snapshot, images: base.images),
+                configuration: entry.configuration
+            )
+        }
+        return Timeline(entries: [entry] + later, policy: .after(reload))
     }
 }
 

@@ -20,7 +20,34 @@ final class HomeWidgetStoreTests: XCTestCase {
         let rows: [String: Row]
         let people: [String]
         let spaces: [String: Int]
+        let tables: [Table]
         let tableUpdatedAt: Int
+
+        /// `[title, updatedAt, unread, line, offer]`
+        struct Table: Decodable, Equatable {
+            let title: String
+            let updatedAt: Int
+            let unread: Int
+            let line: String?
+            let isOffer: Bool
+
+            init(_ table: HomeWidgetSnapshot.Table) {
+                title = table.title
+                updatedAt = table.updatedAt
+                unread = table.unread
+                line = table.line
+                isOffer = table.offer != nil
+            }
+
+            init(from decoder: Decoder) throws {
+                var values = try decoder.unkeyedContainer()
+                title = try values.decode(String.self)
+                updatedAt = try values.decode(Int.self)
+                unread = try values.decode(Int.self)
+                line = try values.decodeIfPresent(String.self)
+                isOffer = try values.decode(Bool.self)
+            }
+        }
     }
 
     private struct PushFixture: Decodable {
@@ -90,6 +117,16 @@ final class HomeWidgetStoreTests: XCTestCase {
         XCTAssertEqual(snapshot.table?.spotlight?.who, "Brór")
         XCTAssertEqual(snapshot.table?.heroes.map(\.foe), [false, false, true])
         XCTAssertEqual(snapshot.table?.heroes[1].values.first?.low, true)
+        XCTAssertEqual(snapshot.tables.map(\.title), ["Das Ödland", "Der Coup", "Roadtrip-Horror"])
+        XCTAssertEqual(snapshot.tables.map(\.kind), [.stage, .chat, .chat])
+        XCTAssertEqual(snapshot.tables.map(\.unread), [0, 2, 0])
+        XCTAssertEqual(snapshot.tables[1].scene, "Die Tiefgarage")
+        XCTAssertEqual(snapshot.tables[1].line, "Der Wachmann dreht sich um. Was tut ihr?")
+        XCTAssertEqual(
+            snapshot.tables[1].offer?.options,
+            ["Ablenken", "Zum Aufzug rennen", "Den Alarm auslösen"]
+        )
+        XCTAssertNil(snapshot.tables[2].offer)
         XCTAssertEqual(snapshot.home?.notice?.text, "Backup: Restic fertig")
         XCTAssertEqual(snapshot.home?.status?.pvWatts, 3240)
         XCTAssertEqual(snapshot.home?.status?.climate.first?.current, 21.5)
@@ -133,6 +170,18 @@ final class HomeWidgetStoreTests: XCTestCase {
         XCTAssertEqual(broken.strings[.unread], "Ungelesen")
     }
 
+    /// Bis die App nach einem Update zum ersten Mal läuft.
+    func testReadsTheTableOfAnOlderSnapshot() throws {
+        let old = try snapshot { json in
+            json["tables"] = nil
+            var table = json["table"] as! [String: Any]
+            for name in ["kind", "unread", "scene", "line", "offer"] { table[name] = nil }
+            json["table"] = table
+        }
+        XCTAssertEqual(old.tables.map(\.title), ["Das Ödland"])
+        XCTAssertEqual(old.tables.first?.kind, .stage)
+    }
+
     func testNewerVersionIsLoggedOut() throws {
         let newer = try snapshot { $0["version"] = 2 }
         XCTAssertEqual(newer.state, .loggedOut)
@@ -151,7 +200,7 @@ final class HomeWidgetStoreTests: XCTestCase {
 
     func testMergesLikeTheSharedFixture() throws {
         let file = try JSONDecoder().decode(PushFixture.self, from: fixture("pushes_v1.json"))
-        XCTAssertEqual(file.pushes.count, 9)
+        XCTAssertEqual(file.pushes.count, 14)
         let result = try snapshot().merging(file.pushes)
 
         XCTAssertEqual(result.unread.chats, file.expected.unread.chats)
@@ -162,7 +211,9 @@ final class HomeWidgetStoreTests: XCTestCase {
             Dictionary(uniqueKeysWithValues: result.spaces.map { ($0.id, $0.unread) }),
             file.expected.spaces
         )
+        XCTAssertEqual(result.tables.map(Expected.Table.init), file.expected.tables)
         XCTAssertEqual(result.table?.updatedAt, file.expected.tableUpdatedAt)
+        XCTAssertEqual(result.table?.unread, 1)
         for (id, expected) in file.expected.rows {
             let row = try XCTUnwrap(result.chats.first { $0.id == id }, id)
             XCTAssertEqual(row.unread, expected.unread, id)
@@ -189,6 +240,31 @@ final class HomeWidgetStoreTests: XCTestCase {
         let twice = once.merging(Array(file.pushes.prefix(4)))
         XCTAssertEqual(twice.unread.chats, once.unread.chats)
         XCTAssertEqual(twice.chats.map(\.unread), once.chats.map(\.unread))
+    }
+
+    /// Die neueste Nachricht der Spielleitung zählt, auch wenn danach jemand
+    /// anderes schreibt; was die App schon kennt, zählt nicht.
+    func testTableKeepsTheLatestLineOfTheGameMaster() throws {
+        func push(_ minutes: Int, _ preview: String?) -> HomeWidgetPush {
+            HomeWidgetPush(
+                client: "omnigram", roomId: "!roadtrip:example.org",
+                time: 1_766_674_800_000 + minutes * 60_000, title: "Roadtrip-Horror",
+                preview: preview, isText: preview != nil
+            )
+        }
+        let result = try snapshot().merging([
+            push(3, "Mia: Ich fahre schneller"), push(2, "SL: Es kommt näher."),
+            push(1, "SL: Ein Motor heult auf."), push(0, "SL: kennt die App schon"),
+        ])
+        let table = try XCTUnwrap(result.tables.last)
+        XCTAssertEqual(table.line, "Es kommt näher.")
+        XCTAssertEqual(table.unread, 3)
+        XCTAssertEqual(table.updatedAt, 1_766_674_800_000 + 180_000)
+
+        // Ohne Text bleibt stehen, was zuletzt gesagt wurde.
+        let silent = try snapshot().merging([push(1, nil)])
+        XCTAssertEqual(silent.tables.last?.line, "Im Rückspiegel geht ein Licht an.")
+        XCTAssertEqual(silent.tables.last?.unread, 1)
     }
 
     func testPrivacyDecidesAboutTitleAndPreview() throws {

@@ -99,6 +99,9 @@ struct HomeWidgetSnapshot {
     var networks: [Network] = []
     var reminder: Reminder?
     var gaming: Gaming?
+    /// Alle Runden, neueste zuerst.
+    var tables: [Table] = []
+    /// Nur für die Live Activity.
     var table: Table?
     var home: Home?
 
@@ -211,7 +214,15 @@ struct HomeWidgetSnapshot {
         }
     }
 
-    struct Table {
+    struct Table: Identifiable {
+        enum Kind: String, Decodable {
+            /// Eigener Raum der D&D-Bridge, mit Werten.
+            case stage
+            /// Runde in der Gruppe eines anderen Netzes: nur, was dort steht.
+            case chat
+        }
+
+        var kind = Kind.stage
         let title: String
         let client: String
         let roomId: String
@@ -224,6 +235,20 @@ struct HomeWidgetSnapshot {
         var spotlight: Spotlight?
         /// Helden vor Gegnern.
         var heroes: [Hero]
+        var unread = 0
+        /// Titel des letzten Szenenbilds.
+        var scene: String?
+        /// Das Letzte, was die Spielleitung schrieb.
+        var line: String?
+        /// Die Spielleitung wartet auf eine Wahl.
+        var offer: Offer?
+
+        var id: String { "\(client)|\(roomId)" }
+
+        struct Offer {
+            /// Leer, wenn der Text nicht gezeigt werden darf.
+            let options: [String]
+        }
 
         struct Spotlight {
             let who: String
@@ -337,7 +362,7 @@ struct HomeWidgetStrings {
         case newChat, noChats, noSpaces, gone, allRead, hidden, loggedOut, updated, noPreview
         case noBirthdays, turnsAge, nobodyPlaying, voice
         case connected, disconnected, unknown, allConnected
-        case noTable, tablePaused, turn, roll
+        case tables, offer, noTable, tablePaused, turn, roll
         case homePv, homeBattery, homeLights, homeCovers, homeClimate, homeExposed, homeNothing
     }
 
@@ -396,6 +421,10 @@ struct HomeWidgetPush {
     let time: Int
     var title: String?
     var preview: String?
+    /// Geschriebenes, keine Stimme und kein Bild.
+    var isText = false
+    /// Ein Angebot der Spielleitung (`ForeignTable.offerEnd` in Dart).
+    var isOffer = false
 
     fileprivate var roomKey: String { "\(client)|\(roomId)" }
 
@@ -418,7 +447,7 @@ struct HomeWidgetPush {
 
 extension HomeWidgetSnapshot {
 
-    /// Der Snapshot mit den Nachträgen, nach den sechs Regeln unter
+    /// Der Snapshot mit den Nachträgen, nach den sieben Regeln unter
     /// „Nachträge“ in docs/HOME_WIDGETS.md.
     func merging(_ pushes: [HomeWidgetPush]) -> HomeWidgetSnapshot {
         guard state == .ready else { return self }
@@ -457,24 +486,20 @@ extension HomeWidgetSnapshot {
             if let row = Row(newest, count: news.count) { result.chats.append(row) }
         }
 
-        // Die Live Activity des Spieltischs endet eine Stunde nach der letzten
-        // Nachricht dort.
-        if let table,
-            let newest = pushes
-                .filter({ $0.client == table.client && $0.roomId == table.roomId }).newest,
-            newest.time > table.updatedAt
-        {
-            result.table?.updatedAt = newest.time
+        for (index, table) in tables.enumerated() {
+            guard let next = table.merging(pushes) else { continue }
+            result.tables[index] = next
+            changed = true
+        }
+        if let next = table?.merging(pushes) {
+            result.table = next
             changed = true
         }
 
         guard changed else { return self }
         result.people = people.map { $0.merging(pushes) ?? $0 }
-        // `sort` ist nicht zugesichert stabil: bei gleicher Zeit zählt die alte
-        // Reihenfolge.
-        result.chats = result.chats.enumerated()
-            .sorted { ($1.element.time, $0.offset) < ($0.element.time, $1.offset) }
-            .map(\.element)
+        result.chats = result.chats.newestFirst(by: \.time)
+        result.tables = result.tables.newestFirst(by: \.updatedAt)
         return result
     }
 
@@ -484,6 +509,18 @@ extension HomeWidgetSnapshot {
         for index in spaces.indices where row.filters.contains("space:\(spaces[index].id)") {
             spaces[index].unread += 1
         }
+    }
+}
+
+extension Array {
+    /// `sort` ist nicht zugesichert stabil: bei gleicher Zeit zählt die alte
+    /// Reihenfolge.
+    func newestFirst(by time: KeyPath<Element, Int>) -> [Element] {
+        enumerated()
+            .sorted {
+                ($1.element[keyPath: time], $0.offset) < ($0.element[keyPath: time], $1.offset)
+            }
+            .map(\.element)
     }
 }
 
@@ -528,6 +565,37 @@ extension HomeWidgetSnapshot.Row {
             .split(separator: " ")
         guard let first = words.first?.first, let last = words.last?.first else { return "@" }
         return words.count == 1 ? String(first) : "\(first)\(last)"
+    }
+}
+
+extension HomeWidgetSnapshot.Table {
+
+    /// So beginnt eine Nachricht der Spielleitung, wie in
+    /// lib/presentation/foreign_table.dart.
+    private static let speaker = "SL: "
+
+    /// `nil`, wenn kein Nachtrag zählt.
+    fileprivate func merging(_ pushes: [HomeWidgetPush]) -> Self? {
+        let news = pushes.filter {
+            $0.client == client && $0.roomId == roomId && $0.time > updatedAt
+        }
+        guard let newest = news.newest else { return nil }
+        var table = self
+        table.updatedAt = newest.time
+        table.unread += news.count
+        // Stimme und Bild gehören zu dem, was die Spielleitung davor schrieb.
+        let texts = news.filter(\.isText)
+        if let last = texts.newest {
+            // Jeder Text beantwortet das Angebot oder löst es ab.
+            table.offer = last.isOffer ? .init(options: []) : nil
+        }
+        let said = texts.filter { $0.preview?.hasPrefix(Self.speaker) ?? false }.newest
+        if let said, let preview = said.preview {
+            let text = String(preview.dropFirst(Self.speaker.count))
+            let question = said.isOffer ? text.components(separatedBy: " 1. ")[0] : text
+            table.line = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return table
     }
 }
 
@@ -591,6 +659,8 @@ extension HomeWidgetPush: Decodable {
         time = try fields.require("time")
         title = fields.value("title")
         preview = fields.value("preview")
+        isText = fields.value("text") ?? false
+        isOffer = fields.value("offer") ?? false
     }
 }
 
@@ -616,6 +686,9 @@ extension HomeWidgetSnapshot: Decodable {
         reminder = fields.value("reminder")
         gaming = fields.value("gaming")
         table = fields.value("table")
+        // Bis die App nach einem Update zum ersten Mal läuft, gibt es nur diesen.
+        tables = fields.list("tables")
+        if tables.isEmpty, let table { tables = [table] }
         home = fields.value("home")
     }
 }
@@ -748,6 +821,17 @@ extension HomeWidgetSnapshot.Table: Decodable {
         doing = fields.value("doing")
         spotlight = fields.value("spotlight")
         heroes = fields.list("heroes")
+        kind = fields.value("kind") ?? .stage
+        unread = fields.value("unread") ?? 0
+        scene = fields.value("scene")
+        line = fields.value("line")
+        offer = fields.value("offer")
+    }
+}
+
+extension HomeWidgetSnapshot.Table.Offer: Decodable {
+    init(from decoder: Decoder) throws {
+        options = try HomeWidgetFields(decoder).list("options")
     }
 }
 

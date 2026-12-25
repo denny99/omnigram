@@ -20,12 +20,20 @@ class HomeWidgetPush {
   final String? title;
   final String? preview;
 
+  /// Geschriebenes, keine Stimme und kein Bild.
+  final bool isText;
+
+  /// Ein Angebot der Spielleitung (ForeignTable.offerEnd).
+  final bool isOffer;
+
   const HomeWidgetPush({
     required this.client,
     required this.roomId,
     required this.time,
     this.title,
     this.preview,
+    this.isText = false,
+    this.isOffer = false,
   });
 
   static HomeWidgetPush? fromJson(Object? json) {
@@ -42,6 +50,8 @@ class HomeWidgetPush {
       time: time,
       title: title is String ? title : null,
       preview: preview is String ? preview : null,
+      isText: json['text'] == true,
+      isOffer: json['offer'] == true,
     );
   }
 
@@ -66,6 +76,8 @@ class HomeWidgetPush {
       time: time,
       title: privacy == 'full' || privacy == 'names' ? title : null,
       preview: previewAllowed ? preview : null,
+      isText: isText,
+      isOffer: isOffer,
     );
   }
 }
@@ -178,15 +190,19 @@ Map<String, Object?> applyHomeWidgetPushes(
       ...old.cast<String, Object?>(),
       'updatedAt': news.last.time,
       'unread': (old['unread'] as int? ?? 0) + news.length,
-      // Jede Nachricht beantwortet das Angebot oder löst es ab.
-      'offer': null,
     };
-    final said = news
-        .map((push) => push.preview)
-        .nonNulls
-        .where(ForeignTable.hasPrefix)
+    // Stimme und Bild gehören zu dem, was die Spielleitung davor schrieb.
+    final texts = news.where((push) => push.isText);
+    if (texts.lastOrNull case final last?) {
+      next['offer'] = last.isOffer ? {'options': const <String>[]} : null;
+    }
+    final said = texts
+        .where((push) => ForeignTable.hasPrefix(push.preview ?? ''))
         .lastOrNull;
-    if (said != null) next['line'] = ForeignTable.strip(said).trim();
+    if (said != null) {
+      final text = ForeignTable.strip(said.preview!);
+      next['line'] = (said.isOffer ? text.split(' 1. ').first : text).trim();
+    }
     return next;
   }
 

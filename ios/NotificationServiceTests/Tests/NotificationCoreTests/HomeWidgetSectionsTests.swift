@@ -83,6 +83,26 @@ final class HomeWidgetSectionsTests: XCTestCase {
         XCTAssertEqual(table.activities(strings), [.paused])
     }
 
+    func testTableHeadline() throws {
+        let snapshot = try snapshot()
+        let strings = snapshot.strings
+        XCTAssertEqual(
+            snapshot.tables.map { $0.headline(strings)?.text(strings) },
+            [
+                "Brór ist dran · Wahrnehmung", "Ihr habt die Wahl",
+                "Im Rückspiegel geht ein Licht an.",
+            ]
+        )
+        var table = snapshot.tables[2]
+        table.line = nil
+        XCTAssertEqual(table.headline(strings), .scene("Meile 47"))
+        table.scene = nil
+        XCTAssertNil(table.headline(strings))
+        // Bei `names` ist der Text weg, das Angebot wartet trotzdem.
+        table.offer = .init(options: [])
+        XCTAssertEqual(table.headline(strings), .offer)
+    }
+
     func testHouseValues() throws {
         let snapshot = try snapshot()
         let status = try XCTUnwrap(snapshot.home?.status)

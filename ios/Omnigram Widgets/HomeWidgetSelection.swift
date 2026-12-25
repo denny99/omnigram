@@ -3,7 +3,7 @@
 //  Omnigram Widgets
 //
 //  Messenger: Was ein Widget nach seiner Einstellung aus dem Snapshot zeigt:
-//  Filter der Chatliste, gewählte Personen und Spaces.
+//  Filter der Chatliste, gewählte Personen, Spaces und Spielrunden.
 //
 //  Per Symlink im Swift-Paket ios/NotificationServiceTests, daher nur
 //  Foundation.
@@ -14,6 +14,23 @@ import Foundation
 extension HomeWidgetSnapshot.Filter {
     static let allId = "all"
     static let unreadId = "unread"
+}
+
+extension HomeWidgetSnapshot.Table {
+    /// Auswahl „Alle Runden“.
+    static let allId = "all"
+
+    /// So lange nach der letzten Nachricht gilt ein Spielabend als laufend.
+    private static let eveningLasts: TimeInterval = 60 * 60
+
+    /// Bis dahin läuft hier ein Spielabend; `nil`: Es ist keiner.
+    var playsUntil: Date? {
+        guard kind == .stage, !heroes.isEmpty || spotlight != nil else { return nil }
+        return Date(timeIntervalSince1970: Double(updatedAt) / 1000)
+            .addingTimeInterval(Self.eveningLasts)
+    }
+
+    func isPlaying(_ now: Date) -> Bool { playsUntil.map { now <= $0 } ?? false }
 }
 
 extension HomeWidgetSnapshot.Row {
@@ -95,6 +112,42 @@ extension HomeWidgetSnapshot {
     func spaces(_ selection: [String], first count: Int) -> [Space] {
         guard !selection.isEmpty else { return Array(spaces.prefix(count)) }
         return selection.unique.prefix(count).compactMap { id in spaces.first { $0.id == id } }
+    }
+
+    /// Was das Widget „Spieltisch“ zeigt.
+    enum TableSelection {
+        case none
+        /// Die gewählte Runde gibt es nicht mehr.
+        case gone
+        case one(Table)
+        /// Mehrere, neueste zuerst.
+        case all([Table])
+
+        /// Wo nur eine Runde hineinpasst.
+        var newest: Table? {
+            switch self {
+            case .none, .gone: nil
+            case .one(let table): table
+            case .all(let tables): tables.first
+            }
+        }
+    }
+
+    /// Eine verschwundene Runde wird nicht ersetzt. Ohne Auswahl alle, außer es
+    /// läuft gerade ein Spielabend. Der bleibt auch stehen, wenn inzwischen
+    /// jemand in einer anderen Runde schreibt.
+    func tables(_ selection: String?, now: Date) -> TableSelection {
+        if let selection, selection != Table.allId {
+            return tables.first { $0.id == selection }.map { .one($0) } ?? .gone
+        }
+        guard let newest = tables.first else { return .none }
+        if tables.count == 1 { return .one(newest) }
+        return tables.first { $0.isPlaying(now) }.map { .one($0) } ?? .all(tables)
+    }
+
+    /// Wann der laufende Spielabend ohne neue Nachricht vorbei ist.
+    func eveningEnds(after now: Date) -> Date? {
+        tables.compactMap(\.playsUntil).filter { $0 >= now }.max()
     }
 
     /// Der ungelesene Chat, wenn es genau einer ist.

@@ -137,6 +137,46 @@ struct SpaceQuery: EntityStringQuery {
     }
 }
 
+/// Eine Spielrunde.
+struct TableEntity: AppEntity {
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Game")
+    static let defaultQuery = TableQuery()
+
+    let id: String
+    let title: String?
+
+    /// Als eigener Eintrag, sonst käme man von einer Runde nicht zurück.
+    fileprivate static let all = TableEntity(id: HomeWidgetSnapshot.Table.allId, title: nil)
+
+    var displayRepresentation: DisplayRepresentation {
+        if let title { return DisplayRepresentation(title: "\(title)") }
+        return id == Self.all.id ? "All Games" : "No longer available"
+    }
+}
+
+struct TableQuery: EntityStringQuery {
+    func entities(for identifiers: [String]) async throws -> [TableEntity] {
+        let known = known()
+        return identifiers.map { id in
+            known.first { $0.id == id } ?? TableEntity(id: id, title: nil)
+        }
+    }
+
+    func entities(matching string: String) async throws -> [TableEntity] {
+        known().filter { $0.title?.localizedStandardContains(string) ?? false }
+    }
+
+    func suggestedEntities() async throws -> [TableEntity] {
+        [.all] + known()
+    }
+
+    func defaultResult() async -> TableEntity? { .all }
+
+    private func known() -> [TableEntity] {
+        HomeWidgetStore.current?.tables.map { TableEntity(id: $0.id, title: $0.title) } ?? []
+    }
+}
+
 extension HomeWidgetStore {
     fileprivate static var current: HomeWidgetSnapshot? {
         guard let store = HomeWidgetStore() else { return nil }

@@ -79,12 +79,13 @@ struct HomeWidgetRow: View {
 struct HomeWidgetTitle: View {
     let title: String
     let isUnread: Bool
+    var font = Font.subheadline
 
     @Environment(\.homeWidgetTheme) private var theme
 
     var body: some View {
         Text(title)
-            .font(.subheadline)
+            .font(font)
             .fontWeight(isUnread ? .semibold : .regular)
             // Ausdrücklich, sonst färbt `Link` den Namen wie einen Link.
             .foregroundStyle(theme.color(.onSurface))
@@ -96,15 +97,18 @@ struct HomeWidgetTitle: View {
 struct HomeWidgetPreview: View {
     let text: String?
     var lineLimit = 1
+    var font = Font.footnote
 
     @Environment(\.homeWidgetTheme) private var theme
 
     var body: some View {
         if let text {
             Text(text)
-                .font(.footnote)
+                .font(font)
                 .foregroundStyle(theme.color(.onSurfaceVariant))
                 .lineLimit(lineLimit)
+                // `Link` setzt mehrere Zeilen sonst mittig.
+                .multilineTextAlignment(.leading)
                 .privacySensitive()
         }
     }

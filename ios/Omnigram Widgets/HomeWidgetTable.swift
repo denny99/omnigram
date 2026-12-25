@@ -57,6 +57,34 @@ extension HomeWidgetSnapshot.Table {
     }
 }
 
+extension HomeWidgetSnapshot.Table {
+
+    /// Das Wichtigste einer Runde in einer Zeile.
+    enum Headline: Equatable {
+        /// Ein Angebot wartet; der Text dazu ist `strings.offer`.
+        case offer
+        case activity(Activity)
+        case line(String)
+        case scene(String)
+
+        func text(_ strings: HomeWidgetStrings) -> String {
+            switch self {
+            case .offer: strings[.offer]
+            case .activity(let activity): activity.line(strings)
+            case .line(let text), .scene(let text): text
+            }
+        }
+    }
+
+    /// `nil`, wenn es nichts zu sagen gibt oder der Text nicht gezeigt werden
+    /// darf.
+    func headline(_ strings: HomeWidgetStrings) -> Headline? {
+        if offer != nil { return .offer }
+        if let activity = activities(strings).first { return .activity(activity) }
+        return line.map { .line($0) } ?? scene.map { .scene($0) }
+    }
+}
+
 extension HomeWidgetSnapshot.Table.Hero {
     var isLow: Bool { values.contains(where: \.low) }
 

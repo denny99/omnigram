@@ -52,6 +52,23 @@
         }
       }
     },
+    "All Games" : {
+      "comment" : "Widget configuration: all tabletop role-playing games the user takes part in",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Runden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All Games"
+          }
+        }
+      }
+    },
     "Birthdays" : {
       "comment" : "Widget gallery: name of the birthdays widget",
       "localizations" : {
@@ -133,6 +150,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose which die to roll."
+          }
+        }
+      }
+    },
+    "Choose which game the widget shows." : {
+      "comment" : "Widget configuration: description; a tabletop role-playing game",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle, welche Runde das Widget zeigt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose which game the widget shows."
           }
         }
       }
@@ -337,6 +371,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die"
+          }
+        }
+      }
+    },
+    "Game" : {
+      "comment" : "Widget configuration: a single tabletop role-playing game the user takes part in",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runde"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game"
           }
         }
       }
@@ -766,6 +817,23 @@
         }
       }
     },
+    "What is happening in your games and whose turn it is." : {
+      "comment" : "Widget gallery: description of the widget for tabletop role-playing games",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was in deinen Runden passiert und wer dran ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What is happening in your games and whose turn it is."
+          }
+        }
+      }
+    },
     "Whether your networks are connected." : {
       "comment" : "Widget gallery: description of the widget with the connected messengers",
       "localizations" : {
@@ -830,23 +898,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Whose birthday is next."
-          }
-        }
-      }
-    },
-    "Whose turn it is and how the heroes are doing." : {
-      "comment" : "Widget gallery: description of the widget for a tabletop role-playing game",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wer dran ist und wie es den Helden geht."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Whose turn it is and how the heroes are doing."
           }
         }
       }

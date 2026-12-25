@@ -26,7 +26,7 @@ extension HomeWidgetStore {
         let fields: [String: Any?] = [
             "version": 1, "client": allowed.client, "roomId": allowed.roomId,
             "eventId": eventId, "time": allowed.time, "title": allowed.title,
-            "preview": allowed.preview,
+            "preview": allowed.preview, "text": allowed.isText, "offer": allowed.isOffer,
         ]
         let data = try JSONSerialization.data(withJSONObject: fields.compactMapValues { $0 })
         let folder = directory.appendingPathComponent("pushes", isDirectory: true)
@@ -56,7 +56,12 @@ extension HomeWidgetPush {
         let line = preview?.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         self.init(
             client: client, roomId: roomId, time: time, title: title,
-            preview: isDeletedOnRead ? nil : line.map { String($0.prefix(160)) }
+            preview: isDeletedOnRead ? nil : line.map { String($0.prefix(160)) },
+            isText: ["m.text", "m.notice"].contains(content["msgtype"] as? String),
+            // Vor dem Kürzen: Das Kennzeichen steht ganz am Ende.
+            isOffer: (content["body"] as? String)?
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .hasSuffix("(Zahl oder eigene Worte)") ?? false
         )
     }
 }

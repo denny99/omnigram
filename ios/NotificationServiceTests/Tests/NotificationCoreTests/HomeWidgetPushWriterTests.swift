@@ -79,6 +79,20 @@ final class HomeWidgetPushWriterTests: XCTestCase {
         XCTAssertFalse(last.contains("geheim") || last.contains("Mara"))
     }
 
+    /// Die Vorschau ist gekürzt, das Kennzeichen am Ende fehlt darin.
+    func testLongOfferIsStillAnOffer() throws {
+        try writeSnapshot()
+        let body = String(repeating: "Lange Frage. ", count: 20)
+            + "\n1. Rennen\n2. Warten\n(Zahl oder eigene Worte)"
+        let push = try push(
+            room: "!roadtrip:example.org", content: ["msgtype": "m.text", "body": body],
+            preview: "SL: \(body)")
+        XCTAssertTrue(push.isText && push.isOffer)
+        try store.add(push, eventId: "$o")
+        let table = try XCTUnwrap(store.load().tables.first { $0.title == "Roadtrip-Horror" })
+        XCTAssertNotNil(table.offer)
+    }
+
     func testEditsAreNoNewMessage() {
         XCTAssertNil(
             HomeWidgetPush(

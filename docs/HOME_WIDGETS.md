@@ -126,7 +126,10 @@ die Provisioning-API oder `null` (Discord, Google Chat: nur gespeicherter Stand,
 | `heroes` | `[ { name, foe, values: [ { label, value, low } ], conditions } ]`; bei `chat` leer |
 | `scene` | Titel des letzten Szenenbilds oder `null`; bei `stage` immer `null` |
 | `line` | das Letzte, was die Spielleitung schrieb, eine Zeile, oder `null`; bei einem Angebot die Frage |
-| `offer` | `{ options }`: Die Spielleitung wartet auf eine Wahl (`strings.offer`), noch hat niemand geantwortet. Bei `names` sind `options` leer |
+| `offer` | `{ options }`: Die Spielleitung wartet auf eine Wahl (`strings.offer`), noch hat niemand geantwortet. Bei `names` und nach einem Push sind `options` leer |
+
+Das Widget zeigt alle Runden als Übersicht oder eine fest gewählte. Ohne Auswahl geht ein laufender Spielabend vor: die
+neueste Runde mit `kind` `stage`, `updatedAt` höchstens 60 min alt und Helden oder `spotlight`.
 
 Woran die App eine Runde in einer fremden Gruppe erkennt, steht in `lib/presentation/foreign_table.dart`.
 
@@ -186,7 +189,7 @@ umbenennen) und ruft `WidgetCenter.reloadAllTimelines()`. Eine Datei je Nachrich
 überschreiben.
 
 ```json
-{"version": 1, "client": "…", "roomId": "!…", "eventId": "$…", "time": 1766692800000, "title": "…", "preview": "…"}
+{"version": 1, "client": "…", "roomId": "!…", "eventId": "$…", "time": 1766692800000, "title": "…", "preview": "…", "text": true, "offer": false}
 ```
 
 `preview` setzt sie nur, wenn der Snapshot `privacy: "full"` sagt und der Raum nicht in `noPreviewRooms` steht; `title` nur bei
@@ -209,9 +212,16 @@ Zeit darin.
    in `unread.rooms` steht noch schon durch einen anderen Nachtrag zählt.
 6. `chats` danach neu sortieren, neueste zuerst. `people` bekommt dieselben Werte, behält aber seine Reihenfolge.
 7. Kommt eine Nachricht aus dem Raum eines Spieltischs (`tables` und `table`) und ist sie neuer als `updatedAt`: Ihre
-   Zeit wird `updatedAt`, `unread + 1` je Nachricht, `offer` wird `null` (jede Nachricht beantwortet das Angebot oder
-   löst es ab). Beginnt `preview` mit `SL: `, wird der Rest zu `line`; es gilt die neueste solche Nachricht. Danach
-   `tables` neu sortieren.
+   Zeit wird `updatedAt`, `unread + 1` je Nachricht. Für den Rest zählen nur Nachrichten mit `text`, denn Stimme und
+   Bild der Spielleitung gehören zu dem, was sie davor schrieb:
+   - Die neueste entscheidet über `offer`: mit `offer` `{ options: [] }`, sonst `null` (sie beantwortet das Angebot
+     oder löst es ab).
+   - Beginnt `preview` mit `SL: `, wird der Rest zu `line`, bei einem Angebot nur bis vor ` 1. `; es gilt die neueste.
+
+   Danach `tables` neu sortieren.
+
+`text` heißt `m.text` oder `m.notice`; `offer` heißt, der Text endet mit `(Zahl oder eigene Worte)`
+(`ForeignTable.offerEnd`).
 
 Die App löscht beim Schreiben jeden Nachtrag, dessen Raum sie mit mindestens dieser Zeit kennt, und alles, was älter
 als einen Tag ist.

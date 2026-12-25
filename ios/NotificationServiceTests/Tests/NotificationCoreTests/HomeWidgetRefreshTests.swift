@@ -293,8 +293,8 @@ final class HomeWidgetRefreshTests: XCTestCase {
         server.replies[presentation(".table")] =
             event(["paused": true, "doing": "drawing"], from: studio, at: 1_766_699_500_000)
 
-        let refreshed = try await refresh(account()).refresh(.table, of: snapshot()).table
-        let table = try XCTUnwrap(refreshed)
+        let refreshed = try await refresh(account()).refresh(.table, of: snapshot())
+        let table = try XCTUnwrap(refreshed.tables.first)
         XCTAssertEqual(table.heroes.map(\.name), ["Brór", "Lia", "Wolf"])
         XCTAssertEqual(table.heroes.map(\.foe), [false, false, true])
         XCTAssertEqual(
@@ -307,6 +307,39 @@ final class HomeWidgetRefreshTests: XCTestCase {
         XCTAssertEqual(table.doing, "drawing")
         // Die letzte Änderung, nicht die Abfrage: Der Abend kann lange her sein.
         XCTAssertEqual(table.updatedAt, 1_766_699_500_000)
+        // Die Live Activity liest nur `table`.
+        XCTAssertEqual(refreshed.table?.doing, "drawing")
+        XCTAssertEqual(refreshed.table?.updatedAt, 1_766_699_500_000)
+        // Fremde Gruppen haben keine Tisch-Daten.
+        XCTAssertEqual(server.paths.count, 4)
+    }
+
+    func testAsksForTheThreeLatestStages() async throws {
+        let snapshot = try snapshot { json in
+            let tables = json["tables"] as! [[String: Any]]
+            json["tables"] = Array(tables[1...]) + (0..<5).map { index in
+                tables[0].merging([
+                    "roomId": "!tisch\(index):example.org", "title": "Tisch \(index)",
+                    "updatedAt": 1_766_600_000_000 - index,
+                ]) { $1 }
+            }
+        }
+        let rooms = Set(snapshot.requests(for: .table).map { request in
+            if case .state(let room, _) = request.target { room } else { "" }
+        })
+        XCTAssertEqual(
+            rooms, ["!tisch0:example.org", "!tisch1:example.org", "!tisch2:example.org"]
+        )
+
+        // Wo gerade etwas passiert, das rückt nach oben.
+        let marker = "com.deltastone.presentation"
+        server.replies[state("tisch2", marker)] = event([:], from: studio)
+        server.replies[state("tisch2", "\(marker).table")] = event(["doing": "speaking"], from: studio)
+        let tables = try await refresh(account()).refresh(.table, of: snapshot).tables
+        XCTAssertEqual(
+            tables.map(\.title),
+            ["Tisch 2", "Der Coup", "Roadtrip-Horror", "Tisch 0", "Tisch 1", "Tisch 3", "Tisch 4"]
+        )
     }
 
     func testTableBelievesOnlyTheSenderOfTheMarker() async throws {
