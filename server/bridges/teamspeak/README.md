@@ -59,3 +59,12 @@ Je gespiegeltem Kanal (und im Server-Chat) setzt die Bridge den Raum-State `com.
 `channel_id`, `channel_path` (Namen vom obersten Kanal, `/` getrennt), `server_name`. Kein Passwort darin.
 Host ist `network.voice_host`, sonst der Host der Query-Adresse. Geschrieben wird nur bei Änderung (Portal-Metadaten).
 Die Messenger-App zeigt dazu einen Knopf, der den TeamSpeak-Client mit dem Link öffnet.
+
+## Wer im Kanal ist, für die Homescreen-Widgets
+
+Je gespiegeltem Kanal setzt die Bridge den Raum-State `com.deltastone.teamspeak.clients` (state_key leer) mit
+`updated` (ms) und `clients` (Namen, sortiert; ohne Query-Clients und die Bridge selbst). Kommen, Gehen und Wechseln
+stoßen nach 10 s ein `clientlist` an, dazu läuft es alle 5 Minuten als Absicherung (auch für neue Nicknames, die meldet
+der Server nicht). Geschrieben wird nur bei Änderung und je Raum höchstens alle 60 s; `updated` ist also die letzte
+Änderung, nicht die letzte Abfrage. **Der State ist unverschlüsselt**, der Matrix-Server kann die Namen lesen. Der
+Query-Login braucht die Rechte für `clientlist` und `servernotifyregister event=server`.

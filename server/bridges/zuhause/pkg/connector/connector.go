@@ -74,6 +74,7 @@ func (zc *ZuhauseConnector) GetBridgeInfoVersion() (info, capabilities int) {
 func (zc *ZuhauseConnector) GetDBMetaTypes() database.MetaTypes {
 	return database.MetaTypes{
 		UserLogin: func() any { return &UserLoginMetadata{} },
+		Portal:    func() any { return &PortalMetadata{} },
 	}
 }
 

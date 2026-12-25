@@ -11,12 +11,31 @@ import (
 type StatusConfig struct {
 	PVPower    string `yaml:"pv_power"`
 	BatterySoC string `yaml:"battery_soc"`
+	// WidgetEvent: den Status auch als Raum-State für die Homescreen-Widgets ablegen (widget.go).
+	WidgetEvent bool `yaml:"widget_event"`
+}
+
+// HomeStatus ist der Zustand des Hauses, ungerundet. Was fehlt, ist nil bzw. leer.
+type HomeStatus struct {
+	PVWatts        *float64
+	BatteryPercent *float64
+	LightsOn       []string
+	CoversOpen     []string
+	Climate        []ClimateStatus
+	Exposed        []string
+}
+
+// ClimateStatus: Ist- und Solltemperatur einer Heizung in °C, Target nil = keine Solltemperatur.
+type ClimateStatus struct {
+	Name    string
+	Current float64
+	Target  *float64
 }
 
 // maxNames: so viele Namen zeigt eine Zeile, der Rest wird nur gezählt.
 const maxNames = 8
 
-// FormatStatus baut die Antwort auf "status" aus GET /api/states. Bewusst einfache Regeln:
+// CollectStatus liest den Zustand des Hauses aus GET /api/states. Bewusst einfache Regeln:
 //   - Licht: Domain light, Zustand on. Lichtgruppen (Attribut entity_id) zählen nicht, sonst doppelt.
 //   - Offen: Domain cover, Zustand open oder opening; current_position in Klammern, wenn vorhanden.
 //   - Heizung: Domain climate mit Attribut current_temperature; Solltemperatur (temperature) dahinter.
@@ -25,21 +44,22 @@ const maxNames = 8
 //   - Batterie: status.battery_soc, sonst der erste Sensor mit device_class battery in %, dessen ID
 //     auf einen Hausspeicher deutet (state_of_charge, _soc, ladezustand, speicher, hausbatterie).
 //     Handys, Sensoren und Autos haben auch device_class battery, deshalb nur über den Namen.
+//   - Freigaben: eingeschaltete Freigabe-Schalter (siehe freigaben).
 //
-// Was nicht da oder unavailable ist, fehlt in der Antwort.
-func FormatStatus(states []HAState, cfg StatusConfig) string {
+// Was nicht da oder unavailable ist, fehlt.
+func CollectStatus(states []HAState, cfg StatusConfig) HomeStatus {
 	sorted := make([]HAState, len(states))
 	copy(sorted, states)
 	sort.Slice(sorted, func(i, j int) bool { return sorted[i].EntityID < sorted[j].EntityID })
 
-	var lightsOn, coversOpen, climates []string
+	var st HomeStatus
 	byID := make(map[string]HAState, len(sorted))
 	for _, s := range sorted {
 		byID[s.EntityID] = s
 		switch s.Domain() {
 		case "light":
 			if s.State == "on" && s.Attributes["entity_id"] == nil {
-				lightsOn = append(lightsOn, s.Name())
+				st.LightsOn = append(st.LightsOn, s.Name())
 			}
 		case "cover":
 			if s.State == "open" || s.State == "opening" {
@@ -47,7 +67,7 @@ func FormatStatus(states []HAState, cfg StatusConfig) string {
 				if pos, ok := s.AttrFloat("current_position"); ok {
 					name += fmt.Sprintf(" (%s %%)", formatNumber(pos, 0))
 				}
-				coversOpen = append(coversOpen, name)
+				st.CoversOpen = append(st.CoversOpen, name)
 			}
 		case "climate":
 			if isUnavailable(s.State) {
@@ -57,38 +77,66 @@ func FormatStatus(states []HAState, cfg StatusConfig) string {
 			if !ok {
 				continue
 			}
-			line := fmt.Sprintf("%s %s °C", s.Name(), formatNumber(cur, 1))
+			climate := ClimateStatus{Name: s.Name(), Current: cur}
 			if target, ok := s.AttrFloat("temperature"); ok {
-				line += fmt.Sprintf(" (Soll %s)", formatNumber(target, 1))
+				climate.Target = &target
 			}
-			climates = append(climates, line)
+			st.Climate = append(st.Climate, climate)
 		}
-	}
-
-	var b strings.Builder
-	b.WriteString("🏠 Status\n")
-	if len(lightsOn) == 0 {
-		b.WriteString("💡 Kein Licht an\n")
-	} else {
-		fmt.Fprintf(&b, "💡 Licht an (%d): %s\n", len(lightsOn), joinNames(lightsOn))
-	}
-	if len(coversOpen) == 0 {
-		b.WriteString("🪟 Nichts offen\n")
-	} else {
-		fmt.Fprintf(&b, "🪟 Offen (%d): %s\n", len(coversOpen), joinNames(coversOpen))
-	}
-	if len(climates) > 0 {
-		fmt.Fprintf(&b, "🌡️ Heizung: %s\n", joinNames(climates))
 	}
 	if pv, ok := pickState(byID, sorted, cfg.PVPower, isPVPower); ok {
 		if val, ok := parseState(pv); ok {
-			fmt.Fprintf(&b, "☀️ PV: %s\n", formatPower(val, pv.AttrString("unit_of_measurement")))
+			if pv.AttrString("unit_of_measurement") == "kW" {
+				val *= 1000
+			}
+			st.PVWatts = &val
 		}
 	}
 	if bat, ok := pickState(byID, sorted, cfg.BatterySoC, isHomeBattery); ok {
 		if val, ok := parseState(bat); ok {
-			fmt.Fprintf(&b, "🔋 Batterie: %s %%\n", formatNumber(val, 0))
+			st.BatteryPercent = &val
 		}
+	}
+	for _, s := range freigaben(sorted) {
+		if s.State == "on" {
+			st.Exposed = append(st.Exposed, freigabeName(s))
+		}
+	}
+	return st
+}
+
+// FormatStatus baut die Antwort auf "status". Was in den Daten fehlt, fehlt auch in der Antwort.
+func FormatStatus(states []HAState, cfg StatusConfig) string {
+	st := CollectStatus(states, cfg)
+	var climates []string
+	for _, c := range st.Climate {
+		line := fmt.Sprintf("%s %s °C", c.Name, formatNumber(c.Current, 1))
+		if c.Target != nil {
+			line += fmt.Sprintf(" (Soll %s)", formatNumber(*c.Target, 1))
+		}
+		climates = append(climates, line)
+	}
+
+	var b strings.Builder
+	b.WriteString("🏠 Status\n")
+	if len(st.LightsOn) == 0 {
+		b.WriteString("💡 Kein Licht an\n")
+	} else {
+		fmt.Fprintf(&b, "💡 Licht an (%d): %s\n", len(st.LightsOn), joinNames(st.LightsOn))
+	}
+	if len(st.CoversOpen) == 0 {
+		b.WriteString("🪟 Nichts offen\n")
+	} else {
+		fmt.Fprintf(&b, "🪟 Offen (%d): %s\n", len(st.CoversOpen), joinNames(st.CoversOpen))
+	}
+	if len(climates) > 0 {
+		fmt.Fprintf(&b, "🌡️ Heizung: %s\n", joinNames(climates))
+	}
+	if st.PVWatts != nil {
+		fmt.Fprintf(&b, "☀️ PV: %s\n", formatPower(*st.PVWatts))
+	}
+	if st.BatteryPercent != nil {
+		fmt.Fprintf(&b, "🔋 Batterie: %s %%\n", formatNumber(*st.BatteryPercent, 0))
 	}
 	return strings.TrimRight(b.String(), "\n")
 }
@@ -151,10 +199,7 @@ func parseState(s HAState) (float64, bool) {
 }
 
 // formatPower zeigt Watt ab 1000 als kW mit einer Nachkommastelle.
-func formatPower(val float64, unit string) string {
-	if unit == "kW" {
-		val *= 1000
-	}
+func formatPower(val float64) string {
 	if val >= 1000 || val <= -1000 {
 		return formatNumber(val/1000, 1) + " kW"
 	}

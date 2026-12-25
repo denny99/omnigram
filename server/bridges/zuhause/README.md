@@ -90,6 +90,7 @@ In `config.yaml`:
 | `network.default_ha_url` | Adresse deines HA, wie die Bridge sie erreicht |
 | `network.hermes.url` / `.key` | optional: `http://hermes:8642` und `API_SERVER_KEY`, siehe [`server/hermes/`](../../hermes/README.md) |
 | `network.status.pv_power` / `.battery_soc` | optional, feste Sensoren für `status` |
+| `network.status.widget_event` | Status für die Homescreen-Widgets ablegen, Vorgabe `true` (siehe unten) |
 
 ## Anmelden
 
@@ -97,6 +98,15 @@ In der App unter **Einstellungen → Netze verbinden → Zuhause**: Adresse (lee
 und das langlebige Token. Oder im Chat mit `@zuhausebot`: `login`, dann Adresse und Token, in einer Zeile
 `login ha - <token>`. Die Nachricht mit dem Token löscht die Bridge sofort. Jede Person meldet sich mit
 ihrem eigenen HA-Benutzer an; ein Login pro Matrix-Nutzer.
+
+## Status für die Homescreen-Widgets
+
+Alle 5 Minuten liest die Bridge Home Assistant und legt im Chat „Zuhause“ den Raum-State
+`com.deltastone.zuhause.status` (state_key leer) ab: `updated` (ms), `pv_watts`, `battery_percent`, `lights_on`,
+`covers_open`, `climate` (`name`, `current`, `target`) und `exposed` (eingeschaltete Freigaben). Temperaturen sind Text
+(`"21.5"`), weil Matrix keine Kommazahlen in Events erlaubt. Geschrieben wird gerundet und nur bei Änderung: Licht,
+Rollos und Freigaben höchstens alle 5 Minuten, der Rest alle 15. `updated` ist also die letzte Änderung, nicht die letzte
+Abfrage. **Der State ist unverschlüsselt**, der Matrix-Server kann ihn lesen; `widget_event: false` schaltet ihn ab.
 
 ## Prüfen
 

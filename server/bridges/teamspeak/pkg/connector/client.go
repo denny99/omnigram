@@ -48,6 +48,9 @@ type TSClient struct {
 	sessions   map[int]*channelSession
 	nicks      map[string]string // UID → letzter Nickname
 
+	clients     *clientsTimer // nächster Abruf von clientlist (clients.go)
+	clientRooms map[int]bool  // Kanäle, deren Räume die Namen zeigen, auch gelöschte
+
 	connected atomic.Bool
 	msgSeq    atomic.Uint64
 }
@@ -81,6 +84,9 @@ func newTSClient(tc *TeamSpeakConnector, login *bridgev2.UserLogin, meta *UserLo
 		channels:   map[int]channelInfo{},
 		sessions:   map[int]*channelSession{},
 		nicks:      map[string]string{},
+
+		clients:     newClientsTimer(),
+		clientRooms: map[int]bool{},
 	}
 	c.dial = c.dialSSH
 	return c
@@ -297,7 +303,8 @@ func (c *TSClient) mainOnce(ctx context.Context) error {
 	for _, reg := range [][]string{
 		{"event", "textserver"},
 		{"event", "textprivate"},
-		{"event", "channel", "id", "0"},
+		{"event", "channel", "id", "0"}, // auch notifyclientmoved
+		{"event", "server"},             // Kommen und Gehen
 	} {
 		if _, err := conn.Run(ctx, "servernotifyregister", reg...); err != nil {
 			c.log.Warn().Err(err).Strs("register", reg).Msg("Ereignis nicht abonniert")
@@ -311,6 +318,9 @@ func (c *TSClient) mainOnce(ctx context.Context) error {
 	if err := c.syncChannels(ctx, conn); err != nil {
 		c.log.Warn().Err(err).Msg("Kanalliste nicht geladen")
 	}
+	watchCtx, stopWatch := context.WithCancel(ctx)
+	defer stopWatch()
+	go c.watchClients(watchCtx, conn, c.queueClients)
 
 	t := time.NewTicker(keepaliveEvery)
 	defer t.Stop()
@@ -499,6 +509,10 @@ func (c *TSClient) onNotify(cid int) func(tsquery.Notification) {
 				if id, err := strconv.Atoi(n.Data["cid"]); err == nil {
 					c.stopSession(id)
 				}
+			}
+		case "notifycliententerview", "notifyclientleftview", "notifyclientmoved":
+			if cid == 0 {
+				c.pullClients(time.Now())
 			}
 		}
 	}

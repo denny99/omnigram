@@ -32,6 +32,7 @@ func upgradeConfig(helper up.Helper) {
 	helper.Copy(up.Int, "hermes", "timeout_seconds")
 	helper.Copy(up.Str, "status", "pv_power")
 	helper.Copy(up.Str, "status", "battery_soc")
+	helper.Copy(up.Bool, "status", "widget_event")
 }
 
 func (zc *ZuhauseConnector) GetConfig() (string, any, up.Upgrader) {

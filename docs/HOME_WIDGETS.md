@@ -204,4 +204,5 @@ Beide unverschlüsselt, `state_key` `""`, vom Bot der Bridge gesetzt. Die App gl
 - `com.deltastone.zuhause.status` im Chat „Zuhause“:
   `{ updated, pv_watts, battery_percent, lights_on: [], covers_open: [], climate: [ { name, current, target } ], exposed: [] }`.
   Matrix verbietet Kommazahlen in Events: Temperaturen stehen als Text (`"21.5"`), alles andere ganzzahlig.
+  `updated` ist die letzte Änderung, nicht die letzte Abfrage: Ein ruhiges Haus darf Stunden alt sein.
 - `com.deltastone.teamspeak.clients` im Raum des Kanals: `{ updated, clients: [ "Name" ] }`

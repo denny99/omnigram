@@ -150,6 +150,9 @@ func (c *ZuhauseClient) Connect(ctx context.Context) {
 		},
 	}
 	go listener.Run(listenCtx)
+	if c.Main.Config.Status.WidgetEvent {
+		go c.Handler.WatchStatus(listenCtx, c.queueWidgetStatus)
+	}
 }
 
 // syncPortals legt die drei DM-Räume an (ChatResync mit CreatePortal) oder frischt Name und Ghost auf.

@@ -18,3 +18,5 @@ status:
     pv_power: ""
     # Sensor mit dem Ladestand des Hausspeichers in %.
     battery_soc: ""
+    # Status als unverschlüsselten Raum-State im Chat "Zuhause" ablegen, für die Homescreen-Widgets der App.
+    widget_event: true

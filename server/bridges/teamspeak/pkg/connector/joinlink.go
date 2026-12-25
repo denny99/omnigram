@@ -30,9 +30,22 @@ type JoinInfo struct {
 	ServerName  string `json:"server_name,omitempty"`
 }
 
-// PortalMetadata merkt sich den zuletzt gesetzten Link, damit er nur bei Änderung neu geschrieben wird.
+// PortalMetadata merkt sich, was zuletzt im Raum gesetzt wurde, damit es nur bei Änderung neu geschrieben wird.
 type PortalMetadata struct {
 	JoinURL string `json:"join_url,omitempty"`
+	// Clients: Namen im Kanal (clients.go), ClientsUpdated in ms, 0 = noch nie geschickt.
+	Clients        []string `json:"clients,omitempty"`
+	ClientsUpdated int64    `json:"clients_updated,omitempty"`
+}
+
+// portalMeta liefert die Metadaten eines Portals und legt sie bei Bedarf an.
+func portalMeta(portal *bridgev2.Portal) *PortalMetadata {
+	meta, ok := portal.Metadata.(*PortalMetadata)
+	if !ok || meta == nil {
+		meta = &PortalMetadata{}
+		portal.Metadata = meta
+	}
+	return meta
 }
 
 // JoinURL baut ts3server://host?port=…&channel=A/B&cid=…; channelPath leer = nur der Server.
@@ -142,11 +155,7 @@ func (c *TSClient) applyJoinLink(ctx context.Context, portal *bridgev2.Portal, i
 	if portal.MXID == "" {
 		return false
 	}
-	meta, ok := portal.Metadata.(*PortalMetadata)
-	if !ok || meta == nil {
-		meta = &PortalMetadata{}
-		portal.Metadata = meta
-	}
+	meta := portalMeta(portal)
 	if meta.JoinURL == info.URL {
 		return false
 	}
