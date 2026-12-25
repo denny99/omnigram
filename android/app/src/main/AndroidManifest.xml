@@ -22,6 +22,8 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SHORT_SERVICE" />
+    <!-- Live-Anzeige des Spieltischs als „Live Update“, ohne Abfrage -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
 
     <!-- To make app compatible with tablets -->
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
@@ -256,6 +258,10 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/home_widget_house" />
         </receiver>
+        <!-- Live-Anzeige des Spieltischs weggewischt oder abgelaufen -->
+        <receiver
+            android:name=".widgets.HomeWidgetTableRemovedReceiver"
+            android:exported="false" />
         <!-- Startet TeamSpeak. Eigene Aufgabe, damit nicht erst Omnigram nach
              vorn kommt. -->
         <activity

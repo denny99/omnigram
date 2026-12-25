@@ -28,6 +28,8 @@
     <string name="home_widget_table_name">Spieltisch</string>
     <string name="home_widget_table_description">Wer dran ist und wie es den Helden geht</string>
     <string name="home_widget_table_foes">Gegner</string>
+    <string name="home_widget_table_live_name">Spielabend</string>
+    <string name="home_widget_table_live_description">Zeigt, wer dran ist, solange ihr spielt</string>
     <string name="home_widget_house_name">Zuhause</string>
     <string name="home_widget_house_description">PV, Speicher, Lichter und die letzte Meldung</string>
     <string name="home_widget_tile_new_chat">Neue Nachricht</string>

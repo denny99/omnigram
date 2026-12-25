@@ -11,9 +11,13 @@ import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
 import chat.fluffy.fluffychat.widgets.HomeWidgetLink
+import chat.fluffy.fluffychat.widgets.HomeWidgetTableNotification
+import chat.fluffy.fluffychat.widgets.HomeWidgets
 import chat.fluffy.fluffychat.widgets.HomeWidgetsChannel
 import io.flutter.plugin.common.MethodChannel
+import kotlinx.coroutines.launch
 
 class MainActivity : FlutterFragmentActivity() {
 
@@ -69,6 +73,21 @@ class MainActivity : FlutterFragmentActivity() {
         // Fragments und öffnete den Chat sonst nach dem Beenden des Prozesses
         // noch einmal.
         fragmentArguments?.remove("initial_route")
+        // Dart meldet sich nur, wenn sich etwas geändert hat. Die Live-Anzeige
+        // des Spieltischs darf aber erst jetzt anfangen, und nach einem
+        // cancelAll() muss sie wieder her.
+        HomeWidgetTableNotification.isForeground = true
+        lifecycleScope.launch {
+            HomeWidgetTableNotification.update(
+                applicationContext,
+                HomeWidgets.refresh(applicationContext),
+            )
+        }
+    }
+
+    override fun onStop() {
+        HomeWidgetTableNotification.isForeground = false
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {

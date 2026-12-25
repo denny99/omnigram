@@ -56,8 +56,8 @@ object HomeWidgets {
     val snapshot: Flow<HomeWidgetSnapshot> = current.filterNotNull()
 
     /** Nacheinander, damit nie ein älterer Stand einen neueren überholt. */
-    suspend fun refresh(context: Context) = reading.withLock {
-        current.value = withContext(Dispatchers.IO) { HomeWidgetStore(context).load() }
+    suspend fun refresh(context: Context): HomeWidgetSnapshot = reading.withLock {
+        withContext(Dispatchers.IO) { HomeWidgetStore(context).load() }.also { current.value = it }
     }
 
     /** Das Widget zu [appWidgetId]; null, wenn es keins dieser App ist. */
@@ -68,15 +68,18 @@ object HomeWidgets {
             ?.glanceAppWidget as? HomeWidget<*>
     }
 
-    /** Zeichnet alle Widgets, die auf einem Homescreen liegen, neu. */
+    /**
+     * Zeichnet alle Widgets, die auf einem Homescreen liegen, neu, davor die
+     * Live-Anzeige des Spieltischs: Sie braucht kein Widget.
+     */
     suspend fun reload(context: Context) {
+        HomeWidgetTableNotification.update(context, refresh(context))
         val system = AppWidgetManager.getInstance(context)
         val placed = receivers.flatMap { receiver ->
             system.getAppWidgetIds(ComponentName(context, receiver.javaClass))
                 .map { receiver.glanceAppWidget to it }
         }
         if (placed.isEmpty()) return
-        refresh(context)
         val glance = GlanceAppWidgetManager(context)
         for ((widget, id) in placed) widget.update(context, glance.getGlanceIdBy(id))
     }
