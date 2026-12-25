@@ -30,7 +30,10 @@ void main() {
     final unread = result['unread'] as Map;
     expect(unread['chats'], expected['unread']['chats']);
     expect(unread['mentions'], expected['unread']['mentions']);
-    expect(chats.take(4).map((row) => row['id']), expected['order']);
+    expect(
+      chats.take((expected['order'] as List).length).map((row) => row['id']),
+      expected['order'],
+    );
     for (final MapEntry(:key, :value) in (expected['rows'] as Map).entries) {
       final row = chats.singleWhere((row) => row['id'] == key);
       for (final field in (value as Map).entries) {

@@ -62,20 +62,35 @@
       "time": 1766693160000,
       "title": null,
       "preview": null
+    },
+    {
+      "version": 1,
+      "client": "omnigram",
+      "roomId": "!wa-nora:example.org",
+      "eventId": "$neu7",
+      "time": 1766693220000,
+      "title": "Nora",
+      "preview": "Lange nichts gehört"
     }
   ],
   "expected": {
     "unread": {
-      "chats": 8,
+      "chats": 9,
       "mentions": 1
     },
     "order": [
+      "omnigram|whatsapp_491700000009:example.org",
       "omnigram|!neu:example.org",
       "omnigram|!stumm:example.org",
       "omnigram|signal_jonas:example.org",
       "omnigram|whatsapp_491700000001:example.org"
     ],
     "rows": {
+      "omnigram|whatsapp_491700000009:example.org": {
+        "unread": 1,
+        "preview": "Lange nichts gehört",
+        "time": 1766693220000
+      },
       "omnigram|whatsapp_491700000001:example.org": {
         "unread": 4,
         "preview": "Machst du auf?",
@@ -100,7 +115,8 @@
     "people": [
       "omnigram|whatsapp_491700000001:example.org",
       "omnigram|signal_jonas:example.org",
-      "omnigram|signal_kim:example.org"
+      "omnigram|signal_kim:example.org",
+      "omnigram|whatsapp_491700000009:example.org"
     ]
   }
 }

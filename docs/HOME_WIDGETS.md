@@ -174,6 +174,7 @@ Zeit darin.
 1. Zeile suchen: gleiches `client`, `roomId` in `roomIds`.
 2. Zählt nur, wenn `time` größer ist als die der Zeile im Snapshot. Sonst kennt die App die Nachricht schon.
 3. Je zählender Nachricht `unread + 1`. War die Zeile gelesen und nicht `muted`, steigt `unread.chats` um 1.
+   Steht die Zeile nur in `people`, kommt sie damit auch in `chats` dazu.
 4. `time` und `preview` kommen von der neuesten zählenden Nachricht; ist deren `preview` `null`, wird die Vorschau
    `null`, nie bleibt die alte stehen.
 5. Ohne passende Zeile zählt der Nachtrag nur, wenn `time` größer als `generatedAt` ist. Mit `title` kommt eine neue
@@ -185,7 +186,8 @@ Die App löscht beim Schreiben jeden Nachtrag, dessen Raum sie mit mindestens di
 als einen Tag ist.
 
 **Android:** Dort läuft bei einem Push ohnehin Dart. `applyPushEntry` führt den Eintrag nach denselben Regeln direkt in
-`snapshot.json` zusammen.
+`snapshot.json` zusammen. Meldet der Server, dass anderswo gelesen wurde, setzt `applyHomeWidgetRead` die Zeilen zurück,
+deren Räume alle gelesen sind. Das iPhone erfährt davon erst, wenn die App wieder läuft.
 
 ## Selbst nachladen (nur iOS)
 

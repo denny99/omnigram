@@ -203,9 +203,10 @@ class HomeWidgetWriter {
   Future<bool> _dropKnownPushes(Map<String, Object?> json, DateTime now) async {
     if (!await _pushes.exists()) return false;
     final known = <String, int>{
-      for (final row in json['chats'] as List? ?? const [])
-        for (final id in (row as Map)['roomIds'] as List)
-          '${row['client']}|$id': row['time'] as int,
+      for (final key in ['people', 'chats'])
+        for (final row in json[key] as List? ?? const [])
+          for (final id in (row as Map)['roomIds'] as List)
+            '${row['client']}|$id': row['time'] as int,
     };
     var dropped = false;
     await for (final file in _pushes.list()) {

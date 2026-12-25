@@ -110,9 +110,13 @@ Map<String, Object?> applyHomeWidgetPushes(
   var changed = false;
 
   final newChats = <Map<String, Object?>>[];
-  for (final row in chats) {
+  final listed = {for (final row in chats) row['id']};
+  // Wer nur unter den Personen steht (lange nichts geschrieben), rückt mit
+  // einer neuen Nachricht in die Chatliste.
+  final unlisted = people.whereNot((row) => listed.contains(row['id']));
+  for (final row in [...chats, ...unlisted]) {
     final next = updated(row);
-    newChats.add(next ?? row);
+    if (next != null || listed.contains(row['id'])) newChats.add(next ?? row);
     if (next == null) continue;
     changed = true;
     if ((row['unread'] as int? ?? 0) == 0 && row['muted'] != true) {
@@ -204,9 +208,12 @@ Map<String, Object?> applyHomeWidgetRead(
       isDone(row) ? {...row, 'unread': 0, 'mention': false} : row;
 
   final chats = _rows(snapshot['chats']);
-  final done = chats.where(isDone);
+  final rows = {
+    for (final row in [..._rows(snapshot['people']), ...chats]) row['id']: row,
+  }.values;
+  final done = rows.where(isDone);
   final inRows = {
-    for (final row in chats)
+    for (final row in rows)
       for (final id in row['roomIds'] as List) '${row['client']}|$id',
   };
   final others = before.where((key) => read(key) && !inRows.contains(key));

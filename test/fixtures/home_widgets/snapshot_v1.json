@@ -401,6 +401,30 @@
         "foreground": "#354E16"
       },
       "url": "com.deltastone.chat-dev://widget/room?id=%21signal-kim%3Aexample.org&client=omnigram"
+    },
+    {
+      "id": "omnigram|whatsapp_491700000009:example.org",
+      "client": "omnigram",
+      "roomIds": [
+        "!wa-nora:example.org"
+      ],
+      "title": "Nora",
+      "preview": "Frohes Neues!",
+      "noPreviewRooms": [],
+      "time": 1749412800000,
+      "unread": 0,
+      "mention": false,
+      "muted": false,
+      "favourite": false,
+      "network": "whatsapp",
+      "filters": [],
+      "avatar": null,
+      "initials": "N",
+      "tint": {
+        "background": "#FFD9E2",
+        "foreground": "#7B2949"
+      },
+      "url": "com.deltastone.chat-dev://widget/room?id=%21wa-nora%3Aexample.org&client=omnigram"
     }
   ],
   "spaces": [
