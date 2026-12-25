@@ -57,6 +57,10 @@ import webview_flutter_wkwebview
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    // Messenger: vor allen Plugins, siehe HomeWidgetsPlugin.
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HomeWidgets") {
+      HomeWidgetsPlugin.register(with: registrar)
+    }
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "WebCookies") {
       registerWebCookiesChannel(registrar: registrar)
@@ -76,10 +80,7 @@ import webview_flutter_wkwebview
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SeasonIcon") {
       SeasonIconPlugin.register(with: registrar)
     }
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HomeWidgets") {
-      registerHomeWidgetsChannel(messenger: registrar.messenger())
-    }
-    
+
     // From https://pub.dev/packages/flutter_local_notifications#-ios-setup
     // Messenger: über NotificationCenterDelegate, der an self weitergibt.
     setNotificationDelegate()
@@ -467,10 +468,23 @@ let hidePasskeysScript = WKUserScript(
 /// Kanal für die Homescreen-Widgets (lib/home_widgets/home_widgets.dart,
 /// docs/HOME_WIDGETS.md): Die App schreibt in den Ordner in der App Group, die
 /// Widgets („Omnigram Widgets“) lesen daraus.
-func registerHomeWidgetsChannel(messenger: FlutterBinaryMessenger) {
-  let channel = FlutterMethodChannel(
-    name: "com.deltastone.chat/home_widgets", binaryMessenger: messenger)
-  channel.setMethodCallHandler { call, result in
+///
+/// Dazu die Adresse, mit der ein Widget die beendete App startet. In der
+/// laufenden App reicht Flutter sie selbst an den Router, beim Start nicht:
+/// receive_sharing_intent meldet jeden Startlink als erledigt, auch fremde.
+/// Deshalb vor den Plugins angemeldet; die App holt sie mit takePending ab.
+class HomeWidgetsPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
+  private var pending: String?
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let instance = HomeWidgetsPlugin()
+    let channel = FlutterMethodChannel(
+      name: "com.deltastone.chat/home_widgets", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(instance, channel: channel)
+    registrar.addSceneDelegate(instance)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
     case "directory":
       do {
@@ -483,12 +497,23 @@ func registerHomeWidgetsChannel(messenger: FlutterBinaryMessenger) {
       WidgetCenter.shared.reloadAllTimelines()
       result(nil)
     case "takePending":
-      // Angetippte Adressen reicht iOS selbst an den Router; nur Android hebt
-      // sie auf.
-      result(nil)
+      result(pending)
+      pending = nil
     default:
       result(FlutterMethodNotImplemented)
     }
+  }
+
+  func scene(
+    _ scene: UIScene, willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions?
+  ) -> Bool {
+    let url = connectionOptions?.urlContexts.first?.url
+    // Schema und Host wie HomeWidgetLink (lib/home_widgets/home_widget_link.dart).
+    if let url, url.scheme == "com.deltastone.chat-dev", url.host == "widget" {
+      pending = url.absoluteString
+    }
+    return false
   }
 }
 

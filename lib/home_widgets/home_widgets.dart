@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 
+import 'package:collection/collection.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/networks/network_accounts.dart';
@@ -93,12 +94,15 @@ abstract final class HomeWidgets {
 
   static Future<void> _write() async {
     final clients = _clients.values.where((c) => c.isLogged()).toList();
+    // Vor dem ersten fertigen Index nichts überschreiben.
+    if (clients.any((c) => !PersonChats.of(c).index.value.ready)) return;
+    for (final client in clients) {
+      if (await _loadMembers(client)) PersonChats.of(client).rebuild();
+    }
     final accounts = [
       for (final client in clients)
         (client: client, index: PersonChats.of(client).index.value),
     ];
-    // Vor dem ersten fertigen Index nichts überschreiben.
-    if (accounts.any((a) => !a.index.ready)) return;
     final writer = _writer ??= await _createWriter();
     if (writer == null) return;
 
@@ -128,6 +132,42 @@ abstract final class HomeWidgets {
       snapshot = build();
     }
     await writer.write(snapshot);
+  }
+
+  static final _membersLoaded = Expando<bool>();
+
+  /// Holt Namen und Bilder der Gegenüber aus der Datenbank. Nach einem Start
+  /// kennt das SDK sie erst, wenn man den Chat öffnet oder jemand schreibt; bis
+  /// dahin stünde „Signal 1234…“ im Widget, und Gruppen fehlte das Netz-Logo.
+  static Future<bool> _loadMembers(Client client) async {
+    var loaded = false;
+    final rooms = client.rooms
+        .where((r) => r.lastEvent != null && !r.isSpace)
+        .sortedBy((r) => r.lastEvent!.originServerTs)
+        .reversed
+        .take(200);
+    for (final room in rooms) {
+      if (_membersLoaded[room] ?? false) continue;
+      _membersLoaded[room] = true;
+      final ids = <String>{
+        ?room.directChatMatrixID,
+        ...?room.summary.mHeroes,
+        room.lastEvent!.senderId,
+      }..remove(client.userID);
+      for (final id in ids) {
+        if (room.getState(EventTypes.RoomMember, id) != null) continue;
+        // Nur aus der Datenbank: Hunderte Anfragen an den Server beim Start
+        // wären zu viel.
+        final user = await room.requestUser(
+          UserId(id),
+          ignoreErrors: true,
+          requestState: false,
+          requestProfile: false,
+        );
+        loaded |= user != null;
+      }
+    }
+    return loaded;
   }
 
   static Future<void> _loadStates(Iterable<Room> rooms) async {
@@ -259,7 +299,8 @@ abstract final class HomeWidgets {
   }
 
   /// Angetippte Widgets, die nicht über den Router kommen: unter Android,
-  /// wenn die Engine beim Antippen schon ohne Oberfläche lief.
+  /// wenn die Engine beim Antippen schon ohne Oberfläche lief, auf dem iPhone
+  /// bei beendeter App.
   static void listen(void Function(Uri uri) open) {
     if (!supported) return;
     void handle(Object? url) {

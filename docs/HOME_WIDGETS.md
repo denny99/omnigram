@@ -66,7 +66,7 @@ home           Zuhause | null
 | `names` | ja | immer `null` | ohne `notice.text` |
 | `counts` | leer bzw. `null` | – | `null` |
 
-`unread` und `networks` gibt es immer. `strings.hidden` ist der Hinweis für leere Listen bei `counts`.
+`unread`, `networks` und `reminder` gibt es immer. `strings.hidden` ist der Hinweis für leere Listen bei `counts`.
 
 ### Zeile (`chats`, `people`)
 
@@ -137,7 +137,8 @@ können `null` sein.
 
 `…://chat/` ist für Einladungslinks vergeben, `matrix:` verliert das Konto.
 
-iOS reicht die Adresse selbst an den Router. Android: ausdrücklicher Intent an `MainActivity` mit `ACTION_VIEW`. Läuft
+iOS reicht die Adresse in der laufenden App selbst an den Router; beim Start der beendeten App hebt `HomeWidgetsPlugin`
+(`AppDelegate.swift`) sie auf, bis die App sie mit `takePending` abholt. Android: ausdrücklicher Intent an `MainActivity` mit `ACTION_VIEW`. Läuft
 die Engine schon ohne Activity (nach „Zurück“ oder einem Push), hebt die native Seite die Adresse auf, bis die App sie
 mit `takePending` abholt.
 

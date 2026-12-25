@@ -488,9 +488,14 @@ class MatrixState extends State<Matrix> {
     }
     // Messenger: nicht erst in der Chatliste, die es in den Einstellungen der
     // zweispaltigen Ansicht nicht gibt.
-    HomeWidgets.listen((uri) {
+    HomeWidgets.listen((uri) async {
       final route = homeWidgetRoute(uri);
-      if (route != null) FluffyChatApp.router.go(route);
+      if (route == null) return;
+      // Beim Kaltstart kennt das Konto seine Räume noch nicht.
+      final client = getClientByName(uri.queryParameters['client'] ?? '');
+      await client?.roomsLoading;
+      await client?.accountDataLoading;
+      FluffyChatApp.router.go(route);
     });
   }
 
