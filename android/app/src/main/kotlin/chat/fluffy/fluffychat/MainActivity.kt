@@ -6,9 +6,13 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor.DartEntrypoint
 
 import android.content.Context
+import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.result.contract.ActivityResultContracts
+import chat.fluffy.fluffychat.widgets.HomeWidgetLink
+import chat.fluffy.fluffychat.widgets.HomeWidgetsChannel
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterFragmentActivity() {
@@ -27,10 +31,60 @@ class MainActivity : FlutterFragmentActivity() {
         contactsAnswer = null
     }
 
+    // Startroute aus einem angetippten Homescreen-Widget.
+    private var widgetRoute: String? = null
+    private var fragmentArguments: Bundle? = null
+
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
     }
 
+    /**
+     * Vor super.onCreate, denn dort lesen die Plugins den Intent. Läuft Dart
+     * noch nicht, wird die Adresse zur Startroute, sonst übergeht Flutter sie
+     * und sie muss über den Kanal.
+     *
+     * Beim Wiederherstellen und aus der Liste der letzten Apps kommt der alte
+     * Intent noch einmal; sein Chat ist längst geöffnet worden.
+     */
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val repeated = savedInstanceState != null ||
+            intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        HomeWidgetLink.urlOf(intent)?.let { url ->
+            intent = withoutLink(intent)
+            when {
+                repeated -> {}
+                engine?.dartExecutor?.isExecutingDart == true -> widgets?.open(url)
+                else -> widgetRoute = url
+            }
+        }
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun getInitialRoute(): String? = widgetRoute ?: super.getInitialRoute()
+
+    override fun onStart() {
+        super.onStart()
+        // Ab hier hat Dart die Startroute. Android sichert die Argumente des
+        // Fragments und öffnete den Chat sonst nach dem Beenden des Prozesses
+        // noch einmal.
+        fragmentArguments?.remove("initial_route")
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        val url = HomeWidgetLink.urlOf(intent)
+        super.onNewIntent(if (url == null) intent else withoutLink(intent))
+        if (url != null) widgets?.push(url)
+    }
+
+    /**
+     * Die Adresse eines Widgets bekommt nur Dart, nicht Flutter und die
+     * Plugins: receive_sharing_intent hält sie für etwas Geteiltes und öffnet
+     * das Teilen-Fenster, und im Release verwirft Flutter jede Adresse, die in
+     * keinem Intent-Filter steht (IntentUtils; im Debug fällt das nicht auf).
+     */
+    private fun withoutLink(intent: Intent): Intent =
+        Intent(intent).setAction(Intent.ACTION_MAIN).setData(null)
 
     override fun provideFlutterEngine(context: Context): FlutterEngine? {
         return provideEngine(getApplicationContext())
@@ -90,6 +144,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun createFlutterFragment(): FlutterFragment =
         super.createFlutterFragment().apply {
             arguments?.putBoolean("destroy_engine_with_fragment", false)
+            fragmentArguments = arguments
         }
 
     companion object {
@@ -97,8 +152,14 @@ class MainActivity : FlutterFragmentActivity() {
             "chat.fluffy/app_switcher_privacy"
 
         var engine: FlutterEngine? = null
+
+        // Hängt an der Engine, damit er auch nach einem Push da ist.
+        private var widgets: HomeWidgetsChannel? = null
+
         fun provideEngine(context: Context): FlutterEngine {
-            val eng = engine ?: FlutterEngine(context, emptyArray(), true, false)
+            val eng = engine ?: FlutterEngine(context, emptyArray(), true, false).also {
+                widgets = HomeWidgetsChannel(it, context)
+            }
             engine = eng
             return eng
         }

@@ -142,6 +142,19 @@
         <!-- From flutter_local_notifications package for notification actions -->
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver" />
 
+        <!-- Homescreen-Widgets, siehe HomeWidgets in widgets/HomeWidget.kt -->
+        <receiver
+            android:name=".widgets.ChatListWidgetReceiver"
+            android:exported="false"
+            android:label="@string/home_widget_chats_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_chats" />
+        </receiver>
+
         <!-- To make notifications available in Android Auto -->
         <meta-data
             android:name="com.google.android.gms.car.application"

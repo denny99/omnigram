@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_widget_chats_name">Chats</string>
+    <string name="home_widget_chats_description">Your latest chats and how many are unread</string>
+    <string name="home_widget_logged_out">Sign in to Omnigram</string>
+</resources>

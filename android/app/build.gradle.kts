@@ -5,6 +5,7 @@ plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 if (file("google-services.json").exists()) {
@@ -14,6 +15,10 @@ if (file("google-services.json").exists()) {
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4") // For flutter_local_notifications // Workaround for: https://github.com/MaikuB/flutter_local_notifications/issues/2286
     implementation("androidx.core:core-ktx:1.17.0") // For Android Auto
+    implementation("androidx.glance:glance-appwidget:1.2.0") // Homescreen-Widgets (docs/HOME_WIDGETS.md)
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20250517") // android.jar bringt für Tests nur leere Hüllen mit
 }
 
 

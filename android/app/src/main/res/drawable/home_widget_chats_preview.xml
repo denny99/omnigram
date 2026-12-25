@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vorschau in der Widget-Auswahl vor Android 12, danach das Layout gleichen Namens. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="250dp"
+    android:height="180dp"
+    android:viewportWidth="250"
+    android:viewportHeight="180">
+    <path
+        android:fillColor="@color/home_widget_background"
+        android:pathData="M16,0h218a16,16 0,0 1,16 16v148a16,16 0,0 1,-16 16h-218a16,16 0,0 1,-16 -16v-148a16,16 0,0 1,16 -16z" />
+    <path
+        android:fillColor="@color/home_widget_on_surface"
+        android:pathData="M22,16h52a6,6 0,0 1,0 12h-52a6,6 0,0 1,0 -12z" />
+    <path
+        android:fillColor="@color/home_widget_primary_container"
+        android:pathData="M16,62a18,18 0,1 1,36 0a18,18 0,1 1,-36 0z" />
+    <path
+        android:fillColor="@color/home_widget_on_surface_variant"
+        android:pathData="M66,50h80a5,5 0,0 1,0 10h-80a5,5 0,0 1,0 -10z" />
+    <path
+        android:fillColor="@color/home_widget_outline_variant"
+        android:pathData="M65,67h160a4,4 0,0 1,0 8h-160a4,4 0,0 1,0 -8z" />
+    <path
+        android:fillColor="@color/home_widget_primary_container"
+        android:pathData="M16,106a18,18 0,1 1,36 0a18,18 0,1 1,-36 0z" />
+    <path
+        android:fillColor="@color/home_widget_on_surface_variant"
+        android:pathData="M66,94h80a5,5 0,0 1,0 10h-80a5,5 0,0 1,0 -10z" />
+    <path
+        android:fillColor="@color/home_widget_outline_variant"
+        android:pathData="M65,111h160a4,4 0,0 1,0 8h-160a4,4 0,0 1,0 -8z" />
+    <path
+        android:fillColor="@color/home_widget_primary_container"
+        android:pathData="M16,150a18,18 0,1 1,36 0a18,18 0,1 1,-36 0z" />
+    <path
+        android:fillColor="@color/home_widget_on_surface_variant"
+        android:pathData="M66,138h80a5,5 0,0 1,0 10h-80a5,5 0,0 1,0 -10z" />
+    <path
+        android:fillColor="@color/home_widget_outline_variant"
+        android:pathData="M65,155h160a4,4 0,0 1,0 8h-160a4,4 0,0 1,0 -8z" />
+</vector>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Homescreen-Widgets: für die Vorschau und bis die App ihre eigenen Farben
+         geschrieben hat (HomeWidgetColors.kt). Das Standard-Theme der App. -->
+    <color name="home_widget_background">#FAF9FF</color>
+    <color name="home_widget_surface">#EEEDF4</color>
+    <color name="home_widget_on_surface">#1A1B20</color>
+    <color name="home_widget_on_surface_variant">#44464F</color>
+    <color name="home_widget_primary">#435E91</color>
+    <color name="home_widget_on_primary">#FFFFFF</color>
+    <color name="home_widget_primary_container">#D7E2FF</color>
+    <color name="home_widget_on_primary_container">#2A4678</color>
+    <color name="home_widget_error">#BA1A1A</color>
+    <color name="home_widget_on_error">#FFFFFF</color>
+    <color name="home_widget_success">#2E6B27</color>
+    <color name="home_widget_warning">#7A5900</color>
+    <color name="home_widget_outline_variant">#C4C6D0</color>
+</resources>
