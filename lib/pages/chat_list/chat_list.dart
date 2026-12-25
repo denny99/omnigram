@@ -453,6 +453,25 @@ class ChatListController extends State<ChatList>
 
   StreamSubscription? _onRoomTagUpdate;
 
+  late final GoRouteInformationProvider _navigation;
+
+  /// Messenger: Wer auf einen Space oder im Widget auf „Chats“ tippt, bekommt
+  /// ihn auch, wenn die Route schon so lautet: Zurück, Chips und Seitenleiste
+  /// wechseln den Space, ohne sie zu ändern. In der App führt `/rooms` nur aus
+  /// einem Chat oder den Einstellungen zurück, dann bleibt der Space offen.
+  void _onNavigation() {
+    final uri = _navigation.value.uri;
+    final widgetRoute = homeWidgetRoute(uri);
+    final target = widgetRoute == null ? uri : Uri.parse(widgetRoute);
+    if (target.path != '/rooms') return;
+    final spaceId = target.queryParameters['spaceId'];
+    if (spaceId != null) {
+      setActiveSpace(spaceId);
+    } else if (widgetRoute != null || widget.activeSpace != null) {
+      clearActiveSpace();
+    }
+  }
+
   @override
   void didUpdateWidget(covariant ChatList oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -465,6 +484,8 @@ class ChatListController extends State<ChatList>
   @override
   void initState() {
     _initReceiveSharingIntent();
+    _navigation = GoRouter.of(context).routeInformationProvider
+      ..addListener(_onNavigation);
     MessengerLinks.listen((url) {
       if (mounted) context.go(url);
     });
@@ -553,6 +574,7 @@ class ChatListController extends State<ChatList>
     _intentFileStreamSubscription?.cancel();
     _callEventSubscription?.cancel();
     _onRoomTagUpdate?.cancel();
+    _navigation.removeListener(_onNavigation);
     scrollController.removeListener(_onScroll);
     searchController.dispose();
     searchFocusNode.dispose();
