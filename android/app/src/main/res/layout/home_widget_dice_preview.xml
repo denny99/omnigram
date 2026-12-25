@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In der Widget-Auswahl und bis zum ersten Zeichnen. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/home_widget_background"
+    android:backgroundTint="@color/home_widget_background"
+    android:gravity="center"
+    android:orientation="vertical">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:text="@string/home_widget_dice_preview"
+        android:textColor="@color/home_widget_primary"
+        android:textSize="36sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/home_widget_pill"
+        android:backgroundTint="@color/home_widget_primary"
+        android:maxLines="1"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="5dp"
+        android:text="@string/home_widget_roll"
+        android:textColor="@color/home_widget_on_primary"
+        android:textSize="13sp" />
+</LinearLayout>

@@ -3,4 +3,28 @@
     <string name="home_widget_chats_name">Chats</string>
     <string name="home_widget_chats_description">Your latest chats and how many are unread</string>
     <string name="home_widget_logged_out">Sign in to Omnigram</string>
+    <string name="home_widget_chats_hint">Which chats the widget shows.</string>
+    <string name="home_widget_people_name">People</string>
+    <string name="home_widget_people_description">Faces to tap, with everything unread</string>
+    <string name="home_widget_people_hint">Up to eight people. Without a selection, the first ones are shown.</string>
+    <string name="home_widget_people_empty">No people</string>
+    <string name="home_widget_spaces_name">Spaces</string>
+    <string name="home_widget_spaces_description">Your spaces and how much is unread in them</string>
+    <string name="home_widget_spaces_hint">Without a selection, all spaces are shown.</string>
+    <string name="home_widget_spaces_empty">No spaces</string>
+    <string name="home_widget_unread_name">Unread</string>
+    <string name="home_widget_unread_description">How many chats are unread</string>
+    <string name="home_widget_birthdays_name">Birthdays</string>
+    <string name="home_widget_birthdays_description">Whose birthday is next</string>
+    <string name="home_widget_dice_name">Dice</string>
+    <string name="home_widget_dice_description">Tap to roll, even without the app</string>
+    <string name="home_widget_dice_hint">Which die the widget rolls.</string>
+    <string name="home_widget_die">d%1$d</string>
+    <string name="home_widget_dice_preview">d20</string>
+    <string name="home_widget_roll">Roll</string>
+    <string name="home_widget_configure_done">Done</string>
+    <plurals name="home_widget_mentions">
+        <item quantity="one">%d mention</item>
+        <item quantity="other">%d mentions</item>
+    </plurals>
 </resources>

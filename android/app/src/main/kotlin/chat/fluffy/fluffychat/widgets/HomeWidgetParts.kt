@@ -20,6 +20,7 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -48,6 +49,31 @@ fun GlanceModifier.opens(url: String?): GlanceModifier =
 
 private fun GlanceModifier.circle(color: ColorProvider) =
     background(ImageProvider(R.drawable.home_widget_circle), colorFilter = ColorFilter.tint(color))
+
+/** Eine Kachel mit runden Ecken. */
+fun GlanceModifier.card(color: ColorProvider) =
+    background(ImageProvider(R.drawable.home_widget_card), colorFilter = ColorFilter.tint(color))
+
+/** Für Knöpfe und Abzeichen. */
+fun GlanceModifier.pill(color: ColorProvider) =
+    background(ImageProvider(R.drawable.home_widget_pill), colorFilter = ColorFilter.tint(color))
+
+/** [text] für eine leere Liste; sind Namen ausgeblendet, steht das da. */
+fun HomeWidgetSnapshot.emptyText(text: String?): String =
+    (if (privacy == HomeWidgetPrivacy.COUNTS) strings["hidden"] else text).orEmpty()
+
+/** Zum Vorlesen: Name, Netz, [details] und wie viel ungelesen ist. */
+fun HomeWidgetSnapshot.describe(
+    title: String,
+    vararg details: String?,
+    network: String? = null,
+    unread: Int = 0,
+): String = listOfNotNull(
+    title,
+    networks.firstOrNull { it.id == network }?.title,
+    *details,
+    if (unread > 0) "${strings["unread"].orEmpty()}: $unread" else null,
+).joinToString(", ")
 
 @Composable
 fun HomeWidgetFrame(content: @Composable () -> Unit) {
@@ -81,10 +107,7 @@ fun HomeWidgetHeader(title: String, count: Int = 0, url: String? = null) {
 
 @Composable
 fun HomeWidgetBadge(text: String, background: ColorProvider, foreground: ColorProvider) {
-    val shape = GlanceModifier.height(20.dp).background(
-        ImageProvider(R.drawable.home_widget_pill),
-        colorFilter = ColorFilter.tint(background),
-    )
+    val shape = GlanceModifier.height(20.dp).pill(background)
     Box(
         // Eine einzelne Ziffer im Kreis, sonst so breit wie nötig.
         modifier = if (text.length == 1) shape.width(20.dp) else shape.padding(horizontal = 6.dp),
@@ -158,13 +181,8 @@ fun HomeWidgetChatRow(
     val isUnread = row.unread > 0
     val ago = if (row.time > 0) time.ago(row.time) else null
     val preview = row.preview ?: snapshot.strings["noPreview"].takeIf { isUnread }
-    val description = listOfNotNull(
-        row.title,
-        snapshot.networks.firstOrNull { it.id == row.network }?.title,
-        preview,
-        ago,
-        if (isUnread) "${snapshot.strings["unread"].orEmpty()}: ${row.unread}" else null,
-    ).joinToString(", ")
+    val description =
+        snapshot.describe(row.title, preview, ago, network = row.network, unread = row.unread)
     Row(
         modifier = GlanceModifier.fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 6.dp)
@@ -204,24 +222,46 @@ fun HomeWidgetChatRow(
                 )
                 if (isUnread) {
                     Spacer(GlanceModifier.width(6.dp))
-                    HomeWidgetUnreadBadge(row)
+                    HomeWidgetUnreadBadge(row.unread, row.mention, row.muted)
                 }
             }
         }
     }
 }
 
-/** Eine Erwähnung bleibt auch in einem stummen Chat farbig. */
+/** Nichts, wenn alles gelesen ist. Eine Erwähnung bleibt auch in einem stummen Chat farbig. */
 @Composable
-private fun HomeWidgetUnreadBadge(row: HomeWidgetRow) {
+fun HomeWidgetUnreadBadge(unread: Int, mention: Boolean = false, muted: Boolean = false) {
     val colors = LocalHomeWidgetColors.current
     when {
-        row.mention -> HomeWidgetBadge("@", colors.primary, colors.onPrimary)
+        unread <= 0 -> Unit
+        mention -> HomeWidgetBadge("@", colors.primary, colors.onPrimary)
         else -> HomeWidgetBadge(
-            if (row.unread > 99) "99+" else row.unread.toString(),
-            if (row.muted) colors.outlineVariant else colors.primary,
-            if (row.muted) colors.onSurfaceVariant else colors.onPrimary,
+            if (unread > 99) "99+" else unread.toString(),
+            if (muted) colors.outlineVariant else colors.primary,
+            if (muted) colors.onSurfaceVariant else colors.onPrimary,
         )
+    }
+}
+
+/**
+ * Verteilt [items] gleichmäßig über die Fläche. Glance zeigt höchstens zehn je
+ * Zeile und zehn Zeilen und lässt den Rest still weg.
+ */
+@Composable
+fun <T> HomeWidgetGrid(items: List<T>, columns: Int, cell: @Composable (T) -> Unit) {
+    Column(GlanceModifier.fillMaxSize().padding(8.dp)) {
+        for (line in items.chunked(columns)) {
+            Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
+                for (item in line) {
+                    Box(
+                        GlanceModifier.defaultWeight().fillMaxHeight(),
+                        contentAlignment = Alignment.Center,
+                    ) { cell(item) }
+                }
+                repeat(columns - line.size) { Spacer(GlanceModifier.defaultWeight()) }
+            }
+        }
     }
 }
 

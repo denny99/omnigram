@@ -16,4 +16,12 @@
     <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
         <item name="android:windowBackground">?android:colorBackground</item>
     </style>
+    <!-- Einstellungen eines Homescreen-Widgets (HomeWidgetConfigureActivity). Die
+         genauen Farben setzt die Activity, diese hier stehen beim Öffnen. -->
+    <style name="HomeWidgetConfigureTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/home_widget_background</item>
+        <item name="android:statusBarColor">@color/home_widget_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">@color/home_widget_primary</item>
+    </style>
 </resources>

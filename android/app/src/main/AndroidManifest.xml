@@ -154,6 +154,75 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/home_widget_chats" />
         </receiver>
+        <receiver
+            android:name=".widgets.PeopleWidgetReceiver"
+            android:exported="false"
+            android:label="@string/home_widget_people_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_people" />
+        </receiver>
+        <receiver
+            android:name=".widgets.SpacesWidgetReceiver"
+            android:exported="false"
+            android:label="@string/home_widget_spaces_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_spaces" />
+        </receiver>
+        <receiver
+            android:name=".widgets.UnreadWidgetReceiver"
+            android:exported="false"
+            android:label="@string/home_widget_unread_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_unread" />
+        </receiver>
+        <receiver
+            android:name=".widgets.BirthdaysWidgetReceiver"
+            android:exported="false"
+            android:label="@string/home_widget_birthdays_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <!-- Mit der Uhr verschiebt sich, wer heute Geburtstag hat. -->
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_birthdays" />
+        </receiver>
+        <receiver
+            android:name=".widgets.DiceWidgetReceiver"
+            android:exported="false"
+            android:label="@string/home_widget_dice_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_dice" />
+        </receiver>
+        <!-- Der Launcher startet sie über das System (AppWidgetHost), dafür
+             braucht sie nicht exportiert zu sein. -->
+        <activity
+            android:name=".widgets.HomeWidgetConfigureActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@style/HomeWidgetConfigureTheme">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
 
         <!-- To make notifications available in Android Auto -->
         <meta-data

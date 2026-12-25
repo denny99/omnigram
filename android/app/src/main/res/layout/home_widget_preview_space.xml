@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Eine angedeutete Kachel für home_widget_spaces_preview.xml. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_margin="4dp"
+    android:layout_weight="1"
+    android:background="@drawable/home_widget_card"
+    android:backgroundTint="@color/home_widget_surface"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="8dp">
+
+    <ImageView
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:background="@drawable/home_widget_circle"
+        android:backgroundTint="@color/home_widget_primary_container"
+        android:contentDescription="@null" />
+
+    <ImageView
+        android:layout_width="56dp"
+        android:layout_height="10dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/home_widget_pill"
+        android:backgroundTint="@color/home_widget_on_surface_variant"
+        android:contentDescription="@null" />
+</LinearLayout>

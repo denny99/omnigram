@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vorschau in der Widget-Auswahl vor Android 12, danach das Layout gleichen Namens. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="250dp"
+    android:height="140dp"
+    android:viewportWidth="250"
+    android:viewportHeight="140">
+    <path
+        android:fillColor="@color/home_widget_background"
+        android:pathData="M16,0h218a16,16 0,0 1,16 16v108a16,16 0,0 1,-16 16h-218a16,16 0,0 1,-16 -16v-108a16,16 0,0 1,16 -16z" />
+    <path
+        android:fillColor="@color/home_widget_on_surface"
+        android:pathData="M22,16h52a6,6 0,0 1,6 6v0a6,6 0,0 1,-6 6h-52a6,6 0,0 1,-6 -6v-0a6,6 0,0 1,6 -6z" />
+    <path
+        android:fillColor="@color/home_widget_primary_container"
+        android:pathData="M16,58a18,18 0,1 1,36 0a18,18 0,1 1,-36 0z" />
+    <path
+        android:fillColor="@color/home_widget_on_surface_variant"
+        android:pathData="M66,46h80a5,5 0,0 1,5 5v0a5,5 0,0 1,-5 5h-80a5,5 0,0 1,-5 -5v-0a5,5 0,0 1,5 -5z" />
+    <path
+        android:fillColor="@color/home_widget_outline_variant"
+        android:pathData="M65,63h112a4,4 0,0 1,4 4v0a4,4 0,0 1,-4 4h-112a4,4 0,0 1,-4 -4v-0a4,4 0,0 1,4 -4z" />
+    <path
+        android:fillColor="@color/home_widget_primary_container"
+        android:pathData="M16,102a18,18 0,1 1,36 0a18,18 0,1 1,-36 0z" />
+    <path
+        android:fillColor="@color/home_widget_on_surface_variant"
+        android:pathData="M66,90h80a5,5 0,0 1,5 5v0a5,5 0,0 1,-5 5h-80a5,5 0,0 1,-5 -5v-0a5,5 0,0 1,5 -5z" />
+    <path
+        android:fillColor="@color/home_widget_outline_variant"
+        android:pathData="M65,107h112a4,4 0,0 1,4 4v0a4,4 0,0 1,-4 4h-112a4,4 0,0 1,-4 -4v-0a4,4 0,0 1,4 -4z" />
+</vector>

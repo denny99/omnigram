@@ -5,4 +5,12 @@
              Flutter draws its first frame -->
         <item name="android:windowBackground">@drawable/launch_background</item>
     </style>
+    <!-- Einstellungen eines Homescreen-Widgets (HomeWidgetConfigureActivity). Die
+         genauen Farben setzt die Activity, diese hier stehen beim Öffnen. -->
+    <style name="HomeWidgetConfigureTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/home_widget_background</item>
+        <item name="android:statusBarColor">@color/home_widget_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">@color/home_widget_primary</item>
+    </style>
 </resources>

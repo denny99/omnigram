@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ein angedeutetes Gesicht für home_widget_people_preview.xml. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_weight="1"
+    android:gravity="center"
+    android:orientation="vertical">
+
+    <ImageView
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="@drawable/home_widget_circle"
+        android:backgroundTint="@color/home_widget_primary_container"
+        android:contentDescription="@null" />
+
+    <ImageView
+        android:layout_width="40dp"
+        android:layout_height="8dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/home_widget_pill"
+        android:backgroundTint="@color/home_widget_on_surface_variant"
+        android:contentDescription="@null" />
+</LinearLayout>

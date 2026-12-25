@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vorschau in der Widget-Auswahl vor Android 12, danach das Layout gleichen Namens. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="110dp"
+    android:height="110dp"
+    android:viewportWidth="110"
+    android:viewportHeight="110">
+    <path
+        android:fillColor="@color/home_widget_background"
+        android:pathData="M16,0h78a16,16 0,0 1,16 16v78a16,16 0,0 1,-16 16h-78a16,16 0,0 1,-16 -16v-78a16,16 0,0 1,16 -16z" />
+    <path
+        android:fillColor="@color/home_widget_primary"
+        android:pathData="M55,14L83,30v32L55,78 27,62v-32z" />
+    <path
+        android:fillColor="@color/home_widget_on_primary"
+        android:pathData="M55,28L71,55h-32z" />
+    <path
+        android:fillColor="@color/home_widget_primary_container"
+        android:pathData="M34,86h42a7,7 0,0 1,7 7v0a7,7 0,0 1,-7 7h-42a7,7 0,0 1,-7 -7v-0a7,7 0,0 1,7 -7z" />
+</vector>

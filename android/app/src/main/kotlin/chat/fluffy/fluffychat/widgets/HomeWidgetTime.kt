@@ -8,6 +8,7 @@ import android.icu.text.RelativeDateTimeFormatter.Direction
 import android.icu.text.RelativeDateTimeFormatter.RelativeUnit
 import android.icu.util.ULocale
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.Date
@@ -62,6 +63,19 @@ class HomeWidgetTime(snapshot: HomeWidgetSnapshot) {
             HomeWidgetAge.Unit.DATE -> date(time, DateFormat.ABBR_MONTH_DAY)
             HomeWidgetAge.Unit.DATE_WITH_YEAR -> date(time, DateFormat.YEAR_NUM_MONTH_DAY)
         }
+    }
+
+    /** „heute“, „morgen“, „in 3 Tagen“. */
+    fun until(days: Int): String = when (days) {
+        0 -> relative.format(Direction.THIS, AbsoluteUnit.DAY)
+        1 -> relative.format(Direction.NEXT, AbsoluteUnit.DAY)
+        else -> relative.format(days.toDouble(), Direction.NEXT, RelativeUnit.DAYS)
+    }
+
+    /** „27. Dez.“ */
+    fun date(day: LocalDate): String {
+        val noon = day.atTime(12, 0).atZone(ZoneId.systemDefault())
+        return date(noon.toInstant().toEpochMilli(), DateFormat.ABBR_MONTH_DAY)
     }
 
     private fun last(age: HomeWidgetAge, unit: RelativeUnit) =

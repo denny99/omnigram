@@ -1,8 +1,10 @@
 package chat.fluffy.fluffychat.widgets
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.Preferences
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -12,20 +14,37 @@ import androidx.glance.appwidget.lazy.items
 import androidx.glance.layout.Column
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
+import chat.fluffy.fluffychat.R
 
 class ChatListWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget = ChatListWidget()
 }
 
-/** Die neuesten Chats zum Scrollen. */
-class ChatListWidget : HomeWidget<List<HomeWidgetRowItem>>() {
+/** Die neuesten Chats eines Filters zum Scrollen. */
+class ChatListWidget : HomeWidget<ChatListWidget.Chats>() {
+    data class Chats(val filter: HomeWidgetFilter, val rows: List<HomeWidgetRowItem>)
+
     override val sizeMode = SizeMode.Responsive(setOf(NARROW, WIDE))
 
-    override fun load(snapshot: HomeWidgetSnapshot, images: HomeWidgetImages) =
-        snapshot.chats.take(MAX_ROWS).map { HomeWidgetRowItem(it, images) }
+    override fun options(context: Context, snapshot: HomeWidgetSnapshot) = HomeWidgetOptions(
+        title = R.string.home_widget_chats_name,
+        hint = R.string.home_widget_chats_hint,
+        items = snapshot.filters.map { HomeWidgetOption(it.id, it.title) },
+        default = HOME_WIDGET_FILTER_ALL,
+    )
+
+    override fun load(
+        snapshot: HomeWidgetSnapshot,
+        settings: Preferences,
+        images: HomeWidgetImages,
+    ): Chats {
+        val filter = snapshot.filter(settings.choice.firstOrNull())
+        val rows = snapshot.chatsIn(filter).take(MAX_ROWS)
+        return Chats(filter, rows.map { HomeWidgetRowItem(it, images) })
+    }
 
     @Composable
-    override fun Content(snapshot: HomeWidgetSnapshot, data: List<HomeWidgetRowItem>) {
+    override fun Content(snapshot: HomeWidgetSnapshot, data: Chats) {
         if (snapshot.privacy == HomeWidgetPrivacy.COUNTS) {
             HomeWidgetCountOnly(snapshot)
             return
@@ -33,13 +52,20 @@ class ChatListWidget : HomeWidget<List<HomeWidgetRowItem>>() {
         val compact = LocalSize.current.width < WIDE.width
         val time = HomeWidgetTime(snapshot)
         Column(GlanceModifier.fillMaxSize()) {
-            HomeWidgetHeader(snapshot.strings["chats"].orEmpty(), snapshot.unreadChats)
-            if (data.isEmpty()) {
-                HomeWidgetMessage(snapshot.strings["noChats"].orEmpty())
+            HomeWidgetHeader(
+                title = data.filter.title,
+                count = snapshot.unreadIn(data.filter),
+                url = snapshot.spaces.firstOrNull { data.filter.id == "space:${it.id}" }?.url,
+            )
+            if (data.rows.isEmpty()) {
+                val isUnread = data.filter.id == HOME_WIDGET_FILTER_UNREAD
+                HomeWidgetMessage(
+                    snapshot.strings[if (isUnread) "allRead" else "noChats"].orEmpty(),
+                )
             } else {
                 LazyColumn(GlanceModifier.fillMaxWidth().defaultWeight()) {
                     // Mit fester ID bleibt die Stelle beim Neuzeichnen stehen.
-                    items(data, itemId = { it.row.id.hashCode().toLong() }) {
+                    items(data.rows, itemId = { it.row.id.hashCode().toLong() }) {
                         HomeWidgetChatRow(it, snapshot, time, compact)
                     }
                 }

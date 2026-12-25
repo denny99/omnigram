@@ -2,6 +2,7 @@
 <!-- updatePeriodMillis: Die Zeiten („vor 5 Min.“) altern auch ohne neue
      Nachricht. Öfter als halbstündlich lässt Android nicht zu. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="chat.fluffy.fluffychat.widgets.HomeWidgetConfigureActivity"
     android:description="@string/home_widget_chats_description"
     android:initialLayout="@layout/home_widget_chats_preview"
     android:minWidth="250dp"
@@ -14,4 +15,5 @@
     android:targetCellWidth="4"
     android:targetCellHeight="3"
     android:updatePeriodMillis="1800000"
-    android:widgetCategory="home_screen" />
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable|configuration_optional" />
