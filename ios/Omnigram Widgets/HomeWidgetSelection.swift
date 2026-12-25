@@ -19,18 +19,6 @@ extension HomeWidgetSnapshot.Filter {
 extension HomeWidgetSnapshot.Table {
     /// Auswahl „Alle Runden“.
     static let allId = "all"
-
-    /// So lange nach der letzten Nachricht gilt ein Spielabend als laufend.
-    private static let eveningLasts: TimeInterval = 60 * 60
-
-    /// Bis dahin läuft hier ein Spielabend; `nil`: Es ist keiner.
-    var playsUntil: Date? {
-        guard kind == .stage, !heroes.isEmpty || spotlight != nil else { return nil }
-        return Date(timeIntervalSince1970: Double(updatedAt) / 1000)
-            .addingTimeInterval(Self.eveningLasts)
-    }
-
-    func isPlaying(_ now: Date) -> Bool { playsUntil.map { now <= $0 } ?? false }
 }
 
 extension HomeWidgetSnapshot.Row {
@@ -133,21 +121,13 @@ extension HomeWidgetSnapshot {
         }
     }
 
-    /// Eine verschwundene Runde wird nicht ersetzt. Ohne Auswahl alle, außer es
-    /// läuft gerade ein Spielabend. Der bleibt auch stehen, wenn inzwischen
-    /// jemand in einer anderen Runde schreibt.
-    func tables(_ selection: String?, now: Date) -> TableSelection {
+    /// Eine verschwundene Runde wird nicht ersetzt. Ohne Auswahl alle.
+    func tables(_ selection: String?) -> TableSelection {
         if let selection, selection != Table.allId {
             return tables.first { $0.id == selection }.map { .one($0) } ?? .gone
         }
         guard let newest = tables.first else { return .none }
-        if tables.count == 1 { return .one(newest) }
-        return tables.first { $0.isPlaying(now) }.map { .one($0) } ?? .all(tables)
-    }
-
-    /// Wann der laufende Spielabend ohne neue Nachricht vorbei ist.
-    func eveningEnds(after now: Date) -> Date? {
-        tables.compactMap(\.playsUntil).filter { $0 >= now }.max()
+        return tables.count == 1 ? .one(newest) : .all(tables)
     }
 
     /// Der ungelesene Chat, wenn es genau einer ist.

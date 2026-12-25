@@ -44,13 +44,16 @@ class HomeWidgetChatTable {
   factory HomeWidgetChatTable.of(Room room, List<Event> events) {
     final scene = ForeignTable.latestScene(events)?.title.trim() ?? '';
     final offer = ForeignTable.openOffer(events)?.offer;
-    final text = events.map(ForeignTable.textOf).nonNulls.firstOrNull;
-    final line = offer?.question ?? text;
+    final line = events
+        .map(ForeignTable.textOf)
+        .nonNulls
+        // Ein Angebot ohne die Liste der Möglichkeiten.
+        .map((text) => ForeignOffer.parse(text)?.question ?? text)
+        .firstWhereOrNull((text) => !ForeignOffer.isOnlyName(text));
     return HomeWidgetChatTable(
       room,
       scene: scene.isEmpty ? null : scene,
-      // Ein beantwortetes Angebot ohne die Liste der Möglichkeiten.
-      line: line == null ? null : ForeignOffer.parse(line)?.question ?? line,
+      line: line,
       offer: offer,
     );
   }
@@ -63,23 +66,19 @@ class HomeWidgetChatTables {
 
   Future<List<HomeWidgetChatTable>> load(Client client) async {
     final gameMaster = '@dndstudio_gm:${client.userID!.domain}';
-    final groups = client.rooms
-        .where(
-          (r) =>
-              r.membership == Membership.join &&
-              !r.isSpace &&
-              !r.isDirectChat &&
-              r.lastEvent != null &&
-              !isArchived(r) &&
-              !isPresentationRoom(r),
-        )
-        .sortedBy((r) => r.lastEvent!.originServerTs)
-        .reversed
-        .take(_maxCandidates);
+    // Beim Lesen läuft der Sync weiter: `lastEvent` kann danach fehlen.
+    final groups = [
+      for (final room in client.rooms)
+        if (room.membership == Membership.join &&
+            !room.isSpace &&
+            !room.isDirectChat &&
+            !isArchived(room) &&
+            !isPresentationRoom(room))
+          if (room.lastEvent case final last?) (room: room, last: last),
+    ].sortedBy((g) => g.last.originServerTs).reversed.take(_maxCandidates);
     final tables = <HomeWidgetChatTable>[];
-    for (final room in groups) {
+    for (final (:room, last: Event(eventId: last)) in groups) {
       final key = '${client.clientName}|${room.id}';
-      final last = room.lastEvent!.eventId;
       var known = _known[key];
       if (known?.$1 != last) {
         known = _known[key] = (last, await _read(room, gameMaster));
@@ -112,7 +111,8 @@ class HomeWidgetChatTables {
   }
 }
 
-int _time(Room room) => room.lastEvent!.originServerTs.millisecondsSinceEpoch;
+int _time(Room room) =>
+    room.lastEvent?.originServerTs.millisecondsSinceEpoch ?? 0;
 
 Map<String, Object?> _base(Room room, L10n l10n, String kind) => {
   'title': room.getDisplayNameWithoutBots(MatrixLocals(l10n)),

@@ -16,17 +16,11 @@ struct TableWidget: Widget {
         AppIntentConfiguration(
             kind: "Table",
             intent: TableConfiguration.self,
-            provider: HomeWidgetConfiguredProvider(
-                followUps: { snapshot, now in
-                    // Danach ist der Spielabend vorbei, auch ohne neue Daten.
-                    snapshot.eveningEnds(after: now).map { [$0.addingTimeInterval(1)] } ?? []
-                },
-                refreshing: .table
-            ) { _, _, _ in [] }
+            provider: HomeWidgetConfiguredProvider(refreshing: .table) { _, _, _ in [] }
         ) { entry in
             HomeWidgetFrame(entry: entry.base) { snapshot in
                 TableContent(
-                    choice: snapshot.tables(entry.configuration.table?.id, now: entry.date),
+                    choice: snapshot.tables(entry.configuration.table?.id),
                     snapshot: snapshot, now: entry.date
                 )
             }

@@ -276,12 +276,8 @@ final class HomeWidgetContentTests: XCTestCase {
 
     func testChoosesTables() throws {
         /// Titel, bei der Übersicht mehrere, `nil` für eine verschwundene Runde.
-        func titles(
-            _ snapshot: HomeWidgetSnapshot, _ selection: String? = nil, minutes: Double = 0
-        ) -> [String]? {
-            // Minuten nach der letzten Nachricht am neuesten Tisch.
-            let now = Date(timeIntervalSince1970: 1_766_692_740 + minutes * 60)
-            return switch snapshot.tables(selection, now: now) {
+        func titles(_ snapshot: HomeWidgetSnapshot, _ selection: String? = nil) -> [String]? {
+            switch snapshot.tables(selection) {
             case .none: []
             case .gone: nil
             case .one(let table): [table.title]
@@ -291,47 +287,16 @@ final class HomeWidgetContentTests: XCTestCase {
         let snapshot = try snapshot()
         let all = ["Das Ödland", "Der Coup", "Roadtrip-Horror"]
 
-        // Am Spielabend der Tisch, danach alle Runden.
-        XCTAssertEqual(titles(snapshot, minutes: 60), ["Das Ödland"])
-        XCTAssertEqual(titles(snapshot, minutes: 60.1), all)
-        for selection in [nil, "all"] {
-            XCTAssertEqual(titles(snapshot, selection), ["Das Ödland"])
-            XCTAssertEqual(titles(snapshot, selection, minutes: 90), all)
-        }
-
-        // Ein leerer Tisch und eine fremde Gruppe sind kein Spielabend.
-        var idle = snapshot
-        idle.tables[0].heroes = []
-        XCTAssertEqual(titles(idle), ["Das Ödland"])
-        idle.tables[0].spotlight = nil
-        XCTAssertEqual(titles(idle), all)
-
-        // Schreibt jemand in einer anderen Runde, bleibt der Spielabend stehen.
-        var busy = snapshot
-        busy.tables[1].updatedAt += 30 * 60_000
-        busy.tables = busy.tables.newestFirst(by: \.updatedAt)
-        XCTAssertEqual(busy.tables.first?.title, "Der Coup")
-        XCTAssertEqual(titles(busy, minutes: 60), ["Das Ödland"])
-        XCTAssertEqual(titles(busy, minutes: 61), ["Der Coup", "Das Ödland", "Roadtrip-Horror"])
-        // Laufen zwei, gilt der neuere.
-        var second = busy.tables[1]
-        second.updatedAt += 60_000
-        busy.tables = (busy.tables + [second]).newestFirst(by: \.updatedAt)
-        XCTAssertEqual(
-            busy.eveningEnds(after: Date(timeIntervalSince1970: 1_766_692_800)),
-            Date(timeIntervalSince1970: 1_766_692_800 + 3600)
-        )
-        guard case .one(let table) = busy.tables(nil, now: Date(timeIntervalSince1970: 1_766_692_800))
-        else { return XCTFail("kein Spielabend") }
-        XCTAssertEqual(table.updatedAt, second.updatedAt)
-        XCTAssertNil(busy.eveningEnds(after: Date(timeIntervalSince1970: 1_766_700_000)))
+        // Auch während am eigenen Tisch gespielt wird.
+        XCTAssertEqual(titles(snapshot), all)
+        XCTAssertEqual(titles(snapshot, "all"), all)
 
         // Eine gewählte Runde wird nie durch eine andere ersetzt.
         XCTAssertEqual(titles(snapshot, "omnigram|!coup:example.org"), ["Der Coup"])
         XCTAssertNil(titles(snapshot, "omnigram|!weg:example.org"))
         var one = snapshot
         one.tables = [snapshot.tables[2]]
-        XCTAssertEqual(titles(one, minutes: 90), ["Roadtrip-Horror"])
+        XCTAssertEqual(titles(one), ["Roadtrip-Horror"])
         XCTAssertNil(titles(one, "omnigram|!coup:example.org"))
         one.tables = []
         XCTAssertEqual(titles(one), [])

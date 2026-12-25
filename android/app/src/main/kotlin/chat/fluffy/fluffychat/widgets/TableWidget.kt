@@ -60,7 +60,7 @@ class TableWidget : HomeWidget<HomeWidgetTableView>() {
         snapshot: HomeWidgetSnapshot,
         settings: Preferences,
         images: HomeWidgetImages,
-    ) = snapshot.tableView(settings.choice.firstOrNull(), System.currentTimeMillis())
+    ) = snapshot.tableView(settings.choice.firstOrNull())
 
     @Composable
     override fun Content(snapshot: HomeWidgetSnapshot, data: HomeWidgetTableView) {

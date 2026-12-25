@@ -224,6 +224,16 @@ void main() {
     expect(answered['offer'], isNull);
     expect(answered['line'], 'Der Wachmann dreht sich um.');
 
+    // „Eli:“ sagt nur, wer wählt: Dann gilt der Text davor.
+    final eli = table([
+      text(gm, 'Eli:\n1. Warten\n2. Gehen\n(Zahl oder eigene Worte)'),
+      text(gm, 'Das Licht flackert.'),
+    ]);
+    expect(eli['line'], 'Das Licht flackert.');
+    expect(eli['offer'], {
+      'options': ['Warten', 'Gehen'],
+    });
+
     final names = table([offer, scene], withText: false);
     expect(names['title'], 'Der Coup');
     expect((names['scene'], names['line']), (null, null));

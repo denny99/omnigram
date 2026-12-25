@@ -152,10 +152,9 @@ class HomeWidgetSelectionTest {
     private fun view(
         vararg tables: HomeWidgetTable,
         choice: String? = null,
-        minutes: Long = 0,
         privacy: HomeWidgetPrivacy = HomeWidgetPrivacy.FULL,
     ) = snapshot.copy(tables = tables.toList(), privacy = privacy)
-        .tableView(choice, stage.updatedAt + minutes * 60_000)
+        .tableView(choice)
 
     @Test
     fun `gewählte Runde im Detail, für eine verschwundene rückt keine nach`() {
@@ -173,25 +172,14 @@ class HomeWidgetSelectionTest {
         assertEquals(overview, view(coup, roadtrip))
         assertEquals(overview, view(coup, roadtrip, choice = HOME_WIDGET_TABLES_ALL))
         assertEquals(HomeWidgetTableView.Detail(coup), view(coup))
-        assertEquals(HomeWidgetTableView.Detail(stage), view(stage, minutes = 600))
+        assertEquals(HomeWidgetTableView.Detail(stage), view(stage))
         assertEquals(HomeWidgetTableView.Message("noTable"), view())
     }
 
     @Test
-    fun `ein laufender Spielabend geht der Übersicht vor`() {
-        val detail = HomeWidgetTableView.Detail(stage)
-        assertEquals(detail, view(stage, coup))
-        assertEquals(detail, view(stage, coup, choice = HOME_WIDGET_TABLES_ALL, minutes = 60))
-        // Die Uhr des Servers kann vorgehen.
-        assertEquals(detail, view(stage, coup, minutes = -3))
-        assertEquals(HomeWidgetTableView.Overview(listOf(stage, coup)), view(stage, coup, minutes = 61))
-        // Auch wenn in der anderen Runde gerade jemand geschrieben hat.
-        assertEquals(detail, view(coup, stage))
-
-        val heroless = stage.copy(heroes = emptyList())
-        assertEquals(HomeWidgetTableView.Detail(heroless), view(heroless, coup))
-        val idle = heroless.copy(spotlight = null)
-        assertEquals(HomeWidgetTableView.Overview(listOf(idle, coup)), view(idle, coup))
+    fun `der eigene Tisch verdrängt die anderen Runden nicht`() {
+        assertEquals(HomeWidgetTableView.Overview(listOf(stage, coup)), view(stage, coup))
+        assertEquals(HomeWidgetTableView.Overview(listOf(coup, stage)), view(coup, stage))
     }
 
     @Test

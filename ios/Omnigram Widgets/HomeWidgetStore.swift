@@ -592,8 +592,10 @@ extension HomeWidgetSnapshot.Table {
         let said = texts.filter { $0.preview?.hasPrefix(Self.speaker) ?? false }.newest
         if let said, let preview = said.preview {
             let text = String(preview.dropFirst(Self.speaker.count))
-            let question = said.isOffer ? text.components(separatedBy: " 1. ")[0] : text
-            table.line = question.trimmingCharacters(in: .whitespacesAndNewlines)
+            let line = (said.isOffer ? text.components(separatedBy: " 1. ")[0] : text)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            // „Eli:“ sagt nur, wer wählt.
+            if !said.isOffer || !line.hasSuffix(":") || line.count > 40 { table.line = line }
         }
         return table
     }

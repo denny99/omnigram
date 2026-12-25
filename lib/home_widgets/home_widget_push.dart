@@ -201,7 +201,8 @@ Map<String, Object?> applyHomeWidgetPushes(
         .lastOrNull;
     if (said != null) {
       final text = ForeignTable.strip(said.preview!);
-      next['line'] = (said.isOffer ? text.split(' 1. ').first : text).trim();
+      final line = (said.isOffer ? text.split(' 1. ').first : text).trim();
+      if (!said.isOffer || !ForeignOffer.isOnlyName(line)) next['line'] = line;
     }
     return next;
   }

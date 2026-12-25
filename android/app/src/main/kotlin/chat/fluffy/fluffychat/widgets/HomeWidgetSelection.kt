@@ -67,9 +67,6 @@ fun isTeamspeakLink(url: String?): Boolean = url?.startsWith("ts3server://") == 
 
 const val HOME_WIDGET_TABLES_ALL = "all"
 
-/** So lange nach der letzten Nachricht am Tisch läuft der Spielabend noch. */
-private const val EVENING = 60 * 60_000L
-
 /** Was das Widget „Spieltisch“ zeigt. */
 sealed interface HomeWidgetTableView {
     /** [text] ist der Schlüssel in den Texten. */
@@ -79,25 +76,19 @@ sealed interface HomeWidgetTableView {
 }
 
 /** [choice] ist die ID der gewählten Runde, null oder [HOME_WIDGET_TABLES_ALL] heißt alle. */
-fun HomeWidgetSnapshot.tableView(choice: String?, now: Long): HomeWidgetTableView {
+fun HomeWidgetSnapshot.tableView(choice: String?): HomeWidgetTableView {
     if (privacy == HomeWidgetPrivacy.COUNTS) return HomeWidgetTableView.Message("hidden")
     if (choice != null && choice != HOME_WIDGET_TABLES_ALL) {
         // Für eine verschwundene Runde rückt keine andere nach.
         return tables.firstOrNull { it.id == choice }?.let { HomeWidgetTableView.Detail(it) }
             ?: HomeWidgetTableView.Message("gone")
     }
-    // Auch wenn anderswo gerade jemand geschrieben hat: Der laufende Abend geht vor.
-    val shown = tables.firstOrNull { it.isPlaying(now) } ?: tables.singleOrNull()
-    return when {
-        shown != null -> HomeWidgetTableView.Detail(shown)
-        tables.isEmpty() -> HomeWidgetTableView.Message("noTable")
+    return when (tables.size) {
+        0 -> HomeWidgetTableView.Message("noTable")
+        1 -> HomeWidgetTableView.Detail(tables.single())
         else -> HomeWidgetTableView.Overview(tables)
     }
 }
-
-private fun HomeWidgetTable.isPlaying(now: Long): Boolean =
-    kind == HomeWidgetTableKind.STAGE && now - updatedAt <= EVENING &&
-        (heroes.isNotEmpty() || !spotlight?.who.isNullOrBlank())
 
 fun HomeWidgetSnapshot.titleOf(table: HomeWidgetTable): String =
     table.title.ifBlank { strings["table"].orEmpty() }

@@ -275,6 +275,13 @@ class ForeignOffer {
 
   const ForeignOffer(this.question, this.options);
 
+  /// Fragt die Spielleitung einen Einzelnen, steht vor den Möglichkeiten oft
+  /// nur „Eli:“. Dann sagt der Text davor mehr.
+  static bool isOnlyName(String question) {
+    final line = question.trim();
+    return line.isEmpty || line.length <= 40 && line.endsWith(':');
+  }
+
   /// Liest ein Angebot aus [text] (ohne Präfix): Frage, `1. …` `2. …` der
   /// Reihe nach, letzte Zeile [ForeignTable.offerEnd]. Sonst null.
   static ForeignOffer? parse(String text) {

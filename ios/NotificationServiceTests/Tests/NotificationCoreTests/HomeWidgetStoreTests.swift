@@ -261,6 +261,21 @@ final class HomeWidgetStoreTests: XCTestCase {
         XCTAssertEqual(table.unread, 3)
         XCTAssertEqual(table.updatedAt, 1_766_674_800_000 + 180_000)
 
+        // „Eli:“ sagt nur, wer wählt: Dann bleibt der Text davor.
+        func offer(_ preview: String) throws -> HomeWidgetSnapshot.Table? {
+            try snapshot().merging([
+                HomeWidgetPush(
+                    client: "omnigram", roomId: "!roadtrip:example.org",
+                    time: 1_766_674_800_000 + 60_000, title: "Roadtrip-Horror",
+                    preview: preview, isText: true, isOffer: true
+                )
+            ]).tables.last
+        }
+        let eli = try offer("SL: Eli: 1. Noch warten 2. Gehen")
+        XCTAssertEqual(eli?.line, "Im Rückspiegel geht ein Licht an.")
+        XCTAssertNotNil(eli?.offer)
+        XCTAssertEqual(try offer("SL: Was tut ihr? 1. Warten")?.line, "Was tut ihr?")
+
         // Ohne Text bleibt stehen, was zuletzt gesagt wurde.
         let silent = try snapshot().merging([push(1, nil)])
         XCTAssertEqual(silent.tables.last?.line, "Im Rückspiegel geht ein Licht an.")

@@ -125,11 +125,10 @@ die Provisioning-API oder `null` (Discord, Google Chat: nur gespeicherter Stand,
 | `spotlight` | `{ who, ask }` oder `null`; bei `chat` immer `null` |
 | `heroes` | `[ { name, foe, values: [ { label, value, low } ], conditions } ]`; bei `chat` leer |
 | `scene` | Titel des letzten Szenenbilds oder `null`; bei `stage` immer `null` |
-| `line` | das Letzte, was die Spielleitung schrieb, eine Zeile, oder `null`; bei einem Angebot die Frage |
+| `line` | das Letzte, was die Spielleitung schrieb, eine Zeile, oder `null`; bei einem Angebot die Frage. Nennt die nur, wer wählt („Eli:“), der Text davor |
 | `offer` | `{ options }`: Die Spielleitung wartet auf eine Wahl (`strings.offer`), noch hat niemand geantwortet. Bei `names` und nach einem Push sind `options` leer |
 
-Das Widget zeigt alle Runden als Übersicht oder eine fest gewählte. Ohne Auswahl geht ein laufender Spielabend vor: die
-neueste Runde mit `kind` `stage`, `updatedAt` höchstens 60 min alt und Helden oder `spotlight`.
+Das Widget zeigt alle Runden als Übersicht oder eine fest gewählte. Gibt es nur eine, zeigt es sie im Detail.
 
 Woran die App eine Runde in einer fremden Gruppe erkennt, steht in `lib/presentation/foreign_table.dart`.
 
@@ -217,6 +216,7 @@ Zeit darin.
    - Die neueste entscheidet über `offer`: mit `offer` `{ options: [] }`, sonst `null` (sie beantwortet das Angebot
      oder löst es ab).
    - Beginnt `preview` mit `SL: `, wird der Rest zu `line`, bei einem Angebot nur bis vor ` 1. `; es gilt die neueste.
+     Bleibt beim Angebot nur ein Name übrig (höchstens 40 Zeichen, am Ende `:`), bleibt `line`, wie es war.
 
    Danach `tables` neu sortieren.
 
