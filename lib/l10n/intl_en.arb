@@ -7310,5 +7310,13 @@
     "homeWidgetPrivacyLocked": "Numbers only, because the app lock is on",
     "@homeWidgetPrivacyLocked": {
         "description": "Setting what home screen widgets may show: nothing chosen yet and the app lock is on"
+    },
+    "homeWidgetNoSpaces": "No spaces",
+    "@homeWidgetNoSpaces": {
+        "description": "Home screen spaces widget without any space"
+    },
+    "homeWidgetGone": "No longer available",
+    "@homeWidgetGone": {
+        "description": "Home screen widget: the chosen person or space does not exist any more"
     }
 }

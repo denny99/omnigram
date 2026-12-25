@@ -2,22 +2,28 @@
 //  ChatListWidget.swift
 //  Omnigram Widgets
 //
-//  Messenger: Die neuesten Chats, klein nur der oberste.
+//  Messenger: Die neuesten Chats eines Filters, klein nur der oberste.
 //
 
+import AppIntents
 import SwiftUI
 import WidgetKit
 
 struct ChatListWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(
+        AppIntentConfiguration(
             kind: "ChatList",
-            provider: HomeWidgetProvider { snapshot, family in
-                snapshot.chats.prefix(ChatListContent.maxRows(family)).flatMap(\.imageSources)
+            intent: ChatListConfiguration.self,
+            provider: HomeWidgetConfiguredProvider { snapshot, configuration, family in
+                snapshot.chats(in: configuration.filter?.id).chats
+                    .prefix(ChatListContent.maxRows(family)).flatMap(\.imageSources)
             }
         ) { entry in
-            HomeWidgetFrame(entry: entry) { snapshot in
-                ChatListContent(snapshot: snapshot, images: entry.images, now: entry.date)
+            HomeWidgetFrame(entry: entry.base) { snapshot in
+                ChatListContent(
+                    selection: snapshot.chats(in: entry.configuration.filter?.id),
+                    snapshot: snapshot, images: entry.base.images, now: entry.date
+                )
             }
         }
         .configurationDisplayName("Chats")
@@ -26,7 +32,15 @@ struct ChatListWidget: Widget {
     }
 }
 
+struct ChatListConfiguration: WidgetConfigurationIntent {
+    static let title: LocalizedStringResource = "Chats"
+    static let description = IntentDescription("Choose which chats the widget shows.")
+
+    @Parameter(title: "Chats") var filter: ChatFilterEntity?
+}
+
 private struct ChatListContent: View {
+    let selection: HomeWidgetSnapshot.FilteredChats
     let snapshot: HomeWidgetSnapshot
     let images: HomeWidgetImages
     let now: Date
@@ -43,62 +57,42 @@ private struct ChatListContent: View {
     }
 
     private var topRowURL: URL? {
-        family == .systemSmall ? snapshot.chats.first?.url : nil
+        family == .systemSmall ? selection.chats.first?.url : nil
     }
 
     var body: some View {
         let strings = snapshot.strings
         VStack(alignment: .leading, spacing: 4) {
             HomeWidgetHeader(
-                title: strings[.chats],
-                unread: snapshot.privacy == .counts ? 0 : snapshot.unread.chats,
-                unreadLabel: strings[.unread]
+                // Ohne Namen gibt es auch keine Filter.
+                title: snapshot.privacy == .counts ? strings[.chats] : selection.title,
+                unread: snapshot.privacy == .counts ? 0 : selection.unread,
+                unreadLabel: strings[.unread],
+                isPrivate: selection.isPrivate
             )
             if snapshot.privacy == .counts {
                 HomeWidgetCounts(
                     count: snapshot.unread.chats, label: strings[.unread], hint: strings[.hidden]
                 )
-            } else if snapshot.chats.isEmpty {
-                HomeWidgetMessage(text: Text(strings[.noChats]), systemImage: "bubble.left")
-            } else if family == .systemSmall {
-                ChatListTopRow(row: snapshot.chats[0], strings: strings, images: images, now: now)
+            } else if let top = selection.chats.first {
+                if family == .systemSmall {
+                    ChatListTopRow(row: top, strings: strings, images: images, now: now)
+                } else {
+                    HomeWidgetRows(
+                        items: Array(selection.chats.prefix(Self.maxRows(family))), url: \.url
+                    ) { row in
+                        HomeWidgetRow(row: row, strings: strings, images: images, now: now)
+                    }
+                }
             } else {
-                ChatListRows(
-                    chats: snapshot.chats.prefix(Self.maxRows(family)), strings: strings,
-                    images: images, now: now
+                HomeWidgetMessage(
+                    text: Text(strings[selection.emptyText]),
+                    systemImage: selection.emptyText == .allRead ? "checkmark.circle" : "bubble.left"
                 )
             }
         }
         // Klein gibt es nur ein Ziel, `Link` wirkt dort nicht.
         .widgetURL(topRowURL ?? HomeWidgetLink.chats)
-    }
-}
-
-/// So viele Zeilen, wie bei der eingestellten Schriftgröße ganz hineinpassen.
-private struct ChatListRows: View {
-    let chats: ArraySlice<HomeWidgetSnapshot.Row>
-    let strings: HomeWidgetStrings
-    let images: HomeWidgetImages
-    let now: Date
-
-    var body: some View {
-        ViewThatFits(in: .vertical) {
-            ForEach((1...chats.count).reversed(), id: \.self) { count in
-                VStack(spacing: 0) {
-                    ForEach(chats.prefix(count)) { row in
-                        Link(destination: row.url) {
-                            HomeWidgetRow(row: row, strings: strings, images: images, now: now)
-                                .padding(.vertical, 3)
-                                // Ist die Liste abgeschnitten, füllen die
-                                // Zeilen den Rest der Höhe.
-                                .frame(maxHeight: count < chats.count ? .infinity : nil)
-                                .contentShape(Rectangle())
-                        }
-                    }
-                }
-            }
-        }
-        .frame(maxHeight: .infinity, alignment: .top)
     }
 }
 

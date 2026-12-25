@@ -3,7 +3,7 @@
 //  Omnigram Widgets
 //
 //  Messenger: Rundes Bild einer Person oder eines Chats, sonst die Initialen,
-//  mit dem Logo des Netzes am Rand.
+//  mit dem Logo des Netzes am Rand. Spaces sind eckig wie in der App.
 //
 
 import SwiftUI
@@ -13,15 +13,19 @@ struct HomeWidgetAvatar: View {
     let avatar: HomeWidgetSnapshot.Avatar
     let image: CGImage?
     var logo: CGImage?
-    /// Höchstens `HomeWidgetImages.avatarSize`, sonst wird das Bild unscharf.
+    /// Höchstens die `avatarSize` des Providers, sonst wird das Bild unscharf.
     let size: CGFloat
+    var isSpace = false
 
     var body: some View {
-        HomeWidgetPicture(avatar: avatar, image: image, size: size)
+        HomeWidgetPicture(
+            avatar: avatar, image: image, size: size,
+            shape: isSpace ? AnyShape(RoundedRectangle(cornerRadius: size / 4)) : AnyShape(Circle())
+        )
             .privacySensitive()
             .overlay(alignment: .bottomTrailing) {
                 if let logo {
-                    HomeWidgetLogo(image: logo, size: size * 0.4)
+                    HomeWidgetLogo(image: logo, size: min(size * 0.4, HomeWidgetImages.logoSize))
                         .offset(x: size * 0.08, y: size * 0.08)
                 }
             }
@@ -33,6 +37,7 @@ private struct HomeWidgetPicture: View {
     let avatar: HomeWidgetSnapshot.Avatar
     let image: CGImage?
     let size: CGFloat
+    let shape: AnyShape
 
     @Environment(\.homeWidgetTheme) private var theme
 
@@ -43,11 +48,11 @@ private struct HomeWidgetPicture: View {
                 .widgetAccentedRenderingMode(.desaturated)
                 .scaledToFill()
                 .frame(width: size, height: size)
-                .clipShape(Circle())
+                .clipShape(shape)
         } else {
             let tint = avatar.tint
             Text(avatar.initials)
-                // Fest, weil auch der Kreis nicht mit der Schrift wächst.
+                // Fest, weil auch das Bild nicht mit der Schrift wächst.
                 .font(.system(size: size * 0.4, weight: .medium))
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
@@ -60,7 +65,7 @@ private struct HomeWidgetPicture: View {
                 .frame(width: size, height: size)
                 .background(
                     theme.fill(tint.map { Color($0.background) } ?? theme.color(.primaryContainer)),
-                    in: Circle()
+                    in: shape
                 )
         }
     }

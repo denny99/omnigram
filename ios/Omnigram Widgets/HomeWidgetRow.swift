@@ -3,11 +3,39 @@
 //  Omnigram Widgets
 //
 //  Messenger: Eine Zeile der Chatliste und ihre Teile: Name, Vorschau, Zeit
-//  und Zähler.
+//  und Zähler. Dazu die Liste, die so viele Zeilen zeigt, wie hineinpassen.
 //
 
 import SwiftUI
 import WidgetKit
+
+/// So viele Zeilen, wie bei der eingestellten Schriftgröße ganz hineinpassen,
+/// jede mit eigenem Ziel (nicht in `systemSmall`).
+struct HomeWidgetRows<Item: Identifiable, Row: View>: View {
+    let items: [Item]
+    let url: (Item) -> URL
+    @ViewBuilder let row: (Item) -> Row
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            ForEach((1...max(items.count, 1)).reversed(), id: \.self) { count in
+                VStack(spacing: 0) {
+                    ForEach(items.prefix(count)) { item in
+                        Link(destination: url(item)) {
+                            row(item)
+                                .padding(.vertical, 3)
+                                // Ist die Liste abgeschnitten, füllen die
+                                // Zeilen den Rest der Höhe.
+                                .frame(maxHeight: count < items.count ? .infinity : nil)
+                                .contentShape(Rectangle())
+                        }
+                    }
+                }
+            }
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+}
 
 struct HomeWidgetRow: View {
     let row: HomeWidgetSnapshot.Row
@@ -122,11 +150,13 @@ struct HomeWidgetBadge: View {
                 .font(.caption2)
                 .fontWeight(.semibold)
                 .monospacedDigit()
-                .fixedSize()
                 .foregroundStyle(theme.onFill(theme.color(text)))
                 .padding(.horizontal, 5)
                 .padding(.vertical, 2)
                 .frame(minWidth: minWidth)
+                // Nach dem Rahmen, sonst wird die Kapsel über einem kleinen Bild
+                // schmaler als ihr Text.
+                .fixedSize()
                 .background(theme.fill(theme.color(fill)), in: Capsule())
                 .widgetAccentable(style != .muted)
         }
@@ -172,14 +202,38 @@ extension View {
     func homeWidgetAccessibility(
         _ row: HomeWidgetSnapshot.Row, strings: HomeWidgetStrings, now: Date
     ) -> some View {
-        modifier(HomeWidgetRowAccessibility(row: row, strings: strings, now: now))
+        homeWidgetAccessibility(
+            names: [row.title, row.shownPreview(strings)], details: row.spokenState(strings),
+            value: HomeWidgetTime.text(row.date, now: now)
+        )
+    }
+
+    /// Liest eine Zeile oder Kachel als ein Element vor, `names` nur, solange
+    /// man sie auch sieht.
+    func homeWidgetAccessibility(
+        names: [String?], details: [String], value: Text = Text(verbatim: "")
+    ) -> some View {
+        modifier(
+            HomeWidgetAccessibility(names: names.compactMap { $0 }, details: details, value: value)
+        )
     }
 }
 
-private struct HomeWidgetRowAccessibility: ViewModifier {
-    let row: HomeWidgetSnapshot.Row
-    let strings: HomeWidgetStrings
-    let now: Date
+extension HomeWidgetSnapshot.Row {
+    /// Zähler, Erwähnung und Stumm in Worten.
+    func spokenState(_ strings: HomeWidgetStrings) -> [String] {
+        var parts: [String] = []
+        if unread > 0 { parts.append("\(strings[.unread]): \(unread)") }
+        if mention { parts.append(String(localized: "Mentioned you")) }
+        if muted { parts.append(String(localized: "Muted")) }
+        return parts
+    }
+}
+
+private struct HomeWidgetAccessibility: ViewModifier {
+    let names: [String]
+    let details: [String]
+    let value: Text
 
     @Environment(\.redactionReasons) private var redactionReasons
 
@@ -187,19 +241,12 @@ private struct HomeWidgetRowAccessibility: ViewModifier {
         content
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(label)
-            .accessibilityValue(HomeWidgetTime.text(row.date, now: now))
+            .accessibilityValue(value)
     }
 
     /// `privacySensitive()` verdeckt nur, was man sieht: Bei gesperrtem Gerät
     /// läse VoiceOver Name und Vorschau sonst trotzdem vor.
     private var label: String {
-        var parts: [String?] = []
-        if !redactionReasons.contains(.privacy) {
-            parts += [row.title, row.shownPreview(strings)]
-        }
-        if row.unread > 0 { parts.append("\(strings[.unread]): \(row.unread)") }
-        if row.mention { parts.append(String(localized: "Mentioned you")) }
-        if row.muted { parts.append(String(localized: "Muted")) }
-        return parts.compactMap { $0 }.joined(separator: ", ")
+        ((redactionReasons.contains(.privacy) ? [] : names) + details).joined(separator: ", ")
     }
 }

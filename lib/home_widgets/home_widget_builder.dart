@@ -557,6 +557,8 @@ Map<String, String> homeWidgetStrings(L10n l10n) => {
   'home': l10n.networkHome,
   'newChat': l10n.newChat,
   'noChats': l10n.homeWidgetNoChats,
+  'noSpaces': l10n.homeWidgetNoSpaces,
+  'gone': l10n.homeWidgetGone,
   'allRead': l10n.homeWidgetAllRead,
   'hidden': l10n.homeWidgetHidden,
   'loggedOut': l10n.homeWidgetLoggedOut,

@@ -3688,5 +3688,7 @@
     "homeWidgetPrivacyFull": "Namen und Vorschau",
     "homeWidgetPrivacyNames": "Nur Namen",
     "homeWidgetPrivacyCounts": "Nur Zahlen",
-    "homeWidgetPrivacyLocked": "Nur Zahlen, weil die App-Sperre an ist"
+    "homeWidgetPrivacyLocked": "Nur Zahlen, weil die App-Sperre an ist",
+    "homeWidgetNoSpaces": "Keine Spaces",
+    "homeWidgetGone": "Nicht mehr verfügbar"
 }

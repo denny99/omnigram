@@ -319,7 +319,7 @@ struct HomeWidgetStrings {
 
     enum Key: String, CaseIterable {
         case chats, people, spaces, unread, birthdays, gaming, networks, table, dice, home
-        case newChat, noChats, allRead, hidden, loggedOut, updated, noPreview
+        case newChat, noChats, noSpaces, gone, allRead, hidden, loggedOut, updated, noPreview
         case noBirthdays, turnsAge, nobodyPlaying, voice
         case connected, disconnected, unknown, allConnected
         case noTable, tablePaused, turn, roll

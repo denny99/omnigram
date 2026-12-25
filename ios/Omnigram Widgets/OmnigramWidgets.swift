@@ -11,7 +11,13 @@ import WidgetKit
 
 @main
 struct OmnigramWidgets: WidgetBundle {
+    // Höchstens zehn, danach ein weiteres `WidgetBundle` einschachteln.
     var body: some Widget {
         ChatListWidget()
+        PeopleWidget()
+        SpacesWidget()
+        UnreadWidget()
+        BirthdaysWidget()
+        DiceWidget()
     }
 }

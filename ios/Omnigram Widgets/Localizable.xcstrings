@@ -1,6 +1,74 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%lld, highest number" : {
+      "comment" : "VoiceOver: the best possible roll of a d20",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld, höchste Zahl"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld, highest number"
+          }
+        }
+      }
+    },
+    "%lld, lowest number" : {
+      "comment" : "VoiceOver: the worst possible roll of a d20",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld, niedrigste Zahl"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld, lowest number"
+          }
+        }
+      }
+    },
+    "All" : {
+      "comment" : "Widget configuration: all chats",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All"
+          }
+        }
+      }
+    },
+    "Birthdays" : {
+      "comment" : "Widget gallery: name of the birthdays widget",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geburtstage"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Birthdays"
+          }
+        }
+      }
+    },
     "Chats" : {
       "comment" : "Widget gallery: name of the chat list widget",
       "localizations" : {
@@ -14,6 +82,244 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chats"
+          }
+        }
+      }
+    },
+    "Choose which chats the widget shows." : {
+      "comment" : "Widget configuration: description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle, welche Chats das Widget zeigt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose which chats the widget shows."
+          }
+        }
+      }
+    },
+    "Choose which die to roll." : {
+      "comment" : "Widget configuration: description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle, welcher Würfel fällt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose which die to roll."
+          }
+        }
+      }
+    },
+    "Choose which spaces the widget shows. Without a choice, it shows the first ones." : {
+      "comment" : "Widget configuration: description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle, welche Spaces das Widget zeigt. Ohne Auswahl sind es die ersten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose which spaces the widget shows. Without a choice, it shows the first ones."
+          }
+        }
+      }
+    },
+    "Choose who the widget shows. Without a choice, it shows your favorites and latest chats." : {
+      "comment" : "Widget configuration: description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle, wen das Widget zeigt. Ohne Auswahl sind es deine Favoriten und die neuesten Chats."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose who the widget shows. Without a choice, it shows your favorites and latest chats."
+          }
+        }
+      }
+    },
+    "d10" : {
+      "comment" : "Short name of a die with this many sides",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W10"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "d10"
+          }
+        }
+      }
+    },
+    "d100" : {
+      "comment" : "Short name of a die with this many sides",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W100"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "d100"
+          }
+        }
+      }
+    },
+    "d12" : {
+      "comment" : "Short name of a die with this many sides",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W12"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "d12"
+          }
+        }
+      }
+    },
+    "d20" : {
+      "comment" : "Short name of a die with this many sides",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W20"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "d20"
+          }
+        }
+      }
+    },
+    "d4" : {
+      "comment" : "Short name of a die with this many sides",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W4"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "d4"
+          }
+        }
+      }
+    },
+    "d6" : {
+      "comment" : "Short name of a die with this many sides",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W6"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "d6"
+          }
+        }
+      }
+    },
+    "d8" : {
+      "comment" : "Short name of a die with this many sides",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W8"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "d8"
+          }
+        }
+      }
+    },
+    "Dice" : {
+      "comment" : "Widget gallery: name of the dice widget",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Würfel"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dice"
+          }
+        }
+      }
+    },
+    "Die" : {
+      "comment" : "Widget configuration: a single die (dice)",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Würfel"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die"
+          }
+        }
+      }
+    },
+    "How many chats are unread." : {
+      "comment" : "Widget gallery: description of the unread widget",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie viele Chats ungelesen sind."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How many chats are unread."
           }
         }
       }
@@ -52,6 +358,108 @@
         }
       }
     },
+    "No longer available" : {
+      "comment" : "Widget: a chosen person, space or filter that is gone",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht mehr verfügbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No longer available"
+          }
+        }
+      }
+    },
+    "Open a chat with your favorite people." : {
+      "comment" : "Widget gallery: description of the people widget",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne einen Chat mit deinen Lieblingsmenschen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open a chat with your favorite people."
+          }
+        }
+      }
+    },
+    "People" : {
+      "comment" : "Widget gallery: name of the people widget",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People"
+          }
+        }
+      }
+    },
+    "Person" : {
+      "comment" : "Widget configuration: a single person",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Person"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Person"
+          }
+        }
+      }
+    },
+    "Roll" : {
+      "comment" : "Dice widget: button that rolls the die",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Würfeln"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roll"
+          }
+        }
+      }
+    },
+    "Roll a die without opening the app." : {
+      "comment" : "Widget gallery: description of the dice widget",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Würfle, ohne die App zu öffnen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roll a die without opening the app."
+          }
+        }
+      }
+    },
     "Sign in to Omnigram" : {
       "comment" : "Widget before the app was opened for the first time",
       "localizations" : {
@@ -69,6 +477,74 @@
         }
       }
     },
+    "Space" : {
+      "comment" : "Widget configuration: a single space",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space"
+          }
+        }
+      }
+    },
+    "Spaces" : {
+      "comment" : "Widget gallery: name of the spaces widget",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spaces"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spaces"
+          }
+        }
+      }
+    },
+    "Unread" : {
+      "comment" : "Widget gallery: name of the unread widget",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ungelesen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unread"
+          }
+        }
+      }
+    },
+    "Whose birthday is next." : {
+      "comment" : "Widget gallery: description of the birthdays widget",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wer als Nächstes Geburtstag hat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whose birthday is next."
+          }
+        }
+      }
+    },
     "Your latest chats and what is unread." : {
       "comment" : "Widget gallery: description of the chat list widget",
       "localizations" : {
@@ -82,6 +558,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your latest chats and what is unread."
+          }
+        }
+      }
+    },
+    "Your spaces and what is unread in them." : {
+      "comment" : "Widget gallery: description of the spaces widget",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Spaces und was darin ungelesen ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your spaces and what is unread in them."
           }
         }
       }

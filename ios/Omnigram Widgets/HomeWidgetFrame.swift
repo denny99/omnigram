@@ -12,6 +12,9 @@ import WidgetKit
 /// Zeigt `content`, sobald jemand angemeldet ist, sonst den passenden Zustand.
 struct HomeWidgetFrame<Content: View>: View {
     let entry: HomeWidgetEntry
+    /// `false`: Das Widget geht auch abgemeldet und vor dem ersten Start. Dann
+    /// können alle Texte und Farben fehlen.
+    var needsAccount = true
     @ViewBuilder let content: (HomeWidgetSnapshot) -> Content
 
     @Environment(\.colorScheme) private var colorScheme
@@ -22,10 +25,12 @@ struct HomeWidgetFrame<Content: View>: View {
     var body: some View {
         let theme = HomeWidgetTheme(
             colors: entry.snapshot?.colors ?? .init(), isDark: colorScheme == .dark,
-            isAccented: renderingMode != .fullColor
+            isAccented: renderingMode != .fullColor, isVibrant: renderingMode == .vibrant
         )
         Group {
-            if let snapshot = entry.snapshot {
+            if !needsAccount {
+                content(entry.snapshot ?? .loggedOut)
+            } else if let snapshot = entry.snapshot {
                 switch snapshot.state {
                 case .ready: content(snapshot)
                 case .loggedOut: HomeWidgetLoggedOut(text: snapshot.strings[.loggedOut])
@@ -34,7 +39,10 @@ struct HomeWidgetFrame<Content: View>: View {
                 HomeWidgetPlaceholder()
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(
+            maxWidth: .infinity, maxHeight: .infinity,
+            alignment: family == .accessoryCircular ? .center : .topLeading
+        )
         .foregroundStyle(theme.color(.onSurface))
         .containerBackground(theme.color(.background), for: .widget)
         .environment(\.homeWidgetTheme, theme)
@@ -46,22 +54,38 @@ struct HomeWidgetFrame<Content: View>: View {
 
 /// Titel des Widgets mit der Zahl der ungelesenen Chats.
 struct HomeWidgetHeader: View {
-    let title: String
-    let unread: Int
+    let title: Text
+    var unread = 0
     /// Liest VoiceOver vor die Zahl (`strings.unread`).
-    let unreadLabel: String
+    var unreadLabel = ""
+    /// Der Titel ist selbst ein Name, etwa ein Space oder ein Postfach.
+    var isPrivate = false
+
+    init(title: Text) {
+        self.title = title
+    }
+
+    init(title: String, unread: Int = 0, unreadLabel: String = "", isPrivate: Bool = false) {
+        self.title = Text(title)
+        self.unread = unread
+        self.unreadLabel = unreadLabel
+        self.isPrivate = isPrivate
+    }
 
     @Environment(\.homeWidgetTheme) private var theme
+    @Environment(\.redactionReasons) private var redactionReasons
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(title)
+            title
                 .font(.headline)
                 .foregroundStyle(theme.color(.primary))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .widgetAccentable()
+                .privacySensitive(isPrivate)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityHidden(isPrivate && redactionReasons.contains(.privacy))
             Spacer(minLength: 0)
             HomeWidgetBadge(count: unread)
                 .accessibilityLabel(Text(verbatim: "\(unreadLabel): \(unread)"))
@@ -69,8 +93,44 @@ struct HomeWidgetHeader: View {
     }
 }
 
-/// Ein Satz in der Mitte, wenn es nichts zu zeigen gibt.
+/// Ein Satz in der Mitte, wenn es nichts zu zeigen gibt. Auf dem Sperrbildschirm
+/// so viel davon, wie hineinpasst.
 struct HomeWidgetMessage: View {
+    let text: Text
+    let systemImage: String
+
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        switch family {
+        case .accessoryInline:
+            Label { text } icon: { Image(systemName: systemImage) }
+        case .accessoryCircular:
+            ZStack {
+                AccessoryWidgetBackground()
+                Image(systemName: systemImage)
+                    .font(.title2)
+                    .widgetAccentable()
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(text)
+        case .accessoryRectangular:
+            HStack(spacing: 6) {
+                Image(systemName: systemImage)
+                    .widgetAccentable()
+                    .accessibilityHidden(true)
+                text
+                    .minimumScaleFactor(0.7)
+            }
+            .font(.headline)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        default:
+            HomeWidgetCenteredMessage(text: text, systemImage: systemImage)
+        }
+    }
+}
+
+private struct HomeWidgetCenteredMessage: View {
     let text: Text
     let systemImage: String
 
@@ -105,11 +165,20 @@ private struct HomeWidgetLoggedOut: View {
     }
 }
 
+/// `privacy: "counts"` in Widgets, bei denen auch keine Zahl übrig bleibt.
+struct HomeWidgetHidden: View {
+    let strings: HomeWidgetStrings
+
+    var body: some View {
+        HomeWidgetMessage(text: Text(strings[.hidden]), systemImage: "eye.slash")
+    }
+}
+
 /// `privacy: "counts"` in Widgets, die sonst Namen zeigen.
 struct HomeWidgetCounts: View {
     let count: Int
     let label: String
-    let hint: String
+    var hint: String?
 
     @Environment(\.homeWidgetTheme) private var theme
 
@@ -122,10 +191,12 @@ struct HomeWidgetCounts: View {
                 .widgetAccentable()
             Text(label)
                 .font(.subheadline)
-            Text(hint)
-                .font(.footnote)
-                .foregroundStyle(theme.color(.onSurfaceVariant))
-                .lineLimit(2)
+            if let hint {
+                Text(hint)
+                    .font(.footnote)
+                    .foregroundStyle(theme.color(.onSurfaceVariant))
+                    .lineLimit(2)
+            }
         }
         .minimumScaleFactor(0.7)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -133,8 +204,35 @@ struct HomeWidgetCounts: View {
     }
 }
 
-/// Umrisse einer Liste, solange noch nichts geladen ist.
+/// Umrisse, solange noch nichts geladen ist.
 struct HomeWidgetPlaceholder: View {
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        switch family {
+        case .accessoryInline:
+            // Zeichnet nur Text und Symbole.
+            Image(systemName: "bubble.left")
+                .accessibilityHidden(true)
+        case .accessoryCircular:
+            AccessoryWidgetBackground()
+                .accessibilityHidden(true)
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 8) {
+                Capsule().frame(maxWidth: 80).frame(height: 10)
+                Capsule().frame(maxWidth: 130).frame(height: 8)
+            }
+            .foregroundStyle(.tertiary)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .accessibilityHidden(true)
+        default:
+            HomeWidgetListPlaceholder()
+        }
+    }
+}
+
+/// Umrisse einer Liste.
+private struct HomeWidgetListPlaceholder: View {
     @Environment(\.homeWidgetTheme) private var theme
     @Environment(\.widgetFamily) private var family
 

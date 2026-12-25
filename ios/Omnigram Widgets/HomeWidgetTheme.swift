@@ -16,8 +16,18 @@ struct HomeWidgetTheme: Equatable {
     /// Das System ersetzt jede Farbe durch eine einzige und behält nur die
     /// Deckkraft oder die Helligkeit.
     var isAccented = false
+    /// Sperrbildschirm: Dort wird aus dunkel durchsichtig, die Farben der App
+    /// wären im hellen Design kaum zu sehen.
+    var isVibrant = false
 
     func color(_ role: HomeWidgetColors.Role) -> Color {
+        if isVibrant {
+            return switch role {
+            case .background: .clear
+            case .onSurfaceVariant, .outlineVariant: .secondary
+            default: .primary
+            }
+        }
         if let color = colors.color(role, dark: isDark) { return Color(color) }
         // Vor dem ersten Snapshot gibt es keine Farben der App.
         return switch role {

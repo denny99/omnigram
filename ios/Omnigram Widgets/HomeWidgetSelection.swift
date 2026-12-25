@@ -1,0 +1,116 @@
+//
+//  HomeWidgetSelection.swift
+//  Omnigram Widgets
+//
+//  Messenger: Was ein Widget nach seiner Einstellung aus dem Snapshot zeigt:
+//  Filter der Chatliste, gewählte Personen und Spaces.
+//
+//  Per Symlink im Swift-Paket ios/NotificationServiceTests, daher nur
+//  Foundation.
+//
+
+import Foundation
+
+extension HomeWidgetSnapshot.Filter {
+    static let allId = "all"
+    static let unreadId = "unread"
+}
+
+extension HomeWidgetSnapshot.Row {
+    /// Zählt die Zeile sicher als ungelesener Chat? Ein Push erhöht auch den
+    /// Zähler eines stummen Chats, den die App nicht mitzählt. Einen von Hand
+    /// als ungelesen markierten stummen Chat zählt sie, das sieht man der Zeile
+    /// aber nicht an.
+    var countsAsUnread: Bool { unread > 0 && (!muted || mention) }
+}
+
+extension HomeWidgetSnapshot {
+
+    struct FilteredChats {
+        /// `all`, wenn es den gewählten Filter nicht mehr gibt.
+        let filter: String
+        /// Name des Filters, bei `all` der des Widgets.
+        let title: String
+        let chats: [Row]
+        /// Ungelesene Chats im Filter.
+        let unread: Int
+        /// Namen von Postfächern und Spaces, nicht die festen Filter.
+        var isPrivate: Bool { filter.contains(":") }
+        /// Sagt, warum die Liste leer ist.
+        var emptyText: HomeWidgetStrings.Key {
+            filter == Filter.unreadId ? .allRead : .noChats
+        }
+    }
+
+    func chats(in filterId: String?) -> FilteredChats {
+        guard let filter = filters.first(where: { $0.id == filterId }), filter.id != Filter.allId
+        else {
+            return FilteredChats(
+                filter: Filter.allId, title: strings[.chats], chats: chats, unread: unread.chats
+            )
+        }
+        if filter.id == Filter.unreadId {
+            // Je Filter stehen nur die neuesten Chats im Snapshot, die Zahl der
+            // App kennt alle.
+            return FilteredChats(
+                filter: filter.id, title: filter.title, chats: chats.filter { $0.unread > 0 },
+                unread: unread.chats
+            )
+        }
+        let rows = chats.filter { $0.filters.contains(filter.id) }
+        let space = spaces.first { "space:\($0.id)" == filter.id }
+        return FilteredChats(
+            filter: filter.id, title: filter.title, chats: rows,
+            unread: space.map(unread(in:)) ?? rows.count { $0.unread > 0 }
+        )
+    }
+
+    /// Ungelesene Chats in einem Space. Die Zahl der App kennt alle Chats, die
+    /// Zeilen kennen auch die Nachträge aus Pushes.
+    func unread(in space: Space) -> Int {
+        max(
+            space.unread,
+            chats.count { $0.countsAsUnread && $0.filters.contains("space:\(space.id)") }
+        )
+    }
+
+    /// Die gewählten Personen in der gewählten Reihenfolge, ohne Auswahl die
+    /// ersten. Wer fehlt, wird nicht ersetzt. `people` ist begrenzt, deshalb
+    /// zählt auch die Chatliste.
+    func people(_ selection: [String], first count: Int) -> [Row] {
+        guard !selection.isEmpty else { return Array(people.prefix(count)) }
+        return selection.unique.prefix(count).compactMap { id in
+            people.first { $0.id == id } ?? chats.first { $0.id == id }
+        }
+    }
+
+    /// Wie `people(_:first:)`.
+    func spaces(_ selection: [String], first count: Int) -> [Space] {
+        guard !selection.isEmpty else { return Array(spaces.prefix(count)) }
+        return selection.unique.prefix(count).compactMap { id in spaces.first { $0.id == id } }
+    }
+
+    /// Der ungelesene Chat, wenn es genau einer ist.
+    var onlyUnreadChat: Row? {
+        guard unread.chats == 1 else { return nil }
+        let rows = chats.filter { $0.unread > 0 }
+        if rows.count == 1 { return rows[0] }
+        let counting = rows.filter(\.countsAsUnread)
+        return counting.count == 1 ? counting[0] : nil
+    }
+
+    /// Die obersten ungelesenen Chats, stumme nur, wenn es keine anderen gibt.
+    func topUnread(_ count: Int) -> [Row] {
+        let rows = chats.filter { $0.unread > 0 }
+        let counting = rows.filter(\.countsAsUnread)
+        return Array((counting.isEmpty ? rows : counting).prefix(count))
+    }
+}
+
+extension [String] {
+    /// Die Einstellung lässt dieselbe Person zweimal zu, `ForEach` nicht.
+    fileprivate var unique: [String] {
+        var seen = Set<String>()
+        return filter { seen.insert($0).inserted }
+    }
+}
