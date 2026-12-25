@@ -19,5 +19,9 @@ struct OmnigramWidgets: WidgetBundle {
         UnreadWidget()
         BirthdaysWidget()
         DiceWidget()
+        GamingWidget()
+        NetworksWidget()
+        TableWidget()
+        HouseWidget()
     }
 }

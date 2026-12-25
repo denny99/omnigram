@@ -109,6 +109,8 @@ die Provisioning-API oder `null` (Discord, Google Chat: nur gespeicherter Stand,
 - Freund: `title`, `game` oder `null` (spielt nicht), `client`, `roomId`, `avatar`, `initials`, `tint`, `url`. Alle
   Steam-Chats stehen drin, damit das Widget ihr Raum-Thema selbst nachladen kann; gezeigt werden nur die mit `game`.
 - Kanal: `title`, `people` (Namen), `client`, `roomId`, `url`, `joinUrl` (`ts3server://…`) oder `null`.
+  Unter Android öffnet das Widget TeamSpeak direkt. Auf dem iPhone geht ein `Link` immer an Omnigram, dort öffnet die
+  Zeile den Chat mit dem Beitreten-Knopf.
 
 ### Spieltisch (`table`)
 
@@ -199,8 +201,11 @@ Das Widget darf mit den Zugangsdaten aus dem Schlüsselbund (`client_data_<konto
 aus dem Snapshot mit `strings.updated`.
 
 - Steam: `GET /_matrix/client/v3/rooms/<raum>/state/m.room.topic`, höchstens 20 Räume.
+- TeamSpeak und Zuhause: die State-Events unten, Spieltisch: `com.deltastone.presentation.status`, `.spotlight`,
+  `.table`. Mit `?format=event`, denn der Absender muss stimmen: der Bot der Bridge, am Spieltisch der Absender des
+  Raum-Markers `com.deltastone.presentation`.
 - Netze: `GET /_matrix/provision/<slug>/v3/whoami?user_id=…`, nur mit `slug`.
-- Spieltisch: State `com.deltastone.presentation.status`, `.spotlight`, `.table`.
+- 404 heißt nur mit `M_NOT_FOUND` „nicht gesetzt“, Weiterleitungen werden abgelehnt (das Token bleibt beim Homeserver).
 
 ## Neue State-Events der Bridges
 

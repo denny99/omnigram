@@ -307,6 +307,40 @@
         }
       }
     },
+    "Game Table" : {
+      "comment" : "Widget gallery: name of the widget for a tabletop role-playing game",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spieltisch"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game Table"
+          }
+        }
+      }
+    },
+    "Home" : {
+      "comment" : "Widget gallery: name of the smart home widget",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuhause"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home"
+          }
+        }
+      }
+    },
     "How many chats are unread." : {
       "comment" : "Widget gallery: description of the unread widget",
       "localizations" : {
@@ -320,6 +354,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "How many chats are unread."
+          }
+        }
+      }
+    },
+    "Low health" : {
+      "comment" : "VoiceOver: a hero has few hit points left",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenig Leben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low health"
           }
         }
       }
@@ -358,6 +409,23 @@
         }
       }
     },
+    "Networks" : {
+      "comment" : "Widget gallery: name of the widget with the connected messengers",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netze"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Networks"
+          }
+        }
+      }
+    },
     "No longer available" : {
       "comment" : "Widget: a chosen person, space or filter that is gone",
       "localizations" : {
@@ -388,6 +456,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open a chat with your favorite people."
+          }
+        }
+      }
+    },
+    "Opponent" : {
+      "comment" : "VoiceOver: this figure on the game table is not a hero",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gegner"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opponent"
           }
         }
       }
@@ -477,6 +562,23 @@
         }
       }
     },
+    "Solar power, battery, lights, and the latest notice." : {
+      "comment" : "Widget gallery: description of the smart home widget",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PV, Speicher, Lichter und die letzte Meldung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solar power, battery, lights, and the latest notice."
+          }
+        }
+      }
+    },
     "Space" : {
       "comment" : "Widget configuration: a single space",
       "localizations" : {
@@ -528,6 +630,57 @@
         }
       }
     },
+    "Whether your networks are connected." : {
+      "comment" : "Widget gallery: description of the widget with the connected messengers",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ob deine Netze verbunden sind."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whether your networks are connected."
+          }
+        }
+      }
+    },
+    "Which friends are playing and who is in voice." : {
+      "comment" : "Widget gallery: description of the widget with friends playing on Steam and people in TeamSpeak",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welche Freunde spielen und wer im Sprachkanal ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which friends are playing and who is in voice."
+          }
+        }
+      }
+    },
+    "Who's Around" : {
+      "comment" : "Widget gallery: name of the widget with friends playing on Steam and people in TeamSpeak",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wer ist da"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Who's Around"
+          }
+        }
+      }
+    },
     "Whose birthday is next." : {
       "comment" : "Widget gallery: description of the birthdays widget",
       "localizations" : {
@@ -541,6 +694,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Whose birthday is next."
+          }
+        }
+      }
+    },
+    "Whose turn it is and how the heroes are doing." : {
+      "comment" : "Widget gallery: description of the widget for a tabletop role-playing game",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wer dran ist und wie es den Helden geht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whose turn it is and how the heroes are doing."
           }
         }
       }

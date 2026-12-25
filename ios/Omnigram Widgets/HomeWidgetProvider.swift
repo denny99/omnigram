@@ -4,7 +4,8 @@
 //
 //  Messenger: Holt Snapshot und Bilder für ein Widget. Die App und die
 //  Notification Service Extension stoßen das Zeichnen selbst an
-//  (WidgetCenter); das Nachladen hier ist nur das Netz darunter.
+//  (WidgetCenter); das Nachladen hier ist nur das Netz darunter, außer bei
+//  Widgets, die den Homeserver selbst fragen (HomeWidgetRefresh).
 //
 
 import AppIntents
@@ -30,20 +31,47 @@ extension HomeWidgetEntry {
         guard let store = HomeWidgetStore() else {
             return HomeWidgetEntry(date: .now, snapshot: .loggedOut)
         }
-        guard let snapshot = try? store.load() else {
-            return HomeWidgetEntry(date: .now, snapshot: nil)
-        }
-        let scale = context.environmentVariants.displayScale?.max() ?? 3
         return HomeWidgetEntry(
-            date: .now, snapshot: snapshot,
-            images: HomeWidgetImages(
-                images(snapshot, context.family), in: store, scale: scale, avatarSize: avatarSize
-            )
+            try? store.load(), from: store, in: context, avatarSize: avatarSize, images: images
         )
     }
 
+    /// Dasselbe, `section` frisch vom Homeserver. Die Bilder kommen erst
+    /// danach: Wer eben angefangen hat zu spielen, hätte sonst keins.
+    static func load(
+        in context: TimelineProviderContext, refreshing section: HomeWidgetRefresh.Section,
+        images: (HomeWidgetSnapshot, WidgetFamily) -> [HomeWidgetImages.Source]
+    ) async -> HomeWidgetEntry {
+        guard let store = HomeWidgetStore() else {
+            return HomeWidgetEntry(date: .now, snapshot: .loggedOut)
+        }
+        var snapshot = try? store.load()
+        if let stored = snapshot {
+            snapshot = await HomeWidgetRefresh().refresh(section, of: stored)
+        }
+        return HomeWidgetEntry(snapshot, from: store, in: context, images: images)
+    }
+
+    private init(
+        _ snapshot: HomeWidgetSnapshot?, from store: HomeWidgetStore,
+        in context: TimelineProviderContext, avatarSize: CGFloat = HomeWidgetImages.avatarSize,
+        images: (HomeWidgetSnapshot, WidgetFamily) -> [HomeWidgetImages.Source]
+    ) {
+        date = .now
+        self.snapshot = snapshot
+        guard let snapshot else { return }
+        self.images = HomeWidgetImages(
+            images(snapshot, context.family), in: store,
+            scale: context.environmentVariants.displayScale?.max() ?? 3, avatarSize: avatarSize
+        )
+    }
+
+    var nextReload: Date { nextReload(minutes: 30) }
+
     /// Nicht lesbar ist der Snapshot nur bis zum ersten Entsperren.
-    var nextReload: Date { date.addingTimeInterval((snapshot == nil ? 1 : 30) * 60) }
+    func nextReload(minutes: Double) -> Date {
+        date.addingTimeInterval((snapshot == nil ? 1 : minutes) * 60)
+    }
 }
 
 /// Für Widgets ohne Einstellung.
@@ -51,6 +79,8 @@ struct HomeWidgetProvider: TimelineProvider {
 
     /// Zeiten, zu denen sich die Anzeige ohne neue Daten ändert.
     var followUps: (Date) -> [Date] = { _ in [] }
+    /// Was vor dem Zeichnen frisch vom Homeserver kommt.
+    var refreshing: HomeWidgetRefresh.Section?
     let images: (HomeWidgetSnapshot, WidgetFamily) -> [HomeWidgetImages.Source]
 
     func placeholder(in context: Context) -> HomeWidgetEntry {
@@ -58,21 +88,33 @@ struct HomeWidgetProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (HomeWidgetEntry) -> Void) {
-        completion(entry(in: context))
+        // Ohne Netz: Die Galerie soll nicht warten.
+        completion(.load(in: context, images: images))
     }
 
     func getTimeline(
         in context: Context, completion: @escaping (Timeline<HomeWidgetEntry>) -> Void
     ) {
-        let entry = entry(in: context)
+        guard let refreshing else {
+            let entry = HomeWidgetEntry.load(in: context, images: images)
+            return completion(timeline(entry, policy: .after(entry.nextReload)))
+        }
+        Task {
+            let entry = await HomeWidgetEntry.load(
+                in: context, refreshing: refreshing, images: images
+            )
+            let next = entry.nextReload(minutes: refreshing.reloadMinutes)
+            completion(timeline(entry, policy: .after(next)))
+        }
+    }
+
+    private func timeline(
+        _ entry: HomeWidgetEntry, policy: TimelineReloadPolicy
+    ) -> Timeline<HomeWidgetEntry> {
         let later = followUps(entry.date).map {
             HomeWidgetEntry(date: $0, snapshot: entry.snapshot, images: entry.images)
         }
-        completion(Timeline(entries: [entry] + later, policy: .after(entry.nextReload)))
-    }
-
-    private func entry(in context: Context) -> HomeWidgetEntry {
-        .load(in: context, images: images)
+        return Timeline(entries: [entry] + later, policy: policy)
     }
 }
 

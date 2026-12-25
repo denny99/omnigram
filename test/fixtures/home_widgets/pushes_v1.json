@@ -74,6 +74,10 @@
     }
   ],
   "expected": {
+    "spaces": {
+      "omnigram|!familie:example.org": 2,
+      "omnigram|!verein:example.org": 1
+    },
     "unread": {
       "chats": 9,
       "mentions": 1

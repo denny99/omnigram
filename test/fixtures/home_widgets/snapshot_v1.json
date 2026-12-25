@@ -118,6 +118,10 @@
     {
       "id": "space:omnigram|!familie:example.org",
       "title": "Familie"
+    },
+    {
+      "id": "space:omnigram|!verein:example.org",
+      "title": "Verein"
     }
   ],
   "chats": [
@@ -239,7 +243,9 @@
       "muted": false,
       "favourite": true,
       "network": "signal",
-      "filters": [],
+      "filters": [
+        "space:omnigram|!verein:example.org"
+      ],
       "avatar": null,
       "initials": "J",
       "tint": {
@@ -369,7 +375,9 @@
       "muted": false,
       "favourite": true,
       "network": "signal",
-      "filters": [],
+      "filters": [
+        "space:omnigram|!verein:example.org"
+      ],
       "avatar": null,
       "initials": "J",
       "tint": {

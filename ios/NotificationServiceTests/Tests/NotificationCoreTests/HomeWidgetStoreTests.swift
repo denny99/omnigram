@@ -19,6 +19,7 @@ final class HomeWidgetStoreTests: XCTestCase {
         let order: [String]
         let rows: [String: Row]
         let people: [String]
+        let spaces: [String: Int]
     }
 
     private struct PushFixture: Decodable {
@@ -156,6 +157,10 @@ final class HomeWidgetStoreTests: XCTestCase {
         XCTAssertEqual(result.unread.mentions, file.expected.unread.mentions)
         XCTAssertEqual(Array(result.chats.map(\.id).prefix(file.expected.order.count)), file.expected.order)
         XCTAssertEqual(result.people.map(\.id), file.expected.people)
+        XCTAssertEqual(
+            Dictionary(uniqueKeysWithValues: result.spaces.map { ($0.id, $0.unread) }),
+            file.expected.spaces
+        )
         for (id, expected) in file.expected.rows {
             let row = try XCTUnwrap(result.chats.first { $0.id == id }, id)
             XCTAssertEqual(row.unread, expected.unread, id)

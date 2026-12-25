@@ -44,6 +44,10 @@ void main() {
       (result['people'] as List).map((row) => (row as Map)['id']),
       expected['people'],
     );
+    expect({
+      for (final space in (result['spaces'] as List).cast<Map>())
+        space['id']: space['unread'],
+    }, expected['spaces']);
   });
 
   test('Die Kachel des Space zählt mit, beim Schreiben und beim Lesen', () {

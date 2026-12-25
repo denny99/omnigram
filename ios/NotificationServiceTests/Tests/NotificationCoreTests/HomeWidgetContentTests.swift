@@ -91,7 +91,7 @@ final class HomeWidgetContentTests: XCTestCase {
         XCTAssertEqual(snapshot.unread(in: space), 0)
 
         let pushed = snapshot.merging([push("!gruppe:example.org")])
-        XCTAssertEqual(pushed.unread(in: space), 1)
+        XCTAssertEqual(pushed.unread(in: pushed.spaces[0]), 1)
         XCTAssertEqual(pushed.chats(in: "space:\(space.id)").unread, 1)
     }
 

@@ -16,17 +16,27 @@ struct HomeWidgetRows<Item: Identifiable, Row: View>: View {
     let url: (Item) -> URL
     @ViewBuilder let row: (Item) -> Row
 
+    /// Lieber eine Zeile mehr als Luft dazwischen.
+    private struct Attempt: Hashable {
+        let count: Int
+        let padding: CGFloat
+    }
+
     var body: some View {
+        let attempts = (1...max(items.count, 1)).reversed().flatMap { count in
+            [Attempt(count: count, padding: 3), Attempt(count: count, padding: 0)]
+        }
         ViewThatFits(in: .vertical) {
-            ForEach((1...max(items.count, 1)).reversed(), id: \.self) { count in
+            ForEach(attempts, id: \.self) { attempt in
+                let isTight = attempt.count < items.count || attempt.padding == 0
                 VStack(spacing: 0) {
-                    ForEach(items.prefix(count)) { item in
-                        Link(destination: url(item)) {
+                    ForEach(items.prefix(attempt.count)) { item in
+                        HomeWidgetTileLink(url: url(item)) {
                             row(item)
-                                .padding(.vertical, 3)
-                                // Ist die Liste abgeschnitten, füllen die
-                                // Zeilen den Rest der Höhe.
-                                .frame(maxHeight: count < items.count ? .infinity : nil)
+                                .padding(.vertical, attempt.padding)
+                                // Ist die Liste abgeschnitten oder eng, füllen
+                                // die Zeilen den Rest der Höhe.
+                                .frame(maxHeight: isTight ? .infinity : nil)
                                 .contentShape(Rectangle())
                         }
                     }
@@ -53,8 +63,7 @@ struct HomeWidgetRow: View {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     HomeWidgetTitle(title: row.title, isUnread: row.unread > 0)
                     Spacer(minLength: 0)
-                    HomeWidgetTime(time: row.date, now: now)
-                        .fixedSize()
+                    HomeWidgetSizedTime(time: row.date, now: now)
                 }
                 HStack(spacing: 6) {
                     HomeWidgetPreview(text: row.shownPreview(strings))
@@ -102,32 +111,73 @@ struct HomeWidgetPreview: View {
 }
 
 /// Zeit einer Nachricht. Zählt selbst weiter, denn ein Eintrag der Timeline
-/// bleibt eine halbe Stunde stehen.
+/// bleibt eine halbe Stunde stehen. Nie mit `fixedSize()`: Auf dem mitlaufenden
+/// Text lässt es das ganze Widget leer (iOS 27.2). In Zeilen und in
+/// `ViewThatFits`, das ebenso misst, nimmt man `HomeWidgetSizedTime`.
 struct HomeWidgetTime: View {
     let time: Date
     let now: Date
+    var isPlanned = false
 
     @Environment(\.homeWidgetTheme) private var theme
 
     var body: some View {
-        Self.text(time, now: now)
+        Self.text(time, now: now, isPlanned: isPlanned)
             .font(.caption2)
             .foregroundStyle(theme.color(.onSurfaceVariant))
             .lineLimit(1)
     }
 
-    static func text(_ time: Date, now: Date) -> Text {
-        guard now.timeIntervalSince(time) < 6 * 24 * 60 * 60 else {
-            // Die mitlaufende Angabe nennt nach einer Woche nur noch den Monat.
-            return Text(time, format: .dateTime.day().month(.abbreviated))
-        }
+    /// `isPlanned`: Die Zeit darf in der Zukunft liegen, etwa bei einer
+    /// Erinnerung.
+    static func text(_ time: Date, now: Date, isPlanned: Bool = false) -> Text {
+        guard isRunning(time, now: now) else { return day(time) }
         return Text(
             .currentDate,
             format: .reference(
                 // Geht die Uhr des Servers vor, stünde hier „in 1 Minute“.
-                to: min(time, now), allowedFields: [.year, .month, .day, .hour, .minute],
+                to: isPlanned ? time : min(time, now), allowedFields: [.year, .month, .day, .hour, .minute],
                 maxFieldCount: 1, thresholdField: .week
             )
+        )
+    }
+
+    /// Die mitlaufende Angabe nennt nach einer Woche nur noch den Monat.
+    fileprivate static func isRunning(_ time: Date, now: Date) -> Bool {
+        abs(now.timeIntervalSince(time)) < 6 * 24 * 60 * 60
+    }
+
+    fileprivate static func day(_ time: Date) -> Text {
+        Text(time, format: .dateTime.day().month(.abbreviated))
+    }
+}
+
+/// Zeit, so breit wie nötig. Den Platz hält ein unsichtbarer fester Text frei,
+/// siehe `HomeWidgetTime`.
+struct HomeWidgetSizedTime: View {
+    let time: Date
+    let now: Date
+    var isPlanned = false
+    var alignment = HorizontalAlignment.trailing
+
+    var body: some View {
+        width
+            .font(.caption2)
+            .lineLimit(1)
+            .fixedSize()
+            .hidden()
+            .overlay(alignment: Alignment(horizontal: alignment, vertical: .center)) {
+                HomeWidgetTime(time: time, now: now, isPlanned: isPlanned)
+                    .multilineTextAlignment(alignment == .leading ? .leading : .trailing)
+                    .minimumScaleFactor(0.7)
+            }
+    }
+
+    private var width: Text {
+        guard HomeWidgetTime.isRunning(time, now: now) else { return HomeWidgetTime.day(time) }
+        return Text(
+            isPlanned ? time : min(time, now),
+            format: .relative(presentation: .numeric, unitsStyle: .wide)
         )
     }
 }

@@ -74,7 +74,8 @@ enum HomeWidgetTileCount {
     }
 }
 
-/// Ziel eines Feldes. Klein gibt es keins, dort gilt `widgetURL`.
+/// Ziel eines Feldes oder einer Zeile. Klein und auf dem Sperrbildschirm gibt es
+/// keins, dort gilt `widgetURL`.
 struct HomeWidgetTileLink<Content: View>: View {
     let url: URL
     @ViewBuilder let content: Content
@@ -82,10 +83,11 @@ struct HomeWidgetTileLink<Content: View>: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        if family == .systemSmall {
-            content
-        } else {
+        switch family {
+        case .systemMedium, .systemLarge, .systemExtraLarge:
             Link(destination: url) { content }
+        default:
+            content
         }
     }
 }

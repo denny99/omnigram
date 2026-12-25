@@ -153,7 +153,7 @@ struct HomeWidgetSnapshot {
         let id: String
         let client: String
         let title: String
-        let unread: Int
+        var unread: Int
         let avatar: Avatar
         let url: URL
     }
@@ -175,8 +175,8 @@ struct HomeWidgetSnapshot {
         /// Dateiname unter `logos/`.
         let logo: String?
         let client: String
-        let state: State
-        let checkedAt: Int?
+        var state: State
+        var checkedAt: Int?
         /// Für die Provisioning-API; `nil`: nie selbst nachfragen.
         let slug: String?
     }
@@ -187,14 +187,14 @@ struct HomeWidgetSnapshot {
     }
 
     struct Gaming {
-        let updatedAt: Int
-        let friends: [Friend]
-        let voice: [Voice]
+        var updatedAt: Int
+        var friends: [Friend]
+        var voice: [Voice]
 
         struct Friend {
             let title: String
             /// `nil`: spielt gerade nicht.
-            let game: String?
+            var game: String?
             let client: String
             let roomId: String
             let avatar: Avatar
@@ -203,7 +203,7 @@ struct HomeWidgetSnapshot {
 
         struct Voice {
             let title: String
-            let people: [String]
+            var people: [String]
             let client: String
             let roomId: String
             let url: URL
@@ -216,12 +216,14 @@ struct HomeWidgetSnapshot {
         let client: String
         let roomId: String
         let url: URL
-        let updatedAt: Int
-        let paused: Bool
+        /// Letzte Nachricht im Raum, nicht die letzte Abfrage.
+        var updatedAt: Int
+        var paused: Bool
         /// Text dazu: `HomeWidgetStrings.doing`.
-        let doing: String?
-        let spotlight: Spotlight?
-        let heroes: [Hero]
+        var doing: String?
+        var spotlight: Spotlight?
+        /// Helden vor Gegnern.
+        var heroes: [Hero]
 
         struct Spotlight {
             let who: String
@@ -245,7 +247,9 @@ struct HomeWidgetSnapshot {
     struct Home {
         let url: URL
         let notice: Notice?
-        let status: Status?
+        var status: Status?
+        /// Wann das Widget zuletzt selbst nachgesehen hat, nie im Snapshot.
+        var checkedAt: Int?
 
         struct Notice {
             let text: String?
@@ -254,6 +258,8 @@ struct HomeWidgetSnapshot {
         }
 
         struct Status {
+            /// Letzte Änderung im Haus, nicht die letzte Abfrage: Ein ruhiges
+            /// Haus darf Stunden alt sein.
             let updatedAt: Int
             let pvWatts: Double?
             let batteryPercent: Double?
@@ -343,20 +349,25 @@ enum HomeWidgetLink {
 
     /// Die Chatliste, für alles neben den Zeilen.
     static let chats = url("chats", [])
+    /// Einstellungen → Netze.
+    static let networks = url("networks", [])
 
     static func room(_ id: String, client: String) -> URL {
         url("room", [("id", id), ("client", client)])
     }
 
-    /// Nicht `URLComponents`: Es ließe `!` und `:` stehen, Dart kodiert sie.
-    private static func url(_ target: String, _ query: [(String, String)]) -> URL {
+    /// Nicht `URLComponents`: Es ließe `!`, `:` und `+` stehen, Dart kodiert
+    /// sie.
+    static func encode(_ value: String) -> String {
         var unreserved = CharacterSet(charactersIn: "-._~")
         unreserved.insert(charactersIn: "a"..."z")
         unreserved.insert(charactersIn: "A"..."Z")
         unreserved.insert(charactersIn: "0"..."9")
-        let parameters = query.map { name, value in
-            "\(name)=\(value.addingPercentEncoding(withAllowedCharacters: unreserved) ?? "")"
-        }
+        return value.addingPercentEncoding(withAllowedCharacters: unreserved) ?? ""
+    }
+
+    private static func url(_ target: String, _ query: [(String, String)]) -> URL {
+        let parameters = query.map { name, value in "\(name)=\(encode(value))" }
         let suffix = parameters.isEmpty ? "" : "?" + parameters.joined(separator: "&")
         return URL(string: "com.deltastone.chat-dev://widget/\(target)\(suffix)")!
     }
@@ -404,7 +415,7 @@ extension HomeWidgetSnapshot {
             guard let next = row.merging(pushes) else { continue }
             result.chats[index] = next
             changed = true
-            if row.unread == 0, !row.muted { result.unread.chats += 1 }
+            if row.unread == 0 { result.countNewlyUnread(row) }
             result.unread.rooms.formUnion(row.roomIds.map { "\(row.client)|\($0)" })
         }
 
@@ -415,7 +426,7 @@ extension HomeWidgetSnapshot {
             guard let next = person.merging(pushes) else { continue }
             result.chats.append(next)
             changed = true
-            if person.unread == 0, !person.muted { result.unread.chats += 1 }
+            if person.unread == 0 { result.countNewlyUnread(person) }
             result.unread.rooms.formUnion(person.roomIds.map { "\(person.client)|\($0)" })
         }
 
@@ -440,6 +451,14 @@ extension HomeWidgetSnapshot {
             .sorted { ($1.element.time, $0.offset) < ($0.element.time, $1.offset) }
             .map(\.element)
         return result
+    }
+
+    /// Die Zeile war gelesen: Sie zählt jetzt mit, auch in ihren Spaces.
+    private mutating func countNewlyUnread(_ row: Row) {
+        if !row.muted { unread.chats += 1 }
+        for index in spaces.indices where row.filters.contains("space:\(spaces[index].id)") {
+            spaces[index].unread += 1
+        }
     }
 }
 
@@ -500,7 +519,7 @@ private struct Lenient<Value: Decodable>: Decodable {
 
 /// Felder nach Namen lesen. Was fehlt oder den falschen Typ hat, ist `nil`
 /// bzw. leer; nur `require` lässt das Element ausfallen.
-private struct HomeWidgetFields {
+struct HomeWidgetFields {
 
     private struct Name: CodingKey {
         let stringValue: String

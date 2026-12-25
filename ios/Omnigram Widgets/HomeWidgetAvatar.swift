@@ -23,10 +23,11 @@ struct HomeWidgetAvatar: View {
             shape: isSpace ? AnyShape(RoundedRectangle(cornerRadius: size / 4)) : AnyShape(Circle())
         )
             .privacySensitive()
-            .overlay(alignment: .bottomTrailing) {
+            // Links wie in der App.
+            .overlay(alignment: .bottomLeading) {
                 if let logo {
                     HomeWidgetLogo(image: logo, size: min(size * 0.4, HomeWidgetImages.logoSize))
-                        .offset(x: size * 0.08, y: size * 0.08)
+                        .offset(x: size * -0.08, y: size * 0.08)
                 }
             }
             .accessibilityHidden(true)

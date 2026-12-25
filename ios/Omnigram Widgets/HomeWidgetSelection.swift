@@ -65,14 +65,8 @@ extension HomeWidgetSnapshot {
         )
     }
 
-    /// Ungelesene Chats in einem Space. Die Zahl der App kennt alle Chats, die
-    /// Zeilen kennen auch die Nachträge aus Pushes.
-    func unread(in space: Space) -> Int {
-        max(
-            space.unread,
-            chats.count { $0.countsAsUnread && $0.filters.contains("space:\(space.id)") }
-        )
-    }
+    /// Ungelesene Chats in einem Space, samt Nachträgen aus Pushes.
+    func unread(in space: Space) -> Int { space.unread }
 
     /// Die gewählten Personen in der gewählten Reihenfolge, ohne Auswahl die
     /// ersten. Wer fehlt, wird nicht ersetzt. `people` ist begrenzt, deshalb

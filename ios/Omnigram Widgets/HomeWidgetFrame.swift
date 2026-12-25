@@ -93,6 +93,24 @@ struct HomeWidgetHeader: View {
     }
 }
 
+/// „Stand 14:05“, wo Werte vom Server kommen und alt sein können.
+struct HomeWidgetUpdated: View {
+    let time: Int
+    let strings: HomeWidgetStrings
+    let now: Date
+
+    @Environment(\.homeWidgetTheme) private var theme
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        Text(strings.updated(time, now: now, locale: locale))
+            .font(.caption2)
+            .foregroundStyle(theme.color(.onSurfaceVariant))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+    }
+}
+
 /// Ein Satz in der Mitte, wenn es nichts zu zeigen gibt. Auf dem Sperrbildschirm
 /// so viel davon, wie hineinpasst.
 struct HomeWidgetMessage: View {
@@ -181,9 +199,12 @@ struct HomeWidgetCounts: View {
     var hint: String?
 
     @Environment(\.homeWidgetTheme) private var theme
+    @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        // Groß hinge es sonst verloren am linken Rand.
+        let isCentered = family == .systemLarge
+        VStack(alignment: isCentered ? .center : .leading, spacing: 2) {
             Text(count, format: .number)
                 .font(.system(.largeTitle, design: .rounded))
                 .fontWeight(.bold)
@@ -199,7 +220,9 @@ struct HomeWidgetCounts: View {
             }
         }
         .minimumScaleFactor(0.7)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .frame(
+            maxWidth: .infinity, maxHeight: .infinity, alignment: isCentered ? .center : .leading
+        )
         .accessibilityElement(children: .combine)
     }
 }
