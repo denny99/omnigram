@@ -87,6 +87,15 @@ void main() {
     expect(File('${dir.path}/logos/signal.png').existsSync(), isTrue);
   });
 
+  test(
+    'Ein neuer Stand löscht, was die Widgets als gelesen erkannten',
+    () async {
+      final reads = File('${dir.path}/reads.json')..writeAsStringSync('{}');
+      await writer().write(snapshot(), now: now);
+      expect(reads.existsSync(), isFalse);
+    },
+  );
+
   test('Bilder stehen erst in der Datei, wenn es sie gibt', () async {
     final image = avatar('eins');
     await writer().write(snapshot(image: image), now: now);

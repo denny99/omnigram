@@ -16,6 +16,7 @@ dieselbe Datei.
 | Bilder | `avatars/<name>` | `avatars/<name>` |
 | Netz-Logos | `logos/<name>` | `logos/<name>` |
 | Nachträge aus Pushes | `pushes/<hash>.json` | entfällt, siehe „Nachträge“ |
+| Anderswo gelesen | `reads.json`, schreibt das Widget, löscht die App | entfällt, siehe „Gelesen“ |
 
 - Der Snapshot wird daneben geschrieben und umbenannt. Er ist nie halb fertig.
 - iOS: Ordner mit Dateischutz `completeUntilFirstUserAuthentication`. Strenger geht nicht, sonst können Extension und
@@ -44,8 +45,9 @@ privacy        "full" | "names" | "counts"
 locale         Sprache der App, z. B. "de"
 colors         { light: {…}, dark: {…} }
 strings        fertige Texte, Schlüssel siehe Fixture
-unread         { chats, mentions, rooms }  zählt wie der Tab „Chats“ (countsAsUnreadChat), aber je Person einmal;
+unread         { chats, mentions, rooms, times }  zählt wie der Tab „Chats“ (countsAsUnreadChat), aber je Person einmal;
                rooms: alle Räume dahinter als "<konto>|<raum-id>", ohne Namen, für die Nachträge
+               times: { "<konto>|<raum-id>": Zeit | null }, nur die ungelesenen davon, siehe „Gelesen“
 filters        [ { id, title } ]    Auswahl für das Chat-Widget, in dieser Reihenfolge
 chats          [ Zeile ]            neueste zuerst; enthält die neuesten je Filter
 people         [ Zeile ]            Personen zur Auswahl, Favoriten zuerst, dann neueste
@@ -241,7 +243,27 @@ aus dem Snapshot mit `strings.updated`.
   `.table`. Mit `?format=event`, denn der Absender muss stimmen: der Bot der Bridge, am Spieltisch der Absender des
   Raum-Markers `com.deltastone.presentation`.
 - Netze: `GET /_matrix/provision/<slug>/v3/whoami?user_id=…`, nur mit `slug`.
+- Gelesen: `GET /_matrix/client/v3/notifications?limit=200`, eine Anfrage je Konto, nur wenn etwas ungelesen ist.
 - 404 heißt nur mit `M_NOT_FOUND` „nicht gesetzt“, Weiterleitungen werden abgelehnt (das Token bleibt beim Homeserver).
+
+### Gelesen (nur iOS)
+
+Liest man auf einem anderen Gerät, schickt Sygnal nur die Zahl fürs App-Symbol. Weder die App noch die Extension wachen
+davon auf. Darum fragen Chats, Personen, Spaces, Ungelesen und Spieltisch vor dem Zeichnen selbst nach
+(`HomeWidgetReads.swift`), 10 min später wieder, wenn die neueste ungelesene Nachricht höchstens eine Stunde alt ist,
+sonst nach 30 min.
+
+- Belegt ist „gelesen“ nur durch eine Nachricht, die das Widget kennt (Zeit aus `times` oder einem Nachtrag) und die der
+  Server nicht mehr als ungelesen führt. Dann ist auch alles davor gelesen, übrig bleiben die Nachträge danach.
+- Synapse wirft Einträge nach einem Tag weg, auch ungelesene. Ältere Nachrichten als 23 h belegen darum nichts.
+- Hat ein Raum Lesebestätigungen mit und ohne `thread_id`, stimmt `read` nicht. Synapse löscht gelesene Einträge aber
+  binnen 30 s, dann fehlen sie.
+- `times` ist `null`, wenn die letzte Nachricht nichts belegt: von Hand als ungelesen markiert oder ohne Mitteilung.
+- Eine Zeile ändert sich erst, wenn alle ihre ungelesenen Räume belegt sind. Gezählt wird nur nach unten.
+- Das Ergebnis steht in `reads.json` (`{ "<konto>|<raum-id>": { upTo, at } }`), sonst käme ohne Netz die alte Zahl
+  zurück. Es gilt, solange `at` neuer als `generatedAt` ist.
+- Nicht `/sync`: Synapse rechnet dafür alle Räume durch (400 Räume: 400 ms statt 3 ms) und hält die Antwort zwei
+  Minuten im Cache. Mit `since` bestätigte es zudem Schlüssel, die die App noch nicht hat.
 
 ## Neue State-Events der Bridges
 

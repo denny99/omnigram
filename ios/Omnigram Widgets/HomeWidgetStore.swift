@@ -57,7 +57,7 @@ struct HomeWidgetStore {
         else { return .loggedOut }
         // Der Nachtrag kann älter sein als eine strengere Einstellung zum
         // Datenschutz, deshalb gilt hier noch einmal die des Snapshots.
-        return snapshot.merging(pushes().map { $0.allowed(by: snapshot) })
+        return snapshot.merging(pushes().map { $0.allowed(by: snapshot) }).applying(reads())
     }
 
     /// Nachträge der Notification Service Extension, eine Datei je Nachricht.
@@ -104,6 +104,8 @@ struct HomeWidgetSnapshot {
     /// Nur für die Live Activity.
     var table: Table?
     var home: Home?
+    /// Steht nicht im Snapshot, siehe HomeWidgetReads.swift.
+    var reads: [String: HomeWidgetRead] = [:]
 
     static let loggedOut = HomeWidgetSnapshot()
 
@@ -112,6 +114,8 @@ struct HomeWidgetSnapshot {
         var mentions = 0
         /// Räume hinter `chats` als `<konto>|<raum-id>`.
         var rooms: Set<String> = []
+        /// Die ungelesenen davon.
+        var known: [String: Room] = [:]
     }
 
     struct Filter: Identifiable {
@@ -143,7 +147,7 @@ struct HomeWidgetSnapshot {
         let noPreviewRooms: [String]
         var time: Int
         var unread: Int
-        let mention: Bool
+        var mention: Bool
         let muted: Bool
         let favourite: Bool
         let network: String?
@@ -458,6 +462,7 @@ extension HomeWidgetSnapshot {
             guard let next = row.merging(pushes) else { continue }
             result.chats[index] = next
             changed = true
+            result.remember(pushes, in: row)
             if row.unread == 0 { result.countNewlyUnread(row) }
             result.unread.rooms.formUnion(row.roomIds.map { "\(row.client)|\($0)" })
         }
@@ -469,6 +474,7 @@ extension HomeWidgetSnapshot {
             guard let next = person.merging(pushes) else { continue }
             result.chats.append(next)
             changed = true
+            result.remember(pushes, in: person)
             if person.unread == 0 { result.countNewlyUnread(person) }
             result.unread.rooms.formUnion(person.roomIds.map { "\(person.client)|\($0)" })
         }
@@ -482,6 +488,7 @@ extension HomeWidgetSnapshot {
         {
             guard let newest = news.newest else { continue }
             changed = true
+            result.unread.known[roomKey, default: .init()].pushes += news.map(\.time)
             if result.unread.rooms.insert(roomKey).inserted { result.unread.chats += 1 }
             if let row = Row(newest, count: news.count) { result.chats.append(row) }
         }
@@ -501,6 +508,13 @@ extension HomeWidgetSnapshot {
         result.chats = result.chats.newestFirst(by: \.time)
         result.tables = result.tables.newestFirst(by: \.updatedAt)
         return result
+    }
+
+    /// Merkt sich die Zeiten der Nachträge, die für `row` zählen.
+    private mutating func remember(_ pushes: [HomeWidgetPush], in row: Row) {
+        for push in pushes where push.belongs(to: row) && push.time > row.time {
+            unread.known[push.roomKey, default: .init()].pushes.append(push.time)
+        }
     }
 
     /// Die Zeile war gelesen: Sie zählt jetzt mit, auch in ihren Spaces.
@@ -711,6 +725,12 @@ extension HomeWidgetSnapshot.Unread: Decodable {
         chats = fields.value("chats") ?? 0
         mentions = fields.value("mentions") ?? 0
         rooms = Set(fields.list("rooms"))
+        // Schreibt eine ältere App die Zeiten noch nicht, ist nichts belegt.
+        if let times: [String: Int?] = fields.value("times") {
+            known = times.mapValues { Room(latest: $0) }
+        } else {
+            known = Dictionary(uniqueKeysWithValues: rooms.map { ($0, Room()) })
+        }
     }
 }
 

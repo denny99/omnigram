@@ -69,6 +69,41 @@ final class HomeWidgetRefreshTests: XCTestCase {
         .json(200, ["content": content, "sender": sender, "origin_server_ts": time])
     }
 
+    // MARK: Gelesen
+
+    func testAsksWhatIsStillUnread() async throws {
+        let path = "/_matrix/client/v3/notifications?limit=200"
+        server.replies[path] = .json(200, ["notifications": [], "next_token": "5"])
+        for privacy in ["full", "counts"] {
+            let stored = try snapshot { json in
+                json["privacy"] = privacy
+                if privacy == "counts" { for key in ["chats", "people", "spaces"] { json[key] = [] } }
+            }
+            let fresh = await refresh(try account()).refresh(.unread, of: stored)
+            // Kim ist von Hand markiert.
+            XCTAssertEqual(fresh.unread.chats, 1, privacy)
+        }
+        XCTAssertEqual(server.paths, [path, path])
+
+        server.replies[path] = .json(200, ["notifications": [["room_id": "!a:x"]]])
+        let broken = await refresh(try account()).refresh(.unread, of: try snapshot())
+        XCTAssertEqual(broken.unread.chats, 5)
+
+        // Nichts ungelesen, nichts zu fragen.
+        let calm = try snapshot { $0["unread"] = ["chats": 0, "rooms": [], "times": [:]] }
+        XCTAssertEqual(calm.requests(for: .unread), [])
+    }
+
+    func testAsksSoonerWhileSomethingIsNew() throws {
+        let snapshot = try snapshot()
+        func minutes(_ later: Double) -> Double {
+            HomeWidgetRefresh.Section.unread.reloadMinutes(
+                snapshot, now: Date(timeIntervalSince1970: 1_766_692_620 + later * 60)
+            )
+        }
+        XCTAssertEqual([1, 59, 61].map(minutes), [10, 10, 30])
+    }
+
     // MARK: Wer ist da
 
     private func gamingReplies() {
@@ -311,7 +346,9 @@ final class HomeWidgetRefreshTests: XCTestCase {
         XCTAssertEqual(refreshed.table?.doing, "drawing")
         XCTAssertEqual(refreshed.table?.updatedAt, 1_766_699_500_000)
         // Fremde Gruppen haben keine Tisch-Daten.
-        XCTAssertEqual(server.paths.count, 4)
+        XCTAssertEqual(server.paths.filter { $0.contains("/state/") }.count, 4)
+        // Im „Coup“ ist etwas ungelesen.
+        XCTAssertEqual(server.paths.count, 5)
     }
 
     func testAsksForTheThreeLatestStages() async throws {
@@ -324,8 +361,8 @@ final class HomeWidgetRefreshTests: XCTestCase {
                 ]) { $1 }
             }
         }
-        let rooms = Set(snapshot.requests(for: .table).map { request in
-            if case .state(let room, _) = request.target { room } else { "" }
+        let rooms = Set(snapshot.requests(for: .table).compactMap { request -> String? in
+            if case .state(let room, _) = request.target { room } else { nil }
         })
         XCTAssertEqual(
             rooms, ["!tisch0:example.org", "!tisch1:example.org", "!tisch2:example.org"]

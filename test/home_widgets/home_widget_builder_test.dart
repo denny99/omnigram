@@ -13,6 +13,8 @@ import 'package:fluffychat/person_chat/delete_on_read.dart';
 import 'package:fluffychat/person_chat/disappearing_timer.dart';
 import 'package:fluffychat/person_chat/person_chats.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' show Response;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -25,6 +27,7 @@ void main() {
   setUp(() async {
     client = Client(
       'home_widget_test',
+      httpClient: MockClient((_) async => Response('{}', 404)),
       database: await MatrixSdkDatabase.init(
         'home_widget_test',
         database: await databaseFactoryFfi.openDatabase(
@@ -144,6 +147,61 @@ void main() {
       'chats': 1,
       'mentions': 0,
       'rooms': ['home_widget_test|!alt:x'],
+      // Ohne Regeln für Mitteilungen belegt die Nachricht nichts.
+      'times': {'home_widget_test|!alt:x': null},
+    });
+  });
+
+  test('Gelesen belegt nur eine Nachricht, die der Server meldet', () async {
+    await client.init(
+      newToken: 'token',
+      newUserID: UserId('@denny:x'),
+      newHomeserver: Uri.parse('https://x'),
+      newDeviceName: 'Test',
+      newDeviceID: DeviceId('TEST'),
+      waitForFirstSync: false,
+    );
+    client.backgroundSync = false;
+    addTearDown(client.dispose);
+    await client.handleSync(
+      SyncUpdate(
+        nextBatch: 'a',
+        accountData: [
+          BasicEvent(
+            type: 'm.push_rules',
+            content: {
+              'global': {
+                'underride': [
+                  {
+                    'rule_id': '.m.rule.message',
+                    'default': true,
+                    'enabled': true,
+                    'conditions': [
+                      {
+                        'kind': 'event_match',
+                        'key': 'type',
+                        'pattern': 'm.room.message',
+                      },
+                    ],
+                    'actions': ['notify'],
+                  },
+                ],
+              },
+            },
+          ),
+        ],
+      ),
+    );
+    await room('neu', at: 3000, count: 2);
+    await room('gelesen', at: 2000);
+    final marked = await room('markiert', at: 1000);
+    marked.roomAccountData['m.marked_unread'] = BasicEvent(
+      type: 'm.marked_unread',
+      content: {'unread': true},
+    );
+    expect((build()['unread'] as Map)['times'], {
+      'home_widget_test|!neu:x': 3000,
+      'home_widget_test|!markiert:x': null,
     });
   });
 

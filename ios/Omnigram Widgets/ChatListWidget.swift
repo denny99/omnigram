@@ -14,7 +14,8 @@ struct ChatListWidget: Widget {
         AppIntentConfiguration(
             kind: "ChatList",
             intent: ChatListConfiguration.self,
-            provider: HomeWidgetConfiguredProvider { snapshot, configuration, family in
+            provider: HomeWidgetConfiguredProvider(refreshing: .unread) {
+                snapshot, configuration, family in
                 snapshot.chats(in: configuration.filter?.id).chats
                     .prefix(ChatListContent.maxRows(family)).flatMap(\.imageSources)
             }

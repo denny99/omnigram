@@ -40,6 +40,7 @@ extension HomeWidgetEntry {
     /// danach: Wer eben angefangen hat zu spielen, hätte sonst keins.
     static func load(
         in context: TimelineProviderContext, refreshing section: HomeWidgetRefresh.Section,
+        avatarSize: CGFloat = HomeWidgetImages.avatarSize,
         images: (HomeWidgetSnapshot, WidgetFamily) -> [HomeWidgetImages.Source]
     ) async -> HomeWidgetEntry {
         guard let store = HomeWidgetStore() else {
@@ -47,9 +48,13 @@ extension HomeWidgetEntry {
         }
         var snapshot = try? store.load()
         if let stored = snapshot {
-            snapshot = await HomeWidgetRefresh().refresh(section, of: stored)
+            let fresh = await HomeWidgetRefresh().refresh(section, of: stored)
+            if fresh.reads != stored.reads { store.save(fresh.reads) }
+            snapshot = fresh
         }
-        return HomeWidgetEntry(snapshot, from: store, in: context, images: images)
+        return HomeWidgetEntry(
+            snapshot, from: store, in: context, avatarSize: avatarSize, images: images
+        )
     }
 
     private init(
@@ -66,11 +71,10 @@ extension HomeWidgetEntry {
         )
     }
 
-    var nextReload: Date { nextReload(minutes: 30) }
-
     /// Nicht lesbar ist der Snapshot nur bis zum ersten Entsperren.
-    func nextReload(minutes: Double) -> Date {
-        date.addingTimeInterval((snapshot == nil ? 1 : minutes) * 60)
+    func nextReload(_ section: HomeWidgetRefresh.Section? = nil) -> Date {
+        let minutes = snapshot.map { section?.reloadMinutes($0, now: date) ?? 30 } ?? 1
+        return date.addingTimeInterval(minutes * 60)
     }
 }
 
@@ -97,14 +101,13 @@ struct HomeWidgetProvider: TimelineProvider {
     ) {
         guard let refreshing else {
             let entry = HomeWidgetEntry.load(in: context, images: images)
-            return completion(timeline(entry, policy: .after(entry.nextReload)))
+            return completion(timeline(entry, policy: .after(entry.nextReload())))
         }
         Task {
             let entry = await HomeWidgetEntry.load(
                 in: context, refreshing: refreshing, images: images
             )
-            let next = entry.nextReload(minutes: refreshing.reloadMinutes)
-            completion(timeline(entry, policy: .after(next)))
+            completion(timeline(entry, policy: .after(entry.nextReload(refreshing))))
         }
     }
 
@@ -158,14 +161,14 @@ struct HomeWidgetConfiguredProvider<Intent: WidgetConfigurationIntent>: AppInten
     ) async -> Timeline<HomeWidgetConfiguredEntry<Intent>> {
         guard let refreshing else {
             let entry = await snapshot(for: configuration, in: context)
-            return timeline(entry, reload: entry.base.nextReload)
+            return timeline(entry, reload: entry.base.nextReload())
         }
-        let base = await HomeWidgetEntry.load(in: context, refreshing: refreshing) {
-            images($0, configuration, $1)
-        }
+        let base = await HomeWidgetEntry.load(
+            in: context, refreshing: refreshing, avatarSize: avatarSize
+        ) { images($0, configuration, $1) }
         return timeline(
             HomeWidgetConfiguredEntry(base: base, configuration: configuration),
-            reload: base.nextReload(minutes: refreshing.reloadMinutes)
+            reload: base.nextReload(refreshing)
         )
     }
 

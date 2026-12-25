@@ -12,7 +12,7 @@ struct UnreadWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(
             kind: "Unread",
-            provider: HomeWidgetProvider { _, _ in [] }
+            provider: HomeWidgetProvider(refreshing: .unread) { _, _ in [] }
         ) { entry in
             HomeWidgetFrame(entry: entry) { snapshot in
                 UnreadContent(snapshot: snapshot)

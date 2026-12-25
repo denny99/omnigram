@@ -65,6 +65,8 @@ struct HomeWidgetRequest: Hashable {
         case state(room: String, type: String)
         /// Zustand einer Bridge über ihre Provisioning-API.
         case whoami(slug: String)
+        /// Was ungelesen ist (HomeWidgetReads.swift).
+        case notifications
     }
 
     let client: String
@@ -84,6 +86,9 @@ struct HomeWidgetRequest: Hashable {
         case .whoami(let slug):
             path += "/_matrix/provision/\(encode(slug))/v3/whoami"
             url.percentEncodedQuery = "user_id=\(encode(account.userId))"
+        case .notifications:
+            path += "/_matrix/client/v3/notifications"
+            url.percentEncodedQuery = "limit=\(HomeWidgetNotifications.limit)"
         }
         url.percentEncodedPath = path
         return url.url
@@ -105,13 +110,20 @@ struct HomeWidgetRefresh {
 
     /// Der Abschnitt des Snapshots, den ein Widget frisch braucht.
     enum Section {
-        case gaming, networks, table, home
+        /// `table` samt dem, was in den Runden ungelesen ist.
+        case gaming, networks, table, home, unread
 
-        /// Das System erlaubt einem Widget nur einige Dutzend am Tag.
-        var reloadMinutes: Double {
+        /// Wann das Widget wieder fragt. Das System erlaubt ihm nur einige
+        /// Dutzend Mal am Tag.
+        func reloadMinutes(_ snapshot: HomeWidgetSnapshot, now: Date) -> Double {
             switch self {
-            case .gaming, .table: 15
-            case .networks, .home: 30
+            case .gaming, .table: return 15
+            case .networks, .home: return 30
+            case .unread:
+                // Was gerade kam, liest man oft bald auf einem anderen Gerät.
+                let newest = snapshot.unread.known.values
+                    .flatMap { [$0.latest].compactMap { $0 } + $0.pushes }.max() ?? 0
+                return now.timeIntervalSince1970 - Double(newest) / 1000 < 60 * 60 ? 10 : 30
             }
         }
     }
@@ -250,8 +262,12 @@ extension HomeWidgetSnapshot {
     /// Was für `section` zu fragen ist. Bei `counts` zeigen die Widgets nur
     /// noch die Netze, für den Rest gäbe es auch nichts zu fragen.
     func requests(for section: HomeWidgetRefresh.Section) -> [HomeWidgetRequest] {
-        guard state == .ready, privacy != .counts || section == .networks else { return [] }
+        guard state == .ready, privacy != .counts || section == .networks || section == .unread
+        else { return [] }
         switch section {
+        case .unread:
+            return Set(unread.known.keys.compactMap { $0.split(separator: "|").first }).sorted()
+                .map { HomeWidgetRequest(client: String($0), target: .notifications) }
         case .gaming:
             guard let gaming else { return [] }
             return gaming.voice.map(\.request)
@@ -263,7 +279,7 @@ extension HomeWidgetSnapshot {
             return tables.filter { $0.kind == .stage }.prefix(Self.maxTables).flatMap { table in
                 [StateType.marker, StateType.status, StateType.spotlight, StateType.table]
                     .map(table.request)
-            }
+            } + (tables.contains { $0.unread > 0 } ? requests(for: .unread) : [])
         case .home:
             return [home?.request].compactMap { $0 }
         }
@@ -274,9 +290,11 @@ extension HomeWidgetSnapshot {
     ) -> HomeWidgetSnapshot {
         var result = self
         switch section {
+        case .unread: result = applyingReads(answers, now: now)
         case .gaming: result.gaming?.apply(answers, now: now)
         case .networks: result.networks = networks.compactMap { $0.applying(answers, now: now) }
         case .table:
+            result = applyingReads(answers, now: now)
             result.table?.apply(answers, maxHeroes: Self.maxHeroes)
             for index in tables.indices {
                 result.tables[index].apply(answers, maxHeroes: Self.maxHeroes)
@@ -285,6 +303,15 @@ extension HomeWidgetSnapshot {
         case .home: result.home?.apply(answers, now: now)
         }
         return result
+    }
+
+    private func applyingReads(_ answers: HomeWidgetAnswers, now: Int) -> HomeWidgetSnapshot {
+        applying(
+            requests(for: .unread).reduce(into: [:]) { reads, request in
+                guard let answer: HomeWidgetNotifications = answers.decode(request) else { return }
+                reads.merge(self.reads(in: answer, client: request.client, now: now)) { $1 }
+            }
+        )
     }
 }
 

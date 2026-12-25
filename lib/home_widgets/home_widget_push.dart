@@ -317,6 +317,8 @@ Map<String, Object?> applyHomeWidgetRead(
       'chats': after.isEmpty ? 0 : max(0, count),
       'mentions': after.isEmpty ? 0 : unread['mentions'],
       'rooms': after,
+      'times': {...?unread['times'] as Map?}
+        ..removeWhere((key, _) => read(key as String)),
     },
     'chats': chats.map(cleared).toList(),
     'people': _rows(snapshot['people']).map(cleared).toList(),

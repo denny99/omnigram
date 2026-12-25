@@ -162,6 +162,11 @@ HomeWidgetSnapshot buildHomeWidgetSnapshot({
       for (final entry in unreadEntries)
         for (final room in entry.rooms) '${entry.client.clientName}|${room.id}',
     ]..sort(),
+    'times': {
+      for (final entry in unreadEntries)
+        for (final room in entry.rooms.where(countsAsUnreadChat))
+          '${entry.client.clientName}|${room.id}': _notifiedAt(room),
+    },
   };
 
   final builtInFilters = [
@@ -340,6 +345,22 @@ class _Entry {
     bytes: person?.thumbnail,
     mxc: person?.avatarUrl ?? previewRoom.avatar,
   );
+}
+
+/// Zeit der letzten Nachricht von [room], wenn der Server sie als ungelesene
+/// Mitteilung führt: Führt er sie nicht mehr, ist der Raum gelesen (Widgets auf
+/// dem iPhone). Sonst null, etwa bei „als ungelesen markiert“.
+int? _notifiedAt(Room room) {
+  final last = room.lastEvent;
+  if (last == null ||
+      room.markedUnread ||
+      room.notificationCount == 0 ||
+      !room.client.isLogged()) {
+    return null;
+  }
+  return room.client.pushruleEvaluator.match(last).notify
+      ? last.originServerTs.millisecondsSinceEpoch
+      : null;
 }
 
 /// Was die Chatliste ohne Filter zeigt (`ChatListController.filteredRooms`).

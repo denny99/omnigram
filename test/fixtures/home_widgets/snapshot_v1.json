@@ -94,7 +94,14 @@
       "omnigram|!signal-kim:example.org",
       "omnigram|!signal-mara:example.org",
       "omnigram|!wa-mara:example.org"
-    ]
+    ],
+    "times": {
+      "omnigram|!claude1:example.org": 1766692320000,
+      "omnigram|!gruppe:example.org": 1766692080000,
+      "omnigram|!mail1:example.org": 1766685000000,
+      "omnigram|!signal-kim:example.org": null,
+      "omnigram|!wa-mara:example.org": 1766692620000
+    }
   },
   "filters": [
     {

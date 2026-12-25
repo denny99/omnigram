@@ -104,7 +104,12 @@ void main() {
     expect((both['unread'] as Map)['chats'], 4);
 
     final all = applyHomeWidgetRead(snapshot, 'omnigram', (_) => true);
-    expect(all['unread'], {'chats': 0, 'mentions': 0, 'rooms': isEmpty});
+    expect(all['unread'], {
+      'chats': 0,
+      'mentions': 0,
+      'rooms': isEmpty,
+      'times': isEmpty,
+    });
 
     expect(
       applyHomeWidgetRead(snapshot, 'omnigram-2', (_) => true),

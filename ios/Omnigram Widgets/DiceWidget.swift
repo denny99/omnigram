@@ -130,7 +130,7 @@ private struct DiceProvider: AppIntentTimelineProvider {
         // nur, falls der Snapshot noch gesperrt war.
         return Timeline(
             entries: [entry],
-            policy: entry.base.snapshot == nil ? .after(entry.base.nextReload) : .never
+            policy: entry.base.snapshot == nil ? .after(entry.base.nextReload()) : .never
         )
     }
 }

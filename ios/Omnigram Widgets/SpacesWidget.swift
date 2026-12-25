@@ -15,7 +15,7 @@ struct SpacesWidget: Widget {
             kind: "Spaces",
             intent: SpacesConfiguration.self,
             provider: HomeWidgetConfiguredProvider(
-                avatarSize: HomeWidgetTile.maxAvatarSize
+                avatarSize: HomeWidgetTile.maxAvatarSize, refreshing: .unread
             ) { snapshot, configuration, family in
                 configuration.tiles(snapshot, family).compactMap(\.avatar.source)
             }

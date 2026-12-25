@@ -21,14 +21,6 @@ extension HomeWidgetSnapshot.Table {
     static let allId = "all"
 }
 
-extension HomeWidgetSnapshot.Row {
-    /// Zählt die Zeile sicher als ungelesener Chat? Ein Push erhöht auch den
-    /// Zähler eines stummen Chats, den die App nicht mitzählt. Einen von Hand
-    /// als ungelesen markierten stummen Chat zählt sie, das sieht man der Zeile
-    /// aber nicht an.
-    var countsAsUnread: Bool { unread > 0 && (!muted || mention) }
-}
-
 extension HomeWidgetSnapshot {
 
     struct FilteredChats {

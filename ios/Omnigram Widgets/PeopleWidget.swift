@@ -15,7 +15,7 @@ struct PeopleWidget: Widget {
             kind: "People",
             intent: PeopleConfiguration.self,
             provider: HomeWidgetConfiguredProvider(
-                avatarSize: HomeWidgetTile.maxAvatarSize
+                avatarSize: HomeWidgetTile.maxAvatarSize, refreshing: .unread
             ) { snapshot, configuration, family in
                 configuration.rows(snapshot, family).flatMap(\.imageSources)
             }

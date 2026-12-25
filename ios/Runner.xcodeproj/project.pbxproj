@@ -131,6 +131,7 @@
 		D61D0A0F2F20000000000001 /* Exceptions for "Omnigram Widgets" folder in "Notification Service Extension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				HomeWidgetReads.swift,
 				HomeWidgetStore.swift,
 			);
 			target = C14695512E642D400075F2F7 /* Notification Service Extension */;
@@ -139,6 +140,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				HomeWidgetOpenIntent.swift,
+				HomeWidgetReads.swift,
 				HomeWidgetStore.swift,
 				HomeWidgetTable.swift,
 				TableActivityAttributes.swift,

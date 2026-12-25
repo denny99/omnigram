@@ -42,6 +42,10 @@ class HomeWidgetWriter {
   final _failedAvatars = <String, DateTime>{};
 
   File get _snapshot => File(p.join(directory.path, 'snapshot.json'));
+
+  /// Was die Widgets auf dem iPhone selbst als gelesen erkannt haben. Mit jedem
+  /// neuen Stand der App überholt.
+  File get _reads => File(p.join(directory.path, 'reads.json'));
   Directory get _avatars => Directory(p.join(directory.path, 'avatars'));
   Directory get _logos => Directory(p.join(directory.path, 'logos'));
   Directory get _pushes => Directory(p.join(directory.path, 'pushes'));
@@ -75,6 +79,7 @@ class HomeWidgetWriter {
     }
     await _copyLogos(json);
     await _replace(_snapshot, utf8.encode(jsonEncode(json)));
+    if (await _reads.exists()) await _delete(_reads);
     _written = content;
     _writtenAt = now;
     await reload();
