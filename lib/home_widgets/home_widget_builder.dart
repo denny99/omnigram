@@ -27,6 +27,7 @@ import 'package:matrix/matrix.dart';
 import 'home_widget_link.dart';
 import 'home_widget_privacy.dart';
 import 'home_widget_sections.dart';
+import 'home_widget_tables.dart';
 
 /// So viele Chats stehen je Filter im Snapshot; das größte Widget zeigt
 /// weniger. Je Filter, damit „E-Mail“ oder ein Space nicht leer bleibt, nur
@@ -111,7 +112,8 @@ typedef HomeWidgetAccount = ({Client client, PersonChatIndex index});
 /// Baut den Snapshot. Ohne [accounts] ist niemand angemeldet.
 ///
 /// Was [privacy] verbietet, steht gar nicht erst drin. [networks] und
-/// [reminder] holt der Aufrufer, sie stehen nicht in den Räumen.
+/// [reminder] holt der Aufrufer, sie stehen nicht in den Räumen, ebenso
+/// [chatTables], dafür muss er den Verlauf lesen.
 HomeWidgetSnapshot buildHomeWidgetSnapshot({
   required List<HomeWidgetAccount> accounts,
   required L10n l10n,
@@ -121,6 +123,7 @@ HomeWidgetSnapshot buildHomeWidgetSnapshot({
   required DateTime now,
   List<Map<String, Object?>> networks = const [],
   Map<String, Object?>? reminder,
+  List<HomeWidgetChatTable> chatTables = const [],
 }) {
   final base = {
     'locale': l10n.localeName,
@@ -179,6 +182,7 @@ HomeWidgetSnapshot buildHomeWidgetSnapshot({
       'networks': networks,
       'reminder': reminder,
       'gaming': null,
+      'tables': const <Object>[],
       'table': null,
       'home': null,
     });
@@ -214,6 +218,13 @@ HomeWidgetSnapshot buildHomeWidgetSnapshot({
       });
     }
   }
+
+  final tables = homeWidgetTables(
+    accounts,
+    chatTables,
+    l10n,
+    withText: privacy == HomeWidgetPrivacy.full,
+  );
 
   final shown = <_Entry>{
     ...entries.take(homeWidgetChatsPerFilter),
@@ -271,7 +282,9 @@ HomeWidgetSnapshot buildHomeWidgetSnapshot({
       'networks': networks,
       'reminder': reminder,
       'gaming': homeWidgetGaming(accounts, l10n, now, avatar),
-      'table': homeWidgetTable(accounts, l10n),
+      'tables': tables,
+      // Der Tisch für die Live-Anzeige: nur einer mit Werten.
+      'table': tables.firstWhereOrNull((t) => t['kind'] == 'stage'),
       'home': homeWidgetHome(
         accounts,
         withText: privacy == HomeWidgetPrivacy.full,
@@ -553,6 +566,8 @@ Map<String, String> homeWidgetStrings(L10n l10n) => {
   'gaming': l10n.homeWidgetGaming,
   'networks': l10n.homeWidgetNetworks,
   'table': l10n.homeWidgetTable,
+  'tables': l10n.homeWidgetTables,
+  'offer': l10n.homeWidgetOffer,
   'dice': l10n.homeWidgetDice,
   'home': l10n.networkHome,
   'newChat': l10n.newChat,

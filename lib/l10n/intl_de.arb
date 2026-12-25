@@ -3690,5 +3690,7 @@
     "homeWidgetPrivacyCounts": "Nur Zahlen",
     "homeWidgetPrivacyLocked": "Nur Zahlen, weil die App-Sperre an ist",
     "homeWidgetNoSpaces": "Keine Spaces",
-    "homeWidgetGone": "Nicht mehr verfügbar"
+    "homeWidgetGone": "Nicht mehr verfügbar",
+    "homeWidgetTables": "Spieltische",
+    "homeWidgetOffer": "Ihr habt die Wahl"
 }

@@ -29,7 +29,6 @@ abstract final class HomeWidgetStateTypes {
 
 /// So viele Steam-Chats stehen drin; das iPhone fragt jeden einzeln ab.
 const _maxFriends = 20;
-const _maxHeroes = 8;
 
 /// Räume, deren Zustand ein Abschnitt braucht, die das SDK aber noch nicht
 /// aus der Datenbank geladen hat: das Spiel (Thema des Steam-Chats), der
@@ -49,7 +48,7 @@ List<Room> homeWidgetRoomsToLoad(Client client) {
   return {
     ...newest(joined.where(_isSteamChat), _maxFriends),
     ...newest(joined.where(isEmailRoom), 60),
-    ...newest(joined.where(isPresentationRoom), 1),
+    ...newest(joined.where(isPresentationRoom), 3),
     ...joined.where(
       (r) => r.getState(HomeWidgetStateTypes.teamspeakClients) != null,
     ),
@@ -146,67 +145,6 @@ Map<String, Object?>? homeWidgetGaming(
         .map((f) => f.$3)
         .toList(),
     'voice': voice,
-  };
-}
-
-/// Der Präsentationsraum mit der neuesten Nachricht.
-Map<String, Object?>? homeWidgetTable(
-  List<HomeWidgetAccount> accounts,
-  L10n l10n,
-) {
-  final room = accounts
-      .expand((a) => a.client.rooms)
-      .where((r) => r.membership == Membership.join && r.lastEvent != null)
-      .where(isPresentationRoom)
-      .sortedBy((r) => r.lastEvent!.originServerTs)
-      .lastOrNull;
-  if (room == null) return null;
-  Map<String, Object?> state(String type) {
-    final state = room.getState(type);
-    return state != null && isPresenter(room, state.senderId)
-        ? state.content
-        : const {};
-  }
-
-  final table = state(PresentationTypes.table);
-  final spotlight = Spotlight.fromContent(state(PresentationTypes.spotlight));
-  final entries = StatusEntries.fromContent(state(PresentationTypes.status));
-  final doing = table['doing'];
-  return {
-    'title': room.getDisplayNameWithoutBots(MatrixLocals(l10n)),
-    'client': room.client.clientName,
-    'roomId': room.id,
-    'url': HomeWidgetLink.room(room),
-    'updatedAt': room.lastEvent!.originServerTs.millisecondsSinceEpoch,
-    'paused': table['paused'] == true,
-    'doing': doing is String ? doing : '',
-    'spotlight': spotlight.isEmpty
-        ? null
-        : {'who': spotlight.who, 'ask': spotlight.ask},
-    'heroes': [
-      // Die Helden vor den Gegnern.
-      for (final hero in [
-        ...entries.entries.whereNot((e) => e.foe),
-        ...entries.entries.where((e) => e.foe),
-      ].take(_maxHeroes))
-        {
-          'name': hero.name,
-          'foe': hero.foe,
-          'values': [
-            for (final MapEntry(key: label, :value) in hero.values.entries)
-              {
-                'label': label,
-                'value': value,
-                'low':
-                    StatusEntry.lifeLabels.contains(
-                      label.trim().toLowerCase(),
-                    ) &&
-                    StatusEntry.lifeIsLow(value),
-              },
-          ],
-          'conditions': hero.conditions,
-        },
-    ],
   };
 }
 

@@ -45,6 +45,8 @@
     "gaming": "Wer ist da",
     "networks": "Netze",
     "table": "Spieltisch",
+    "tables": "Spieltische",
+    "offer": "Ihr habt die Wahl",
     "dice": "Würfel",
     "home": "Zuhause",
     "newChat": "Neuer Chat",
@@ -579,7 +581,104 @@
       }
     ]
   },
+  "tables": [
+    {
+      "kind": "stage",
+      "unread": 0,
+      "scene": null,
+      "line": null,
+      "offer": null,
+      "title": "Das Ödland",
+      "client": "omnigram",
+      "roomId": "!tisch:example.org",
+      "url": "com.deltastone.chat-dev://widget/room?id=%21tisch%3Aexample.org&client=omnigram",
+      "updatedAt": 1766692740000,
+      "paused": false,
+      "doing": "thinking",
+      "spotlight": {
+        "who": "Brór",
+        "ask": "Wahrnehmung"
+      },
+      "heroes": [
+        {
+          "name": "Brór",
+          "foe": false,
+          "values": [
+            {
+              "label": "HP",
+              "value": "18/22",
+              "low": false
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "name": "Lia",
+          "foe": false,
+          "values": [
+            {
+              "label": "HP",
+              "value": "4/19",
+              "low": true
+            }
+          ],
+          "conditions": [
+            "vergiftet"
+          ]
+        },
+        {
+          "name": "Wolf",
+          "foe": true,
+          "values": [],
+          "conditions": []
+        }
+      ]
+    },
+    {
+      "title": "Der Coup",
+      "kind": "chat",
+      "client": "omnigram",
+      "roomId": "!coup:example.org",
+      "url": "com.deltastone.chat-dev://widget/room?id=%21coup%3Aexample.org&client=omnigram",
+      "updatedAt": 1766691720000,
+      "unread": 2,
+      "paused": false,
+      "doing": "",
+      "spotlight": null,
+      "heroes": [],
+      "scene": "Die Tiefgarage",
+      "line": "Der Wachmann dreht sich um. Was tut ihr?",
+      "offer": {
+        "options": [
+          "Ablenken",
+          "Zum Aufzug rennen",
+          "Den Alarm auslösen"
+        ]
+      }
+    },
+    {
+      "title": "Roadtrip-Horror",
+      "kind": "chat",
+      "client": "omnigram",
+      "roomId": "!roadtrip:example.org",
+      "url": "com.deltastone.chat-dev://widget/room?id=%21roadtrip%3Aexample.org&client=omnigram",
+      "updatedAt": 1766674800000,
+      "unread": 0,
+      "paused": false,
+      "doing": "",
+      "spotlight": null,
+      "heroes": [],
+      "scene": "Meile 47",
+      "line": "Im Rückspiegel geht ein Licht an.",
+      "offer": null
+    }
+  ],
   "table": {
+    "kind": "stage",
+    "unread": 0,
+    "scene": null,
+    "line": null,
+    "offer": null,
     "title": "Das Ödland",
     "client": "omnigram",
     "roomId": "!tisch:example.org",

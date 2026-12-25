@@ -18,6 +18,7 @@ import 'home_widget_builder.dart';
 import 'home_widget_privacy.dart';
 import 'home_widget_push.dart';
 import 'home_widget_sections.dart';
+import 'home_widget_tables.dart';
 import 'home_widget_writer.dart';
 
 /// Hält die Daten der Homescreen-Widgets auf iPhone und Android aktuell
@@ -121,6 +122,9 @@ abstract final class HomeWidgets {
       await _loadStates(homeWidgetRoomsToLoad(client));
     }
     final networks = await _networks(writer, clients, l10n);
+    final chatTables = [
+      for (final client in clients) ...await _chatTables.load(client),
+    ];
     final privacy = HomeWidgetPrivacy.effective(hasAppLock: await hasAppLock());
     HomeWidgetSnapshot build() => buildHomeWidgetSnapshot(
       accounts: accounts,
@@ -130,6 +134,7 @@ abstract final class HomeWidgets {
       dark: FluffyThemes.colorSchemeOf(Brightness.dark, _seed),
       now: DateTime.now(),
       networks: networks,
+      chatTables: chatTables,
       reminder: _reminder(l10n),
     );
 
@@ -151,6 +156,7 @@ abstract final class HomeWidgets {
   }
 
   static const _networksMaxAge = Duration(minutes: 15);
+  static final _chatTables = HomeWidgetChatTables();
   static final _overviews = <String, List<NetworkOverview>>{};
   static DateTime? _networksAt;
 

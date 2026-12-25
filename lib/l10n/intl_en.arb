@@ -7318,5 +7318,13 @@
     "homeWidgetGone": "No longer available",
     "@homeWidgetGone": {
         "description": "Home screen widget: the chosen person or space does not exist any more"
+    },
+    "homeWidgetTables": "Game tables",
+    "@homeWidgetTables": {
+        "description": "Title of the home screen widget that lists several pen and paper rounds"
+    },
+    "homeWidgetOffer": "Your choice",
+    "@homeWidgetOffer": {
+        "description": "Home screen widget: the game master offered choices and nobody has answered yet"
     }
 }

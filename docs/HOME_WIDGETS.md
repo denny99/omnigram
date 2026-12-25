@@ -54,13 +54,14 @@ birthdays      [ Geburtstag ]       nächste zuerst
 networks       [ Netz ]
 reminder       { title, time } | null
 gaming         { updatedAt, friends: [ Freund ], voice: [ Kanal ] } | null
-table          Spieltisch | null
+tables         [ Spieltisch ]       alle Runden, neueste zuerst
+table          Spieltisch | null    der neueste mit kind "stage", nur für die Live-Anzeige
 home           Zuhause | null
 ```
 
 ### `privacy`
 
-| Wert | Zeilen, Personen, Spaces, Geburtstage, gaming, table | `preview` | home |
+| Wert | Zeilen, Personen, Spaces, Geburtstage, gaming, tables, table | `preview` | home |
 |---|---|---|---|
 | `full` | ja | ja | ja |
 | `names` | ja | immer `null` | ohne `notice.text` |
@@ -112,11 +113,22 @@ die Provisioning-API oder `null` (Discord, Google Chat: nur gespeicherter Stand,
   Unter Android öffnet das Widget TeamSpeak direkt. Auf dem iPhone geht ein `Link` immer an Omnigram, dort öffnet die
   Zeile den Chat mit dem Beitreten-Knopf.
 
-### Spieltisch (`table`)
+### Spieltisch (`tables`, `table`)
 
-`title`, `client`, `roomId`, `url`, `updatedAt`, `paused`, `doing` (wie in `PRESENTATION_EVENTS.md`, Text dazu in
-`strings["doing.<wert>"]`), `spotlight` `{ who, ask }` oder `null`, `heroes`
-`[ { name, foe, values: [ { label, value, low } ], conditions } ]`.
+| Feld | |
+|---|---|
+| `kind` | `stage`: eigener Raum der D&D-Bridge, mit Werten. `chat`: Runde in der Gruppe eines anderen Netzes (Signal, WhatsApp …), dort gibt es nur, was geschrieben steht |
+| `title`, `client`, `roomId`, `url` | wie bei einer Zeile |
+| `updatedAt` | letzte Nachricht im Raum |
+| `unread` | ungelesene Nachrichten, 0 = gelesen |
+| `paused`, `doing` | wie in `PRESENTATION_EVENTS.md`, Text zu `doing` in `strings["doing.<wert>"]`; bei `chat` immer `false`, `""` |
+| `spotlight` | `{ who, ask }` oder `null`; bei `chat` immer `null` |
+| `heroes` | `[ { name, foe, values: [ { label, value, low } ], conditions } ]`; bei `chat` leer |
+| `scene` | Titel des letzten Szenenbilds oder `null`; bei `stage` immer `null` |
+| `line` | das Letzte, was die Spielleitung schrieb, eine Zeile, oder `null`; bei einem Angebot die Frage |
+| `offer` | `{ options }`: Die Spielleitung wartet auf eine Wahl (`strings.offer`), noch hat niemand geantwortet. Bei `names` sind `options` leer |
+
+Woran die App eine Runde in einer fremden Gruppe erkennt, steht in `lib/presentation/foreign_table.dart`.
 
 **Live-Anzeige:** Aus `table` entsteht auf dem iPhone eine Live Activity (`TableActivities.swift`, Regeln in
 `TableActivityState.swift`), unter Android eine laufende Mitteilung (`HomeWidgetTableNotification.kt`, Regeln in
@@ -196,7 +208,10 @@ Zeit darin.
    Zeile dazu (Schlüssel `<client>|<roomId>`, ohne Bild, ohne Filter). `unread.chats` steigt um 1, wenn der Raum weder
    in `unread.rooms` steht noch schon durch einen anderen Nachtrag zählt.
 6. `chats` danach neu sortieren, neueste zuerst. `people` bekommt dieselben Werte, behält aber seine Reihenfolge.
-7. Kommt die Nachricht aus dem Raum des Spieltischs, wird ihre Zeit zu `table.updatedAt`.
+7. Kommt eine Nachricht aus dem Raum eines Spieltischs (`tables` und `table`) und ist sie neuer als `updatedAt`: Ihre
+   Zeit wird `updatedAt`, `unread + 1` je Nachricht, `offer` wird `null` (jede Nachricht beantwortet das Angebot oder
+   löst es ab). Beginnt `preview` mit `SL: `, wird der Rest zu `line`; es gilt die neueste solche Nachricht. Danach
+   `tables` neu sortieren.
 
 Die App löscht beim Schreiben jeden Nachtrag, dessen Raum sie mit mindestens dieser Zeit kennt, und alles, was älter
 als einen Tag ist.
@@ -212,7 +227,7 @@ Das Widget darf mit den Zugangsdaten aus dem Schlüsselbund (`client_data_<konto
 aus dem Snapshot mit `strings.updated`.
 
 - Steam: `GET /_matrix/client/v3/rooms/<raum>/state/m.room.topic`, höchstens 20 Räume.
-- TeamSpeak und Zuhause: die State-Events unten, Spieltisch: `com.deltastone.presentation.status`, `.spotlight`,
+- TeamSpeak und Zuhause: die State-Events unten, Spieltische mit `kind` `stage`: `com.deltastone.presentation.status`, `.spotlight`,
   `.table`. Mit `?format=event`, denn der Absender muss stimmen: der Bot der Bridge, am Spieltisch der Absender des
   Raum-Markers `com.deltastone.presentation`.
 - Netze: `GET /_matrix/provision/<slug>/v3/whoami?user_id=…`, nur mit `slug`.

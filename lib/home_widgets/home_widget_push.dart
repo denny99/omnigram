@@ -7,6 +7,7 @@ library;
 import 'dart:math';
 
 import 'package:collection/collection.dart';
+import 'package:fluffychat/presentation/foreign_table.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 
 import 'home_widget_link.dart';
@@ -161,22 +162,45 @@ Map<String, Object?> applyHomeWidgetPushes(
     });
   }
 
-  // Die Live-Anzeige des Spieltischs endet eine Stunde nach der letzten
-  // Nachricht dort.
-  var table = snapshot['table'];
-  if (table case final Map old) {
+  Map<String, Object?> atTable(Map old) {
     final since = old['updatedAt'] as int? ?? 0;
-    final newest = [
-      since,
-      for (final push in pushes)
-        if (push.client == old['client'] && push.roomId == old['roomId'])
-          push.time,
-    ].max;
-    if (newest > since) {
-      table = {...old, 'updatedAt': newest};
-      changed = true;
-    }
+    final news = pushes
+        .where(
+          (push) =>
+              push.client == old['client'] &&
+              push.roomId == old['roomId'] &&
+              push.time > since,
+        )
+        .sortedBy<num>((push) => push.time);
+    if (news.isEmpty) return Map<String, Object?>.from(old);
+    changed = true;
+    final next = {
+      ...old.cast<String, Object?>(),
+      'updatedAt': news.last.time,
+      'unread': (old['unread'] as int? ?? 0) + news.length,
+      // Jede Nachricht beantwortet das Angebot oder löst es ab.
+      'offer': null,
+    };
+    final said = news
+        .map((push) => push.preview)
+        .nonNulls
+        .where(ForeignTable.hasPrefix)
+        .lastOrNull;
+    if (said != null) next['line'] = ForeignTable.strip(said).trim();
+    return next;
   }
+
+  final tables =
+      [
+        for (final table in snapshot['tables'] as List? ?? const [])
+          if (table is Map) atTable(table),
+      ].sorted((a, b) {
+        return (b['updatedAt'] as int? ?? 0).compareTo(
+          a['updatedAt'] as int? ?? 0,
+        );
+      });
+  // Die Live-Anzeige endet eine Stunde nach der letzten Nachricht am Tisch.
+  final live = snapshot['table'];
 
   final newPeople = [for (final row in people) updated(row) ?? row];
   if (!changed) return snapshot;
@@ -197,7 +221,8 @@ Map<String, Object?> applyHomeWidgetPushes(
     'chats': newChats,
     'people': newPeople,
     'spaces': _countInSpaces(snapshot, nowUnread, 1),
-    'table': table,
+    'tables': tables,
+    'table': live is Map ? atTable(live) : null,
   };
 }
 
@@ -279,5 +304,11 @@ Map<String, Object?> applyHomeWidgetRead(
     'chats': chats.map(cleared).toList(),
     'people': _rows(snapshot['people']).map(cleared).toList(),
     'spaces': _countInSpaces(snapshot, done, -1),
+    'tables': [
+      for (final table in _rows(snapshot['tables']))
+        table['client'] == client && isRead(table['roomId'] as String)
+            ? {...table, 'unread': 0}
+            : table,
+    ],
   };
 }

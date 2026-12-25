@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:fluffychat/home_widgets/home_widget_builder.dart';
 import 'package:fluffychat/home_widgets/home_widget_sections.dart';
+import 'package:fluffychat/home_widgets/home_widget_tables.dart';
 import 'package:fluffychat/l10n/l10n_de.dart';
 import 'package:fluffychat/networks/network_accounts.dart';
 import 'package:fluffychat/networks/teamspeak_join_button.dart';
@@ -155,7 +156,13 @@ void main() {
     state(table, PresentationTypes.table, {
       'paused': true,
     }, sender: '@mallory:x');
-    final json = homeWidgetTable(accounts(), l10n)!;
+    final json = homeWidgetTables(
+      accounts(),
+      const [],
+      l10n,
+      withText: true,
+    ).single;
+    expect(json['kind'], 'stage');
     expect(json['title'], 'Das Ödland');
     expect(json['paused'], isFalse);
     expect(json['spotlight'], {'who': 'Lia', 'ask': 'Wahrnehmung'});
@@ -167,6 +174,60 @@ void main() {
     ]);
     expect(keys(json), keys(fixture['table']));
     expect(keys(heroes.first), keys(first(fixture['table']['heroes'])));
+  });
+
+  test('Runde in einer fremden Gruppe: Szene, Angebot, letzte Worte', () async {
+    final coup = room('Der Coup', at: 9000);
+    await coup.postLoad();
+    const gm = '@dndstudio_gm:x';
+    var id = 0;
+    Event event(String sender, Map<String, Object?> content) => Event(
+      type: EventTypes.Message,
+      content: content,
+      eventId: EventId('\$e${id++}'),
+      senderId: UserId(sender),
+      originServerTs: DateTime.fromMillisecondsSinceEpoch(9000),
+      room: coup,
+    );
+    Event text(String sender, String body) =>
+        event(sender, {'msgtype': 'm.text', 'body': body});
+    final scene = event(gm, {
+      'msgtype': 'm.image',
+      'body': 'Die Tiefgarage',
+      'filename': 'bild.png',
+    });
+    final offer = text(
+      gm,
+      'Der Wachmann dreht sich um.\n\n1. Ablenken\n2. Rennen\n'
+      '(Zahl oder eigene Worte)',
+    );
+    // Neueste zuerst.
+    Map<String, Object?> table(List<Event> events, {bool withText = true}) =>
+        homeWidgetTables(
+          accounts(),
+          [HomeWidgetChatTable.of(coup, events)],
+          l10n,
+          withText: withText,
+        ).single;
+
+    final open = table([offer, scene]);
+    expect(open['kind'], 'chat');
+    expect(open['scene'], 'Die Tiefgarage');
+    expect(open['line'], 'Der Wachmann dreht sich um.');
+    expect(open['offer'], {
+      'options': ['Ablenken', 'Rennen'],
+    });
+    expect(keys(open), keys((fixture['tables'] as List)[1]));
+
+    // Beantwortet: kein Angebot mehr, aber die Frage bleibt das Letzte.
+    final answered = table([text('@signal_lukas:x', '2'), offer, scene]);
+    expect(answered['offer'], isNull);
+    expect(answered['line'], 'Der Wachmann dreht sich um.');
+
+    final names = table([offer, scene], withText: false);
+    expect(names['title'], 'Der Coup');
+    expect((names['scene'], names['line']), (null, null));
+    expect(names['offer'], {'options': isEmpty});
   });
 
   test('Zuhause: Werte vom Bot, Meldung ohne Text bei „Nur Namen“', () async {

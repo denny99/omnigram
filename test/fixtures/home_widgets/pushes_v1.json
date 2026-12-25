@@ -80,19 +80,61 @@
       "time": 1766692770000,
       "title": "Das Ödland",
       "preview": "kennt die App schon"
+    },
+    {
+      "version": 1,
+      "client": "omnigram",
+      "roomId": "!coup:example.org",
+      "eventId": "$neu9",
+      "time": 1766693280000,
+      "title": "Der Coup",
+      "preview": "Lukas: 2"
+    },
+    {
+      "version": 1,
+      "client": "omnigram",
+      "roomId": "!coup:example.org",
+      "eventId": "$neu10",
+      "time": 1766693340000,
+      "title": "Der Coup",
+      "preview": "SL: Der Aufzug ruckt an."
     }
   ],
   "expected": {
+    "tables": [
+      [
+        "Der Coup",
+        1766693340000,
+        4,
+        "Der Aufzug ruckt an.",
+        false
+      ],
+      [
+        "Das Ödland",
+        1766692770000,
+        1,
+        null,
+        false
+      ],
+      [
+        "Roadtrip-Horror",
+        1766674800000,
+        0,
+        "Im Rückspiegel geht ein Licht an.",
+        false
+      ]
+    ],
     "tableUpdatedAt": 1766692770000,
     "spaces": {
       "omnigram|!familie:example.org": 2,
       "omnigram|!verein:example.org": 1
     },
     "unread": {
-      "chats": 9,
+      "chats": 10,
       "mentions": 1
     },
     "order": [
+      "omnigram|!coup:example.org",
       "omnigram|whatsapp_491700000009:example.org",
       "omnigram|!neu:example.org",
       "omnigram|!stumm:example.org",
