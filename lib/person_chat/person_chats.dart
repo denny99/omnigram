@@ -544,6 +544,7 @@ class PersonChats {
     await client.accountDataLoading;
     _ready = true;
     rebuild();
+    unawaited(membersLoaded);
     ContactBook.loaded.addListener(rebuild);
     ContactBook.watchChanges();
     SteamFriends.changed.addListener(rebuild);
@@ -560,6 +561,43 @@ class PersonChats {
       // Kein Adressbuch auf dieser Plattform: dann eben ohne.
       Logs().v('Personen-Chats ohne Adressbuch', e);
     }
+  }
+
+  /// Fertig, wenn Namen und Bilder der Gegenüber aus der Datenbank da sind.
+  late final Future<void> membersLoaded = _loadMembers();
+
+  /// Nach einem Start kennt das SDK die Mitglieder eines Raums erst, wenn man
+  /// ihn öffnet oder jemand schreibt. Bis dahin stünde „Signal 1234…“ in
+  /// „Neuer Chat“ und in den Homescreen-Widgets, und Gruppen fehlte das Netz.
+  Future<void> _loadMembers() async {
+    await client.roomsLoading;
+    await client.accountDataLoading;
+    var loaded = false;
+    final rooms = client.rooms
+        .where((r) => r.lastEvent != null && !r.isSpace)
+        .sortedBy((r) => r.lastEvent!.originServerTs)
+        .reversed
+        .take(300);
+    for (final room in rooms) {
+      final ids = <String>{
+        ?room.directChatMatrixID,
+        ...?room.summary.mHeroes,
+        ?room.lastEvent?.senderId,
+      }..remove(client.userID);
+      for (final id in ids) {
+        if (room.getState(EventTypes.RoomMember, id) != null) continue;
+        // Nur aus der Datenbank: Hunderte Anfragen an den Server beim Start
+        // wären zu viel.
+        final user = await room.requestUser(
+          UserId(id),
+          ignoreErrors: true,
+          requestState: false,
+          requestProfile: false,
+        );
+        loaded |= user != null;
+      }
+    }
+    if (loaded) rebuild();
   }
 
   final _previewRequested = <String>{};

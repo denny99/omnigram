@@ -106,6 +106,14 @@ class _ContactsPageState extends State<ContactsPage> {
     NetworkReach.changed.addListener(_onReach);
     SteamFriends.changed.addListener(_onSteam);
     unawaited(SteamFriends.refresh(_client));
+    // Nach einem Kaltstart kommen die Namen erst aus der Datenbank.
+    unawaited(
+      PersonChats.of(_client).membersLoaded.then((_) {
+        if (!mounted) return;
+        setState(_rebuild);
+        _sheetTick.value++;
+      }),
+    );
     _syncSub = _client.onSync.stream
         .where((s) => s.hasRoomUpdate || changesContacts(s))
         .rateLimit(const Duration(seconds: 2))
