@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:collection/collection.dart';
+import 'package:fluffychat/home_widgets/home_widget_link.dart';
 import 'package:fluffychat/home_widgets/home_widgets.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/person_chat/delete_on_read_watcher.dart';
@@ -485,6 +486,12 @@ class MatrixState extends State<Matrix> {
     for (final c in widget.clients) {
       _registerSubs(c.clientName);
     }
+    // Messenger: nicht erst in der Chatliste, die es in den Einstellungen der
+    // zweispaltigen Ansicht nicht gibt.
+    HomeWidgets.listen((uri) {
+      final route = homeWidgetRoute(uri);
+      if (route != null) FluffyChatApp.router.go(route);
+    });
   }
 
   void didChangeAppLifecycleState(AppLifecycleState state) {

@@ -257,8 +257,7 @@ abstract final class HomeWidgets {
   }
 
   /// Angetippte Widgets, die nicht über den Router kommen: unter Android,
-  /// wenn die Engine beim Antippen schon ohne Oberfläche lief. Aus dem
-  /// initState der Chatliste, wie AppIconMenu.listen.
+  /// wenn die Engine beim Antippen schon ohne Oberfläche lief.
   static void listen(void Function(Uri uri) open) {
     if (!supported) return;
     void handle(Object? url) {

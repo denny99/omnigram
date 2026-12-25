@@ -12,7 +12,6 @@ import 'package:cross_file/cross_file.dart';
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/contacts/messenger_links.dart';
 import 'package:fluffychat/home_widgets/home_widget_link.dart';
-import 'package:fluffychat/home_widgets/home_widgets.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/networks/bridge_invite_push_rules.dart';
 import 'package:fluffychat/networks/room_display_name.dart';
@@ -379,7 +378,9 @@ class ChatListController extends State<ChatList>
     files.removeWhere(
       (file) =>
           file.path.startsWith(AppConfig.deepLinkPrefix) ||
-          Uri.tryParse(file.path)?.scheme == 'matrix',
+          Uri.tryParse(file.path)?.scheme == 'matrix' ||
+          // Messenger: ein angetipptes Homescreen-Widget.
+          homeWidgetRoute(Uri.tryParse(file.path) ?? Uri()) != null,
     );
     if (files.isEmpty) return;
 
@@ -466,10 +467,6 @@ class ChatListController extends State<ChatList>
     _initReceiveSharingIntent();
     MessengerLinks.listen((url) {
       if (mounted) context.go(url);
-    });
-    HomeWidgets.listen((uri) {
-      final route = homeWidgetRoute(uri);
-      if (mounted && route != null) context.go(route);
     });
     AppIconMenu.listen(
       openRoom: (roomId) {
