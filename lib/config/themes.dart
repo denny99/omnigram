@@ -74,16 +74,20 @@ abstract class FluffyThemes {
   static const Duration animationDuration = Duration(milliseconds: 250);
   static const Curve animationCurve = Curves.easeInOut;
 
+  /// Das Farbschema der App, auch ohne [BuildContext] (Homescreen-Widgets).
+  static ColorScheme colorSchemeOf(Brightness brightness, [Color? seed]) =>
+      ColorScheme.fromSeed(
+        brightness: brightness,
+        seedColor: seed ?? Color(AppSettings.colorSchemeSeedInt.value),
+        dynamicSchemeVariant: DynamicSchemeVariant.rainbow,
+      );
+
   static ThemeData buildTheme(
     BuildContext context,
     Brightness brightness, [
     Color? seed,
   ]) {
-    final colorScheme = ColorScheme.fromSeed(
-      brightness: brightness,
-      seedColor: seed ?? Color(AppSettings.colorSchemeSeedInt.value),
-      dynamicSchemeVariant: DynamicSchemeVariant.rainbow,
-    );
+    final colorScheme = colorSchemeOf(brightness, seed);
     final isColumnMode = FluffyThemes.isColumnMode(context);
     final dividerColor = brightness == Brightness.dark
         ? colorScheme.surfaceContainerHighest

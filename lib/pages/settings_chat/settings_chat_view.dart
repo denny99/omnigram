@@ -6,6 +6,8 @@
 import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
+import 'package:fluffychat/home_widgets/home_widget_privacy_tile.dart';
+import 'package:fluffychat/home_widgets/home_widgets.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/person_chat/disappearing_timer.dart';
 import 'package:fluffychat/person_chat/send_effect_overlay.dart';
@@ -257,6 +259,8 @@ class SettingsChatView extends StatelessWidget {
                     ),
                     onTap: () => _pickDisappearingDefault(context),
                   ),
+                  // Messenger: Homescreen-Widgets (docs/HOME_WIDGETS.md).
+                  if (HomeWidgets.supported) const HomeWidgetPrivacyTile(),
                   // Messenger (Mail): gilt für alle Postfächer, gespeichert in der
                   // Mail-Bridge; klappt auf, sobald sie geantwortet hat.
                   MotionReveal(

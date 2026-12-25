@@ -119,6 +119,10 @@ enum AppSettings<T> {
   // jeder Chat verschlüsselt ist (Bridges); wer nicht will, dass Seite und
   // Homeserver die Links sehen, schaltet es aus.
   linkPreviewsEncrypted<bool>('chat.omnigram.link_previews_encrypted', true),
+  // Messenger: was die Homescreen-Widgets zeigen (full, names, counts); leer =
+  // nicht gewählt, dann entscheidet die App-Sperre
+  // (lib/home_widgets/home_widget_privacy.dart).
+  homeWidgetPrivacy<String>('chat.omnigram.home_widget_privacy', ''),
   // Messenger (Anhang-Vorschau): eigener Konverter-Dienst für Office-Dateien
   // (omnigram-converter); leer = Office-Dateien nur als Text.
   officeConverterUrl<String>('chat.omnigram.office_converter_url', ''),

@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:collection/collection.dart';
+import 'package:fluffychat/home_widgets/home_widgets.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/person_chat/delete_on_read_watcher.dart';
 import 'package:fluffychat/person_chat/person_chats.dart';
@@ -323,6 +324,8 @@ class MatrixState extends State<Matrix> {
     SiriPersons.watch(c);
     // Messenger: Personen und Gruppen als Vorschläge im Teilen-Fenster.
     ShareSuggestions.watch(c);
+    // Messenger: Homescreen-Widgets (docs/HOME_WIDGETS.md).
+    HomeWidgets.watch(c);
     final flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
     if (PlatformInfos.isWeb || PlatformInfos.isDesktop) {
       c.onSync.stream.first.then((s) {
@@ -400,6 +403,7 @@ class MatrixState extends State<Matrix> {
       DeleteOnReadWatcher.of(c).stop();
       SiriPersons.unwatch(c);
       ShareSuggestions.unwatch(c);
+      HomeWidgets.unwatch(c);
     }
   }
 
@@ -489,6 +493,9 @@ class MatrixState extends State<Matrix> {
     if (wasDetached) {
       backgroundPush?.openRoomFromNotification(newActivity: true);
     }
+    // Messenger: Homescreen-Widgets auf den letzten Stand bringen, bevor das
+    // iPhone die App anhält.
+    if (state == AppLifecycleState.hidden) unawaited(HomeWidgets.flush());
     final foreground = state == AppLifecycleState.resumed;
     for (final client in widget.clients) {
       client.syncPresence = state == AppLifecycleState.resumed

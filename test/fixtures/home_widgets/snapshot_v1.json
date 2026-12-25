@@ -1,0 +1,625 @@
+{
+  "version": 1,
+  "generatedAt": 1766692800000,
+  "state": "ready",
+  "privacy": "full",
+  "locale": "de",
+  "colors": {
+    "light": {
+      "background": "#FAF9FF",
+      "surface": "#EEEDF4",
+      "onSurface": "#1A1B20",
+      "onSurfaceVariant": "#44464F",
+      "primary": "#435E91",
+      "onPrimary": "#FFFFFF",
+      "primaryContainer": "#D7E2FF",
+      "onPrimaryContainer": "#2A4678",
+      "error": "#BA1A1A",
+      "onError": "#FFFFFF",
+      "success": "#2E6B27",
+      "warning": "#7A5900",
+      "outlineVariant": "#C4C6D0"
+    },
+    "dark": {
+      "background": "#121318",
+      "surface": "#1E1F25",
+      "onSurface": "#E3E2E9",
+      "onSurfaceVariant": "#C4C6D0",
+      "primary": "#ACC7FF",
+      "onPrimary": "#0F2F60",
+      "primaryContainer": "#2A4678",
+      "onPrimaryContainer": "#D7E2FF",
+      "error": "#FFB4AB",
+      "onError": "#690005",
+      "success": "#95D787",
+      "warning": "#F4BF48",
+      "outlineVariant": "#44464F"
+    }
+  },
+  "strings": {
+    "chats": "Chats",
+    "people": "Personen",
+    "spaces": "Spaces",
+    "unread": "Ungelesen",
+    "birthdays": "Geburtstage",
+    "gaming": "Wer ist da",
+    "networks": "Netze",
+    "table": "Spieltisch",
+    "dice": "Würfel",
+    "home": "Zuhause",
+    "newChat": "Neuer Chat",
+    "noChats": "Keine Chats",
+    "allRead": "Alles gelesen",
+    "hidden": "Namen sind ausgeblendet",
+    "loggedOut": "In Omnigram anmelden",
+    "updated": "Stand {time}",
+    "noPreview": "Neue Nachricht",
+    "noBirthdays": "Keine Geburtstage in Sicht",
+    "turnsAge": "wird {age}",
+    "nobodyPlaying": "Gerade spielt niemand",
+    "voice": "Im Sprachkanal",
+    "connected": "Verbunden",
+    "disconnected": "Getrennt",
+    "unknown": "Unbekannt",
+    "allConnected": "Alles verbunden",
+    "noTable": "Kein Spieltisch",
+    "tablePaused": "Das Spiel ist pausiert",
+    "turn": "{name} ist dran",
+    "doing.speaking": "Spielleitung spricht …",
+    "doing.drawing": "Spielleitung malt ein Bild …",
+    "doing.sound": "Spielleitung macht einen Klang …",
+    "doing.writing": "Spielleitung schreibt …",
+    "doing.reading": "Spielleitung schlägt nach …",
+    "doing.thinking": "Spielleitung denkt nach …",
+    "roll": "Würfeln",
+    "homePv": "PV",
+    "homeBattery": "Speicher",
+    "homeLights": "Lichter an",
+    "homeCovers": "Offen",
+    "homeClimate": "Heizung",
+    "homeExposed": "Von außen erreichbar",
+    "homeNothing": "Noch keine Werte"
+  },
+  "unread": {
+    "chats": 5,
+    "mentions": 1,
+    "rooms": [
+      "omnigram|!claude1:example.org",
+      "omnigram|!gruppe:example.org",
+      "omnigram|!mail1:example.org",
+      "omnigram|!signal-kim:example.org",
+      "omnigram|!signal-mara:example.org",
+      "omnigram|!wa-mara:example.org"
+    ]
+  },
+  "filters": [
+    {
+      "id": "all",
+      "title": "Alle"
+    },
+    {
+      "id": "unread",
+      "title": "Ungelesen"
+    },
+    {
+      "id": "mail",
+      "title": "E-Mail"
+    },
+    {
+      "id": "mail:post@example.org",
+      "title": "post@example.org"
+    },
+    {
+      "id": "claude",
+      "title": "Claude Code"
+    },
+    {
+      "id": "space:omnigram|!familie:example.org",
+      "title": "Familie"
+    }
+  ],
+  "chats": [
+    {
+      "id": "omnigram|whatsapp_491700000001:example.org",
+      "client": "omnigram",
+      "roomIds": [
+        "!wa-mara:example.org",
+        "!signal-mara:example.org"
+      ],
+      "title": "Mara Beispiel",
+      "preview": "Bis gleich, ich bringe Kuchen mit",
+      "noPreviewRooms": [],
+      "time": 1766692620000,
+      "unread": 2,
+      "mention": false,
+      "muted": false,
+      "favourite": true,
+      "network": "whatsapp",
+      "filters": [
+        "space:omnigram|!familie:example.org"
+      ],
+      "avatar": "mara.png",
+      "initials": "MB",
+      "tint": {
+        "background": "#D6E3FF",
+        "foreground": "#284777"
+      },
+      "url": "com.deltastone.chat-dev://widget/room?id=%21wa-mara%3Aexample.org&client=omnigram"
+    },
+    {
+      "id": "omnigram|!claude1:example.org",
+      "client": "omnigram",
+      "roomIds": [
+        "!claude1:example.org"
+      ],
+      "title": "Claude · messenger",
+      "preview": "Soll ich die Tests laufen lassen?",
+      "noPreviewRooms": [],
+      "time": 1766692320000,
+      "unread": 1,
+      "mention": false,
+      "muted": false,
+      "favourite": false,
+      "network": "claude",
+      "filters": [
+        "claude"
+      ],
+      "avatar": null,
+      "initials": "CM",
+      "tint": {
+        "background": "#FFD9E2",
+        "foreground": "#7B2949"
+      },
+      "url": "com.deltastone.chat-dev://widget/room?id=%21claude1%3Aexample.org&client=omnigram"
+    },
+    {
+      "id": "omnigram|!gruppe:example.org",
+      "client": "omnigram",
+      "roomIds": [
+        "!gruppe:example.org"
+      ],
+      "title": "Familie Beispiel",
+      "preview": "Oma: Wer holt mich ab?",
+      "noPreviewRooms": [],
+      "time": 1766692080000,
+      "unread": 5,
+      "mention": true,
+      "muted": false,
+      "favourite": false,
+      "network": "whatsapp",
+      "filters": [
+        "space:omnigram|!familie:example.org"
+      ],
+      "avatar": null,
+      "initials": "FB",
+      "tint": {
+        "background": "#FFDDB8",
+        "foreground": "#653E00"
+      },
+      "url": "com.deltastone.chat-dev://widget/room?id=%21gruppe%3Aexample.org&client=omnigram"
+    },
+    {
+      "id": "omnigram|!stumm:example.org",
+      "client": "omnigram",
+      "roomIds": [
+        "!stumm:example.org"
+      ],
+      "title": "Nachbarschaft",
+      "preview": "Paket liegt bei mir",
+      "noPreviewRooms": [],
+      "time": 1766691600000,
+      "unread": 0,
+      "mention": false,
+      "muted": true,
+      "favourite": false,
+      "network": "telegram",
+      "filters": [],
+      "avatar": null,
+      "initials": "N",
+      "tint": {
+        "background": "#CDEDA3",
+        "foreground": "#354E16"
+      },
+      "url": "com.deltastone.chat-dev://widget/room?id=%21stumm%3Aexample.org&client=omnigram"
+    },
+    {
+      "id": "omnigram|signal_jonas:example.org",
+      "client": "omnigram",
+      "roomIds": [
+        "!signal-jonas:example.org"
+      ],
+      "title": "Jonas",
+      "preview": "Du: Passt!",
+      "noPreviewRooms": [],
+      "time": 1766689500000,
+      "unread": 0,
+      "mention": false,
+      "muted": false,
+      "favourite": true,
+      "network": "signal",
+      "filters": [],
+      "avatar": null,
+      "initials": "J",
+      "tint": {
+        "background": "#FFD9E2",
+        "foreground": "#7B2949"
+      },
+      "url": "com.deltastone.chat-dev://widget/room?id=%21signal-jonas%3Aexample.org&client=omnigram"
+    },
+    {
+      "id": "omnigram|signal_kim:example.org",
+      "client": "omnigram",
+      "roomIds": [
+        "!signal-kim:example.org"
+      ],
+      "title": "Kim",
+      "preview": null,
+      "noPreviewRooms": [
+        "!signal-kim:example.org"
+      ],
+      "time": 1766688600000,
+      "unread": 1,
+      "mention": false,
+      "muted": false,
+      "favourite": false,
+      "network": "signal",
+      "filters": [],
+      "avatar": null,
+      "initials": "K",
+      "tint": {
+        "background": "#CDEDA3",
+        "foreground": "#354E16"
+      },
+      "url": "com.deltastone.chat-dev://widget/room?id=%21signal-kim%3Aexample.org&client=omnigram"
+    },
+    {
+      "id": "omnigram|!mail1:example.org",
+      "client": "omnigram",
+      "roomIds": [
+        "!mail1:example.org"
+      ],
+      "title": "Rechnung Dezember",
+      "preview": "Deine Rechnung liegt bereit",
+      "noPreviewRooms": [],
+      "time": 1766685000000,
+      "unread": 1,
+      "mention": false,
+      "muted": false,
+      "favourite": false,
+      "network": "email",
+      "filters": [
+        "mail",
+        "mail:post@example.org"
+      ],
+      "avatar": null,
+      "initials": "RD",
+      "tint": {
+        "background": "#D6E3FF",
+        "foreground": "#284777"
+      },
+      "url": "com.deltastone.chat-dev://widget/room?id=%21mail1%3Aexample.org&client=omnigram"
+    },
+    {
+      "id": "omnigram-2|!arbeit:example.net",
+      "client": "omnigram-2",
+      "roomIds": [
+        "!arbeit:example.net"
+      ],
+      "title": "Arbeitsgruppe",
+      "preview": "Montag um neun",
+      "noPreviewRooms": [],
+      "time": 1766678400000,
+      "unread": 0,
+      "mention": false,
+      "muted": false,
+      "favourite": false,
+      "network": null,
+      "filters": [],
+      "avatar": null,
+      "initials": "A",
+      "tint": {
+        "background": "#FFDDB8",
+        "foreground": "#653E00"
+      },
+      "url": "com.deltastone.chat-dev://widget/room?id=%21arbeit%3Aexample.net&client=omnigram-2"
+    }
+  ],
+  "people": [
+    {
+      "id": "omnigram|whatsapp_491700000001:example.org",
+      "client": "omnigram",
+      "roomIds": [
+        "!wa-mara:example.org",
+        "!signal-mara:example.org"
+      ],
+      "title": "Mara Beispiel",
+      "preview": "Bis gleich, ich bringe Kuchen mit",
+      "noPreviewRooms": [],
+      "time": 1766692620000,
+      "unread": 2,
+      "mention": false,
+      "muted": false,
+      "favourite": true,
+      "network": "whatsapp",
+      "filters": [
+        "space:omnigram|!familie:example.org"
+      ],
+      "avatar": "mara.png",
+      "initials": "MB",
+      "tint": {
+        "background": "#D6E3FF",
+        "foreground": "#284777"
+      },
+      "url": "com.deltastone.chat-dev://widget/room?id=%21wa-mara%3Aexample.org&client=omnigram"
+    },
+    {
+      "id": "omnigram|signal_jonas:example.org",
+      "client": "omnigram",
+      "roomIds": [
+        "!signal-jonas:example.org"
+      ],
+      "title": "Jonas",
+      "preview": "Du: Passt!",
+      "noPreviewRooms": [],
+      "time": 1766689500000,
+      "unread": 0,
+      "mention": false,
+      "muted": false,
+      "favourite": true,
+      "network": "signal",
+      "filters": [],
+      "avatar": null,
+      "initials": "J",
+      "tint": {
+        "background": "#FFD9E2",
+        "foreground": "#7B2949"
+      },
+      "url": "com.deltastone.chat-dev://widget/room?id=%21signal-jonas%3Aexample.org&client=omnigram"
+    },
+    {
+      "id": "omnigram|signal_kim:example.org",
+      "client": "omnigram",
+      "roomIds": [
+        "!signal-kim:example.org"
+      ],
+      "title": "Kim",
+      "preview": null,
+      "noPreviewRooms": [
+        "!signal-kim:example.org"
+      ],
+      "time": 1766688600000,
+      "unread": 1,
+      "mention": false,
+      "muted": false,
+      "favourite": false,
+      "network": "signal",
+      "filters": [],
+      "avatar": null,
+      "initials": "K",
+      "tint": {
+        "background": "#CDEDA3",
+        "foreground": "#354E16"
+      },
+      "url": "com.deltastone.chat-dev://widget/room?id=%21signal-kim%3Aexample.org&client=omnigram"
+    }
+  ],
+  "spaces": [
+    {
+      "id": "omnigram|!familie:example.org",
+      "client": "omnigram",
+      "title": "Familie",
+      "unread": 2,
+      "avatar": null,
+      "initials": "F",
+      "tint": {
+        "background": "#D6E3FF",
+        "foreground": "#284777"
+      },
+      "url": "com.deltastone.chat-dev://widget/space?id=%21familie%3Aexample.org&client=omnigram"
+    },
+    {
+      "id": "omnigram|!verein:example.org",
+      "client": "omnigram",
+      "title": "Verein",
+      "unread": 0,
+      "avatar": null,
+      "initials": "V",
+      "tint": {
+        "background": "#CDEDA3",
+        "foreground": "#354E16"
+      },
+      "url": "com.deltastone.chat-dev://widget/space?id=%21verein%3Aexample.org&client=omnigram"
+    }
+  ],
+  "birthdays": [
+    {
+      "title": "Jonas",
+      "month": 12,
+      "day": 27,
+      "year": 1990,
+      "avatar": null,
+      "initials": "J",
+      "tint": {
+        "background": "#FFD9E2",
+        "foreground": "#7B2949"
+      },
+      "url": "com.deltastone.chat-dev://widget/room?id=%21signal-jonas%3Aexample.org&client=omnigram"
+    },
+    {
+      "title": "Mara Beispiel",
+      "month": 2,
+      "day": 29,
+      "year": null,
+      "avatar": "mara.png",
+      "initials": "MB",
+      "tint": {
+        "background": "#D6E3FF",
+        "foreground": "#284777"
+      },
+      "url": "com.deltastone.chat-dev://widget/room?id=%21wa-mara%3Aexample.org&client=omnigram"
+    }
+  ],
+  "networks": [
+    {
+      "id": "whatsapp",
+      "title": "WhatsApp",
+      "logo": "whatsapp.png",
+      "client": "omnigram",
+      "state": "connected",
+      "checkedAt": 1766692500000,
+      "slug": "whatsapp"
+    },
+    {
+      "id": "signal",
+      "title": "Signal",
+      "logo": "signal.png",
+      "client": "omnigram",
+      "state": "disconnected",
+      "checkedAt": 1766692500000,
+      "slug": "signal"
+    },
+    {
+      "id": "discord",
+      "title": "Discord",
+      "logo": "discord.png",
+      "client": "omnigram",
+      "state": "connected",
+      "checkedAt": 1766606400000,
+      "slug": null
+    },
+    {
+      "id": "googlechat",
+      "title": "Google Chat",
+      "logo": "googlechat.png",
+      "client": "omnigram",
+      "state": "unknown",
+      "checkedAt": null,
+      "slug": null
+    }
+  ],
+  "reminder": {
+    "title": "WhatsApp und Signal öffnen",
+    "time": 1767297600000
+  },
+  "gaming": {
+    "updatedAt": 1766692680000,
+    "friends": [
+      {
+        "title": "Robin",
+        "game": "Counter-Strike 2",
+        "client": "omnigram",
+        "roomId": "!steam-robin:example.org",
+        "avatar": null,
+        "initials": "R",
+        "tint": {
+          "background": "#CDEDA3",
+          "foreground": "#354E16"
+        },
+        "url": "com.deltastone.chat-dev://widget/room?id=%21steam-robin%3Aexample.org&client=omnigram"
+      },
+      {
+        "title": "Sam",
+        "game": null,
+        "client": "omnigram",
+        "roomId": "!steam-sam:example.org",
+        "avatar": null,
+        "initials": "S",
+        "tint": {
+          "background": "#FFDDB8",
+          "foreground": "#653E00"
+        },
+        "url": "com.deltastone.chat-dev://widget/room?id=%21steam-sam%3Aexample.org&client=omnigram"
+      }
+    ],
+    "voice": [
+      {
+        "title": "Taverne",
+        "people": [
+          "Robin",
+          "Alex"
+        ],
+        "client": "omnigram",
+        "roomId": "!ts-taverne:example.org",
+        "url": "com.deltastone.chat-dev://widget/room?id=%21ts-taverne%3Aexample.org&client=omnigram",
+        "joinUrl": "ts3server://ts.example.org?port=9987&cid=4"
+      }
+    ]
+  },
+  "table": {
+    "title": "Das Ödland",
+    "client": "omnigram",
+    "roomId": "!tisch:example.org",
+    "url": "com.deltastone.chat-dev://widget/room?id=%21tisch%3Aexample.org&client=omnigram",
+    "updatedAt": 1766692740000,
+    "paused": false,
+    "doing": "thinking",
+    "spotlight": {
+      "who": "Brór",
+      "ask": "Wahrnehmung"
+    },
+    "heroes": [
+      {
+        "name": "Brór",
+        "foe": false,
+        "values": [
+          {
+            "label": "HP",
+            "value": "18/22",
+            "low": false
+          }
+        ],
+        "conditions": []
+      },
+      {
+        "name": "Lia",
+        "foe": false,
+        "values": [
+          {
+            "label": "HP",
+            "value": "4/19",
+            "low": true
+          }
+        ],
+        "conditions": [
+          "vergiftet"
+        ]
+      },
+      {
+        "name": "Wolf",
+        "foe": true,
+        "values": [],
+        "conditions": []
+      }
+    ]
+  },
+  "home": {
+    "url": "com.deltastone.chat-dev://widget/room?id=%21zuhause%3Aexample.org&client=omnigram",
+    "notice": {
+      "text": "Backup: Restic fertig",
+      "time": 1766674800000,
+      "url": "com.deltastone.chat-dev://widget/room?id=%21server%3Aexample.org&client=omnigram"
+    },
+    "status": {
+      "updatedAt": 1766692200000,
+      "pvWatts": 3240,
+      "batteryPercent": 87,
+      "lightsOn": [
+        "Küche",
+        "Flur"
+      ],
+      "coversOpen": [
+        "Bad (40 %)"
+      ],
+      "climate": [
+        {
+          "name": "Wohnzimmer",
+          "current": 21.5,
+          "target": 22
+        }
+      ],
+      "exposed": [
+        "Jellyfin"
+      ]
+    }
+  }
+}

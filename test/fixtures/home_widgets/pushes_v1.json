@@ -1,0 +1,106 @@
+{
+  "pushes": [
+    {
+      "version": 1,
+      "client": "omnigram",
+      "roomId": "!signal-mara:example.org",
+      "eventId": "$alt",
+      "time": 1766692620000,
+      "title": "Mara Beispiel",
+      "preview": "kennt die App schon"
+    },
+    {
+      "version": 1,
+      "client": "omnigram",
+      "roomId": "!signal-mara:example.org",
+      "eventId": "$neu1",
+      "time": 1766692860000,
+      "title": "Mara Beispiel",
+      "preview": "Bin da"
+    },
+    {
+      "version": 1,
+      "client": "omnigram",
+      "roomId": "!wa-mara:example.org",
+      "eventId": "$neu2",
+      "time": 1766692920000,
+      "title": "Mara Beispiel",
+      "preview": "Machst du auf?"
+    },
+    {
+      "version": 1,
+      "client": "omnigram",
+      "roomId": "!signal-jonas:example.org",
+      "eventId": "$neu3",
+      "time": 1766692980000,
+      "title": "Jonas",
+      "preview": null
+    },
+    {
+      "version": 1,
+      "client": "omnigram",
+      "roomId": "!stumm:example.org",
+      "eventId": "$neu4",
+      "time": 1766693040000,
+      "title": "Nachbarschaft",
+      "preview": "Danke"
+    },
+    {
+      "version": 1,
+      "client": "omnigram",
+      "roomId": "!neu:example.org",
+      "eventId": "$neu5",
+      "time": 1766693100000,
+      "title": "Neue Gruppe",
+      "preview": "Hallo zusammen"
+    },
+    {
+      "version": 1,
+      "client": "omnigram-2",
+      "roomId": "!signal-jonas:example.org",
+      "eventId": "$neu6",
+      "time": 1766693160000,
+      "title": null,
+      "preview": null
+    }
+  ],
+  "expected": {
+    "unread": {
+      "chats": 8,
+      "mentions": 1
+    },
+    "order": [
+      "omnigram|!neu:example.org",
+      "omnigram|!stumm:example.org",
+      "omnigram|signal_jonas:example.org",
+      "omnigram|whatsapp_491700000001:example.org"
+    ],
+    "rows": {
+      "omnigram|whatsapp_491700000001:example.org": {
+        "unread": 4,
+        "preview": "Machst du auf?",
+        "time": 1766692920000
+      },
+      "omnigram|signal_jonas:example.org": {
+        "unread": 1,
+        "preview": null,
+        "time": 1766692980000
+      },
+      "omnigram|!stumm:example.org": {
+        "unread": 1,
+        "preview": "Danke",
+        "time": 1766693040000
+      },
+      "omnigram|!neu:example.org": {
+        "unread": 1,
+        "preview": "Hallo zusammen",
+        "time": 1766693100000
+      }
+    },
+    "people": [
+      "omnigram|whatsapp_491700000001:example.org",
+      "omnigram|signal_jonas:example.org",
+      "omnigram|signal_kim:example.org"
+    ]
+  }
+}

@@ -7156,5 +7156,159 @@
     "presentationSoundOff": "Sound off",
     "@presentationSoundOff": {
         "description": "Tooltip of the button on a clip on the presentation stage that mutes it"
+    },
+    "homeWidgetPeople": "People",
+    "@homeWidgetPeople": {
+        "description": "Title of the home screen widget with favourite people"
+    },
+    "homeWidgetSpaces": "Spaces",
+    "@homeWidgetSpaces": {
+        "description": "Title of the home screen widget with the spaces"
+    },
+    "homeWidgetBirthdays": "Birthdays",
+    "@homeWidgetBirthdays": {
+        "description": "Title of the home screen widget with upcoming birthdays"
+    },
+    "homeWidgetGaming": "Who's around",
+    "@homeWidgetGaming": {
+        "description": "Title of the home screen widget with Steam friends in a game and TeamSpeak channels"
+    },
+    "homeWidgetNetworks": "Networks",
+    "@homeWidgetNetworks": {
+        "description": "Title of the home screen widget with the state of the bridges"
+    },
+    "homeWidgetTable": "Game table",
+    "@homeWidgetTable": {
+        "description": "Title of the home screen widget for a pen and paper evening"
+    },
+    "homeWidgetDice": "Dice",
+    "@homeWidgetDice": {
+        "description": "Title of the home screen widget that rolls dice"
+    },
+    "homeWidgetFilterAll": "All",
+    "@homeWidgetFilterAll": {
+        "description": "Choice of the home screen chat widget: all chats"
+    },
+    "homeWidgetNoChats": "No chats",
+    "@homeWidgetNoChats": {
+        "description": "Home screen chat widget without any chat"
+    },
+    "homeWidgetAllRead": "All read",
+    "@homeWidgetAllRead": {
+        "description": "Home screen widget when nothing is unread"
+    },
+    "homeWidgetHidden": "Names are hidden",
+    "@homeWidgetHidden": {
+        "description": "Home screen widget when the setting allows numbers only"
+    },
+    "homeWidgetLoggedOut": "Sign in to Omnigram",
+    "@homeWidgetLoggedOut": {
+        "description": "Home screen widget when nobody is logged in"
+    },
+    "homeWidgetUpdated": "As of {time}",
+    "@homeWidgetUpdated": {
+        "description": "Time of the data in a home screen widget",
+        "placeholders": {
+            "time": {
+                "type": "String"
+            }
+        }
+    },
+    "homeWidgetNewMessage": "New message",
+    "@homeWidgetNewMessage": {
+        "description": "Home screen widget: shown instead of a preview that must not be shown"
+    },
+    "homeWidgetNoBirthdays": "No birthdays coming up",
+    "@homeWidgetNoBirthdays": {
+        "description": "Home screen birthday widget without entries"
+    },
+    "homeWidgetTurnsAge": "turns {age}",
+    "@homeWidgetTurnsAge": {
+        "description": "Age a person reaches on the birthday, in the home screen birthday widget",
+        "placeholders": {
+            "age": {
+                "type": "String"
+            }
+        }
+    },
+    "homeWidgetNobodyPlaying": "Nobody is playing right now",
+    "@homeWidgetNobodyPlaying": {
+        "description": "Home screen widget: no Steam friend is in a game"
+    },
+    "homeWidgetVoice": "In voice",
+    "@homeWidgetVoice": {
+        "description": "Home screen widget: heading above people in a TeamSpeak channel"
+    },
+    "homeWidgetDisconnected": "Disconnected",
+    "@homeWidgetDisconnected": {
+        "description": "State of a network in the home screen widget"
+    },
+    "homeWidgetUnknown": "Unknown",
+    "@homeWidgetUnknown": {
+        "description": "State of a network in the home screen widget when it was never checked"
+    },
+    "homeWidgetAllConnected": "All connected",
+    "@homeWidgetAllConnected": {
+        "description": "Home screen widget: every network is connected"
+    },
+    "homeWidgetNoTable": "No game table",
+    "@homeWidgetNoTable": {
+        "description": "Home screen widget without a game table"
+    },
+    "homeWidgetRoll": "Roll",
+    "@homeWidgetRoll": {
+        "description": "Button of the home screen dice widget"
+    },
+    "homeWidgetPv": "Solar",
+    "@homeWidgetPv": {
+        "description": "Home screen widget: current solar power"
+    },
+    "homeWidgetBattery": "Battery",
+    "@homeWidgetBattery": {
+        "description": "Home screen widget: charge of the home battery"
+    },
+    "homeWidgetLights": "Lights on",
+    "@homeWidgetLights": {
+        "description": "Home screen widget: heading above lights that are on"
+    },
+    "homeWidgetCovers": "Open",
+    "@homeWidgetCovers": {
+        "description": "Home screen widget: heading above open windows and blinds"
+    },
+    "homeWidgetClimate": "Heating",
+    "@homeWidgetClimate": {
+        "description": "Home screen widget: heading above room temperatures"
+    },
+    "homeWidgetExposed": "Reachable from outside",
+    "@homeWidgetExposed": {
+        "description": "Home screen widget: heading above services that are reachable from the internet"
+    },
+    "homeWidgetNoHome": "No values yet",
+    "@homeWidgetNoHome": {
+        "description": "Home screen smart home widget without values"
+    },
+    "homeWidgetReminder": "Open WhatsApp and Signal",
+    "@homeWidgetReminder": {
+        "description": "Home screen widget: reminder to open the apps so that the linked devices stay connected"
+    },
+    "homeWidgetPrivacy": "Show in widgets",
+    "@homeWidgetPrivacy": {
+        "description": "Setting: what home screen widgets may show"
+    },
+    "homeWidgetPrivacyFull": "Names and preview",
+    "@homeWidgetPrivacyFull": {
+        "description": "Choice of the setting what home screen widgets may show"
+    },
+    "homeWidgetPrivacyNames": "Names only",
+    "@homeWidgetPrivacyNames": {
+        "description": "Choice of the setting what home screen widgets may show"
+    },
+    "homeWidgetPrivacyCounts": "Numbers only",
+    "@homeWidgetPrivacyCounts": {
+        "description": "Choice of the setting what home screen widgets may show"
+    },
+    "homeWidgetPrivacyLocked": "Numbers only, because the app lock is on",
+    "@homeWidgetPrivacyLocked": {
+        "description": "Setting what home screen widgets may show: nothing chosen yet and the app lock is on"
     }
 }

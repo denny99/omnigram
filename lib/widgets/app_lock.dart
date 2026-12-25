@@ -6,6 +6,7 @@
 import 'dart:async';
 
 import 'package:fluffychat/config/setting_keys.dart';
+import 'package:fluffychat/home_widgets/home_widgets.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/app_switcher_privacy.dart';
 import 'package:fluffychat/widgets/lock_screen.dart';
@@ -139,6 +140,8 @@ class AppLock extends State<AppLockWidget> with WidgetsBindingObserver {
     );
     _pincode = pincode;
     await syncAppSwitcherPrivacy();
+    // Messenger: Ohne eigene Wahl zeigen die Widgets dann nur Zahlen.
+    HomeWidgets.schedule();
     return;
   }
 

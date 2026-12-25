@@ -1,0 +1,174 @@
+/// Nachträge aus Pushes in einen Snapshot einarbeiten, nach den Regeln in
+/// docs/HOME_WIDGETS.md („Nachträge“). Auf dem iPhone macht das Widget
+/// dasselbe in Swift (HomeWidgetStore.swift); beide prüft
+/// test/fixtures/home_widgets/pushes_v1.json.
+library;
+
+import 'package:fluffychat/widgets/avatar.dart';
+
+import 'home_widget_link.dart';
+
+/// Eine neue Nachricht aus einem Push.
+class HomeWidgetPush {
+  final String client;
+  final String roomId;
+  final int time;
+  final String? title;
+  final String? preview;
+
+  const HomeWidgetPush({
+    required this.client,
+    required this.roomId,
+    required this.time,
+    this.title,
+    this.preview,
+  });
+
+  static HomeWidgetPush? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final client = json['client'];
+    final roomId = json['roomId'];
+    final time = json['time'];
+    if (client is! String || roomId is! String || time is! int) return null;
+    final title = json['title'];
+    final preview = json['preview'];
+    return HomeWidgetPush(
+      client: client,
+      roomId: roomId,
+      time: time,
+      title: title is String ? title : null,
+      preview: preview is String ? preview : null,
+    );
+  }
+
+  String get roomKey => '$client|$roomId';
+
+  bool _belongsTo(Map<String, Object?> row) =>
+      row['client'] == client &&
+      (row['roomIds'] as List? ?? const []).contains(roomId);
+
+  /// Was der Datenschutz-Stand des Snapshots von diesem Nachtrag übrig lässt.
+  /// Fehlt der Stand oder kennt der Snapshot den Raum nicht, keine Vorschau.
+  HomeWidgetPush allowedBy(Map<String, Object?> snapshot) {
+    final privacy = snapshot['privacy'];
+    final row = _rows(snapshot['chats']).where(_belongsTo).firstOrNull;
+    final previewAllowed =
+        privacy == 'full' &&
+        row != null &&
+        !(row['noPreviewRooms'] as List? ?? const [null]).contains(roomId);
+    return HomeWidgetPush(
+      client: client,
+      roomId: roomId,
+      time: time,
+      title: privacy == 'full' || privacy == 'names' ? title : null,
+      preview: previewAllowed ? preview : null,
+    );
+  }
+}
+
+List<Map<String, Object?>> _rows(Object? list) => [
+  for (final row in list as List? ?? const [])
+    if (row is Map) Map<String, Object?>.from(row),
+];
+
+/// [snapshot] mit den [pushes], als neue Map. Unverändert, wenn keiner zählt.
+Map<String, Object?> applyHomeWidgetPushes(
+  Map<String, Object?> snapshot,
+  Iterable<HomeWidgetPush> pushes,
+) {
+  if (snapshot['state'] != 'ready') return snapshot;
+  final generatedAt = snapshot['generatedAt'] as int? ?? 0;
+  final unread = Map<String, Object?>.from(
+    snapshot['unread'] as Map? ?? const {},
+  );
+  final unreadRooms = {
+    ...(unread['rooms'] as List? ?? const []).whereType<String>(),
+  };
+  var unreadChats = unread['chats'] as int? ?? 0;
+
+  /// Arbeitet die Nachträge in eine Zeile ein; Schlüssel der Zählung ist die
+  /// Zeit im Snapshot, nicht die eines anderen Nachtrags.
+  Map<String, Object?>? updated(Map<String, Object?> row) {
+    final since = row['time'] as int? ?? 0;
+    final news = pushes.where((p) => p._belongsTo(row) && p.time > since);
+    if (news.isEmpty) return null;
+    final newest = news.reduce((a, b) => b.time > a.time ? b : a);
+    return {
+      ...row,
+      'time': newest.time,
+      'preview': newest.preview,
+      'unread': (row['unread'] as int? ?? 0) + news.length,
+    };
+  }
+
+  final chats = _rows(snapshot['chats']);
+  final people = _rows(snapshot['people']);
+  final known = [...chats, ...people];
+  var changed = false;
+
+  final newChats = <Map<String, Object?>>[];
+  for (final row in chats) {
+    final next = updated(row);
+    newChats.add(next ?? row);
+    if (next == null) continue;
+    changed = true;
+    if ((row['unread'] as int? ?? 0) == 0 && row['muted'] != true) {
+      unreadChats++;
+    }
+    unreadRooms.addAll(
+      (row['roomIds'] as List).map((id) => '${row['client']}|$id'),
+    );
+  }
+
+  final strangers = <String, List<HomeWidgetPush>>{};
+  for (final push in pushes) {
+    if (push.time <= generatedAt || known.any(push._belongsTo)) continue;
+    (strangers[push.roomKey] ??= []).add(push);
+  }
+  for (final MapEntry(key: roomKey, value: news) in strangers.entries) {
+    changed = true;
+    if (unreadRooms.add(roomKey)) unreadChats++;
+    final newest = news.reduce((a, b) => b.time > a.time ? b : a);
+    final title = newest.title;
+    if (title == null) continue;
+    newChats.add({
+      'id': roomKey,
+      'client': newest.client,
+      'roomIds': [newest.roomId],
+      'title': title,
+      'preview': newest.preview,
+      'noPreviewRooms': const <String>[],
+      'time': newest.time,
+      'unread': news.length,
+      'mention': false,
+      'muted': false,
+      'favourite': false,
+      'network': null,
+      'filters': const <String>[],
+      'avatar': null,
+      'initials': avatarFallbackLetters(title),
+      'tint': null,
+      'url': HomeWidgetLink.roomId(newest.roomId, newest.client),
+    });
+  }
+
+  final newPeople = [for (final row in people) updated(row) ?? row];
+  if (!changed) return snapshot;
+
+  // List.sort ist nicht stabil: bei gleicher Zeit zählt die alte Reihenfolge.
+  final order = {for (final (i, row) in newChats.indexed) row['id']: i};
+  newChats.sort((a, b) {
+    final byTime = (b['time'] as int? ?? 0).compareTo(a['time'] as int? ?? 0);
+    return byTime != 0 ? byTime : order[a['id']]!.compareTo(order[b['id']]!);
+  });
+  return {
+    ...snapshot,
+    'unread': {
+      ...unread,
+      'chats': unreadChats,
+      'rooms': unreadRooms.toList()..sort(),
+    },
+    'chats': newChats,
+    'people': newPeople,
+  };
+}

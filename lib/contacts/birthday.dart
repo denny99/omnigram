@@ -35,6 +35,19 @@ class ContactBirthday {
     return date.month == month && date.day == day;
   }
 
+  /// Tage bis zum nächsten Geburtstag ab [date], 0 = heute.
+  int daysUntil(DateTime date) {
+    DateTime inYear(int year) => month == 2 && day == 29 && !_isLeapYear(year)
+        ? DateTime.utc(year, 2, 28)
+        : DateTime.utc(year, month, day);
+    // In UTC, damit die Umstellung der Uhr keinen Tag verschluckt.
+    final today = DateTime.utc(date.year, date.month, date.day);
+    final next = inYear(date.year);
+    return (next.isBefore(today) ? inYear(date.year + 1) : next)
+        .difference(today)
+        .inDays;
+  }
+
   /// Höchste Tageszahl je Monat, Februar mit Schalttag.
   static int _daysIn(int month) => switch (month) {
     2 => 29,

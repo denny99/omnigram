@@ -11,6 +11,16 @@ import 'package:fluffychat/widgets/presence_builder.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
+/// Die Buchstaben auf einem Avatar ohne Bild; aus ihnen entsteht auch seine
+/// Farbe (StringColor). Messenger: auch für die Homescreen-Widgets.
+String avatarFallbackLetters(String? name) {
+  name = name?.trim();
+  if (name == null || name.isEmpty) return '@';
+  final words = name.split(' ');
+  if (words.length <= 1) return name.characters.first;
+  return '${words.first.characters.first}${words.last.characters.first}';
+}
+
 class Avatar extends StatelessWidget {
   final Uri? mxContent;
   final String? name;
@@ -44,19 +54,11 @@ class Avatar extends StatelessWidget {
     super.key,
   });
 
-  String _calcFallbackLetters() {
-    final name = this.name?.trim();
-    if (name == null || name.isEmpty) return '@';
-    final words = name.split(' ');
-    if (words.length <= 1) return name.characters.first;
-    return '${words.first.characters.first}${words.last.characters.first}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    final fallbackLetters = _calcFallbackLetters();
+    final fallbackLetters = avatarFallbackLetters(name);
 
     final noPic =
         mxContent == null ||
