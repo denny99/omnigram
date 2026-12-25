@@ -44,7 +44,7 @@ struct PeopleConfiguration: WidgetConfigurationIntent {
         size: [
             .systemSmall: IntentCollectionSize(min: 0, max: 1),
             .systemMedium: IntentCollectionSize(min: 0, max: 8),
-            .systemLarge: IntentCollectionSize(min: 0, max: 8),
+            .systemLarge: IntentCollectionSize(min: 0, max: 9),
         ]
     )
     var people: [PersonEntity]?
@@ -92,6 +92,8 @@ private struct PeopleContent: View {
                         )
                     }
                 }
+                // Größer verdeckt der Zähler das Bild.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
         }
         .widgetURL((family == .systemSmall ? rows.first?.url : nil) ?? HomeWidgetLink.chats)

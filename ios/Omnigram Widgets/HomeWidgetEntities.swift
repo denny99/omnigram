@@ -60,7 +60,7 @@ struct PersonEntity: AppEntity {
 
     var displayRepresentation: DisplayRepresentation {
         let image = avatar.flatMap(HomeWidgetStore.pickerImage).map {
-            DisplayRepresentation.Image(data: $0, displayStyle: .circular)
+            DisplayRepresentation.Image(data: $0, isTemplate: false, displayStyle: .circular)
         } ?? DisplayRepresentation.Image(systemName: "person.crop.circle")
         guard let title else {
             return DisplayRepresentation(title: "No longer available", image: image)

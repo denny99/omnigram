@@ -27,10 +27,12 @@ struct TableLiveActivity: Widget {
                         .islandStyle(theme)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    TableLiveBoard(state: state, isStale: context.isStale)
+                    // Höchstens 160 Punkte, davon gehen oben 37 an die
+                    // Kamera: Für eine zweite Zeile ist kein Platz.
+                    TableLiveBoard(state: state, isStale: context.isStale, maxLines: 1)
                         // Sonst schneidet die runde Ecke die Werte an.
                         .padding(.horizontal, 10)
-                        .padding(.bottom, 6)
+                        .padding(.bottom, 8)
                         .islandStyle(theme)
                 }
             } compactLeading: {
@@ -111,11 +113,12 @@ private struct TableLiveHeader: View {
 private struct TableLiveBoard: View {
     let state: TableActivityState
     let isStale: Bool
+    var maxLines = 2
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             // Je Art höchstens eine Zeile.
-            ForEach(state.lines, id: \.activity.symbol) { line in
+            ForEach(state.lines.prefix(maxLines), id: \.activity.symbol) { line in
                 TableActivity(activity: line.activity, line: line.text)
             }
             if !state.heroes.isEmpty {

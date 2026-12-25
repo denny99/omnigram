@@ -44,7 +44,7 @@ struct SpacesConfiguration: WidgetConfigurationIntent {
         size: [
             .systemSmall: IntentCollectionSize(min: 0, max: 1),
             .systemMedium: IntentCollectionSize(min: 0, max: 8),
-            .systemLarge: IntentCollectionSize(min: 0, max: 8),
+            .systemLarge: IntentCollectionSize(min: 0, max: 9),
         ]
     )
     var spaces: [SpaceEntity]?
@@ -95,6 +95,8 @@ private struct SpacesContent: View {
                         )
                     }
                 }
+                // Größer verdeckt der Zähler das Bild.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
         }
         .widgetURL((family == .systemSmall ? spaces.first?.url : nil) ?? HomeWidgetLink.chats)
