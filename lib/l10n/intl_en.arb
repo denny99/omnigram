@@ -6340,6 +6340,23 @@
     "@chatEmailShowAgain": {
         "description": "Email view on Linux: open the separate email window again"
     },
+    "chatEmailForwardChainShow": "{count, plural, =1{Show 1 earlier message} other{Show {count} earlier messages}}",
+    "@chatEmailForwardChainShow": {
+        "description": "Email bubble: label on the toggle that reveals the reconstructed forward history",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "chatEmailForwardChainHide": "Hide earlier messages",
+    "@chatEmailForwardChainHide": {
+        "description": "Email bubble: label on the toggle that hides the reconstructed forward history again"
+    },
+    "chatEmailForwardChainStageFallback": "Earlier message",
+    "@chatEmailForwardChainStageFallback": {
+        "description": "Email bubble: header for a forwarded stage without a known sender or date"
+    },
     "chatMessageReadSemantic": "Read",
     "@chatMessageReadSemantic": {
         "description": "Message status for screen readers: read by others"

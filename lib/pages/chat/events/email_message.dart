@@ -6,6 +6,7 @@ import 'package:desktop_webview_window/desktop_webview_window.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/networks/linux_web_window.dart';
 import 'package:fluffychat/networks/room_display_name.dart';
+import 'package:fluffychat/pages/chat/events/email_forward_chain.dart';
 import 'package:fluffychat/utils/plain_text_body.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/widgets/motion.dart';
@@ -63,7 +64,6 @@ final _qpByte = RegExp(r'=([0-9A-Fa-f]{2})');
 
 /// Dekodiert quoted-printable, wenn [text] danach aussieht (`=3D`, `=` am
 /// Zeilenende); sonst bleibt er, wie er ist.
-@visibleForTesting
 String decodeQuotedPrintableIfNeeded(String text) {
   if (!text.contains('=3D') && !_qpSoftBreak.hasMatch(text)) return text;
   final joined = text.replaceAll(_qpSoftBreak, '');
@@ -130,6 +130,19 @@ class _PreviewCache {
   }
 }
 
+/// Weiterleitungskette je Event-ID: einmal parsen, dann bei jedem
+/// Neuzeichnen und Aufklappen wiederverwenden.
+final _chains = _ChainCache();
+
+class _ChainCache {
+  final _map = <String, EmailForwardChain>{};
+  EmailForwardChain? operator [](String key) => _map[key];
+  void operator []=(String key, EmailForwardChain value) {
+    if (_map.length > 200) _map.clear();
+    _map[key] = value;
+  }
+}
+
 class EmailMessageCard extends StatelessWidget {
   final Event event;
   final Color textColor;
@@ -144,8 +157,18 @@ class EmailMessageCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final subject = emailSubject(event);
     final isFile = event.messageType == MessageTypes.File;
+    // Angehängte Original-Mail (Datei) hat keinen Text im Event, nur den
+    // Hinweis — Verlauf wird nicht zurückgewonnen.
+    final chain = isFile
+        ? null
+        : _chains[event.eventId] ??= parseEmailForwardChain(
+            emailPlainTextWithLineBreaks(_textHtml(event)),
+          );
+    final hasChain = chain != null && chain.isNotEmpty;
     final preview = isFile
         ? L10n.of(context).chatEmailWithLayout
+        : hasChain
+        ? chain.currentPreview()
         : _previews[event.eventId] ??= emailPreviewText(
             _textHtml(event),
             subject: subject,
@@ -178,6 +201,10 @@ class EmailMessageCard extends StatelessWidget {
                 height: 1.35,
               ),
             ),
+          ],
+          if (hasChain) ...[
+            const SizedBox(height: 6),
+            EmailForwardChainView(chain: chain, textColor: textColor),
           ],
           const SizedBox(height: 10),
           FilledButton.tonalIcon(
