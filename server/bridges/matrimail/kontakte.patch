@@ -10562,7 +10562,7 @@ index 0000000..317dda0
 +	}
 +}
 diff --git a/pkg/email/processor.go b/pkg/email/processor.go
-index e549da1..73f7ffa 100644
+index e549da1..786d0f1 100644
 --- a/pkg/email/processor.go
 +++ b/pkg/email/processor.go
 @@ -7,6 +7,7 @@ import (
@@ -10831,21 +10831,42 @@ index e549da1..73f7ffa 100644
  			mxc, _, err := intent.UploadMedia(ctx, "", att.Data, bestFilename(att, cid), att.ContentType)
  			if err != nil {
  				e.processor.log.Warn().Err(err).Str("cid", cid).Msg("Failed to upload cid background image")
-@@ -1201,6 +1310,13 @@ func (e *EmailMatrixEvent) ConvertMessage(ctx context.Context, portal *bridgev2.
- 	// chain is preserved in the email itself for downstream mail clients.
- 	isReply := e.emailMessage.InReplyTo != "" || len(e.emailMessage.References) > 0
+@@ -1195,23 +1304,18 @@ func (e *EmailMatrixEvent) ConvertMessage(ctx context.Context, portal *bridgev2.
+ 		origHTML = rewritten
+ 	}
+ 
+-	// Create the main text message content. For replies (parent message
+-	// referenced via In-Reply-To or References), strip the quoted history so
+-	// Matrix readers see only the new content the sender wrote — the quote
+-	// chain is preserved in the email itself for downstream mail clients.
+-	isReply := e.emailMessage.InReplyTo != "" || len(e.emailMessage.References) > 0
++	// Create the main text message content. The whole mail — including the
++	// quoted chain of prior replies and forwards — is kept so the Matrix
++	// client can rebuild the history (Omnigram shows it as an expandable
++	// timeline). Weiterleitungen (WG:/FW:) brauchen den Kontext sowieso, und
++	// bei "Re:"-Antworten zeigt die App die Kette eingeklappt an, stört also
++	// nicht in der Bubble.
  	bodyText := e.emailMessage.TextContent
+-	if isReply {
+-		if stripped := StripQuotedReply(bodyText); stripped != "" {
+-			bodyText = stripped
+-		}
+-	}
+-	// Matrix renders FormattedBody (HTML) when present, so the same strip has
+-	// to happen on the HTML half — otherwise the gmail_quote / blockquote
+-	// chain shows up in the room even though we cleaned up the plain text.
+-	if isReply && origHTML != "" {
+-		if stripped := StripQuotedReplyHTML(origHTML); stripped != "" {
+-			origHTML = stripped
 +	// Some senders ship a text/plain part generated badly from their HTML
 +	// (comment leftovers like "-->", raw CSS). Prefer our own text then.
 +	if e.emailMessage.HTMLContent != "" && textPartLooksBroken(bodyText) {
 +		if derived := simpleHTMLToText(e.emailMessage.HTMLContent); derived != "" {
 +			bodyText = derived
-+		}
-+	}
- 	if isReply {
- 		if stripped := StripQuotedReply(bodyText); stripped != "" {
- 			bodyText = stripped
-@@ -1255,6 +1371,10 @@ func (e *EmailMatrixEvent) ConvertMessage(ctx context.Context, portal *bridgev2.
+ 		}
+ 	}
+ 	// Avoid duplicating large content when HTML is present: summarize body
+@@ -1255,6 +1359,10 @@ func (e *EmailMatrixEvent) ConvertMessage(ctx context.Context, portal *bridgev2.
  		content.Body = "[No text content]"
  	}
  
@@ -10856,7 +10877,7 @@ index e549da1..73f7ffa 100644
  	// htmlAttachedAsFile tracks whether the original HTML ends up uploaded as
  	// a sidecar file (because it was either too large to ship as
  	// formatted_body or detected as marketing-heavy and intentionally
-@@ -1391,10 +1511,14 @@ func (e *EmailMatrixEvent) ConvertMessage(ctx context.Context, portal *bridgev2.
+@@ -1391,10 +1499,14 @@ func (e *EmailMatrixEvent) ConvertMessage(ctx context.Context, portal *bridgev2.
  		content.FormattedBody = ""
  	}
  
@@ -10874,7 +10895,7 @@ index e549da1..73f7ffa 100644
  		// Clear the changes after processing
  		e.emailMessage.Thread.ClearParticipantChanges()
  	}
-@@ -1479,6 +1603,21 @@ parts = append(parts, &bridgev2.ConvertedMessagePart{ID: networkid.PartID(pid),
+@@ -1479,6 +1591,21 @@ parts = append(parts, &bridgev2.ConvertedMessagePart{ID: networkid.PartID(pid),
  // Process attachments and upload them to Matrix (skip those used inline)
  	for idx, attachment := range e.emailMessage.Attachments {
  		if usedInline[idx] {
@@ -10896,7 +10917,7 @@ index e549da1..73f7ffa 100644
  			continue
  		}
  		if attachmentPart, err := e.convertAttachmentToMatrix(ctx, attachment, intent); err == nil {
-@@ -1493,6 +1632,7 @@ parts = append(parts, &bridgev2.ConvertedMessagePart{ID: networkid.PartID(pid),
+@@ -1493,6 +1620,7 @@ parts = append(parts, &bridgev2.ConvertedMessagePart{ID: networkid.PartID(pid),
  		}
  	}
  
@@ -10904,7 +10925,7 @@ index e549da1..73f7ffa 100644
  	return &bridgev2.ConvertedMessage{Parts: parts}, nil
  }
  
-@@ -1651,6 +1791,10 @@ func truncateUTF8PreserveWords(s string, maxBytes int) (string, bool) {
+@@ -1651,6 +1779,10 @@ func truncateUTF8PreserveWords(s string, maxBytes int) (string, bool) {
  }
  
  
@@ -10915,7 +10936,7 @@ index e549da1..73f7ffa 100644
  // convertAttachmentToMatrix uploads an email attachment to Matrix and returns a ConvertedMessagePart
  func (e *EmailMatrixEvent) convertAttachmentToMatrix(ctx context.Context, attachment *EmailAttachment, intent bridgev2.MatrixAPI) (*bridgev2.ConvertedMessagePart, error) {
  	e.processor.log.Debug().
-@@ -1663,6 +1807,12 @@ func (e *EmailMatrixEvent) convertAttachmentToMatrix(ctx context.Context, attach
+@@ -1663,6 +1795,12 @@ func (e *EmailMatrixEvent) convertAttachmentToMatrix(ctx context.Context, attach
  	if e.processor.MaxUploadBytes > 0 && attachment.Size > int64(e.processor.MaxUploadBytes) {
  		return nil, fmt.Errorf("attachment exceeds upload limit (%d bytes > %d bytes)", attachment.Size, e.processor.MaxUploadBytes)
  	}
@@ -10928,7 +10949,7 @@ index e549da1..73f7ffa 100644
  
  	// Sanitize filename for upload
  	safeName := sanitizeFilename(attachment.Filename)
-@@ -1707,6 +1857,23 @@ func (e *EmailMatrixEvent) convertAttachmentToMatrix(ctx context.Context, attach
+@@ -1707,6 +1845,23 @@ func (e *EmailMatrixEvent) convertAttachmentToMatrix(ctx context.Context, attach
  	}, nil
  }
  
@@ -10952,7 +10973,7 @@ index e549da1..73f7ffa 100644
  // getMessageTypeForAttachment determines the appropriate Matrix message type for an attachment
  func (e *EmailMatrixEvent) getMessageTypeForAttachment(contentType string) event.MessageType {
  	switch {
-@@ -1945,10 +2112,19 @@ func lightMinifyHTML(s string) string {
+@@ -1945,10 +2100,19 @@ func lightMinifyHTML(s string) string {
  
  // simpleHTMLToText converts basic HTML into readable plaintext.
  // It strips script/style, removes tags, collapses whitespace, and decodes common entities.
@@ -10973,7 +10994,7 @@ index e549da1..73f7ffa 100644
  	// Replace <br> and <p> with newlines to preserve structure
  	reBR := regexp.MustCompile(`(?is)<\s*br\s*/?>`)
  	s = reBR.ReplaceAllString(s, "\n")
-@@ -1966,6 +2142,15 @@ func simpleHTMLToText(s string) string {
+@@ -1966,6 +2130,15 @@ func simpleHTMLToText(s string) string {
  	return s
  }
  
@@ -10989,6 +11010,485 @@ index e549da1..73f7ffa 100644
  // filterInvisibleUnicode removes invisible Unicode characters in a single pass
  func filterInvisibleUnicode(s string) string {
  	var result strings.Builder
+diff --git a/pkg/email/quote.go b/pkg/email/quote.go
+index 3416d04..fd27cf9 100644
+--- a/pkg/email/quote.go
++++ b/pkg/email/quote.go
+@@ -3,252 +3,10 @@ package email
+ import (
+ 	"fmt"
+ 	netmail "net/mail"
+-	"regexp"
+ 	"strings"
+ 	"time"
+ )
+ 
+-// StripQuotedReply removes quoted history from the body of a reply email,
+-// returning only the "new" portion the sender wrote on top. Mirrors what a
+-// modern mail client shows above the quote-fold.
+-//
+-// The heuristic looks (in order) for the FIRST occurrence of:
+-//
+-//  1. A Gmail / Apple-Mail attribution line: `On <date>, <name> <addr> wrote:`
+-//     (possibly soft-wrapped across two lines).
+-//  2. An Outlook divider: `-----Original Message-----` or `_____________`.
+-//  3. An Outlook header block: a line starting with `From:` immediately
+-//     followed by `Sent:` or `Date:` / `To:` / `Subject:`.
+-//  4. A run of `>`-quoted lines at the tail of the message.
+-//
+-// Everything from that point to EOF is dropped. If none of the heuristics
+-// match, the original text is returned unchanged — better to show too much
+-// than to silently truncate the user's message.
+-//
+-// The result is right-trimmed (trailing blank lines removed) but otherwise
+-// preserves the sender's formatting. A signature delimiter (`-- ` on its own
+-// line) is NOT stripped — signatures belong to the new message.
+-func StripQuotedReply(text string) string {
+-	if text == "" {
+-		return ""
+-	}
+-	lines := strings.Split(text, "\n")
+-	cut := len(lines)
+-
+-	for i := 0; i < len(lines); i++ {
+-		l := strings.TrimRight(lines[i], " \t\r")
+-		ll := strings.TrimSpace(l)
+-
+-		// (1) Gmail / Apple Mail attribution: locale-specific "On ... wrote:" lines.
+-		if matchesGmailAttribution(ll) {
+-			cut = i
+-			break
+-		}
+-		// Multi-line variant: attribution split across 2-3 lines (Gmail soft-wraps
+-		// long display names). We try joining up to two trailing lines whenever
+-		// the current line starts with any known locale prefix.
+-		if hasGmailAttributionPrefix(ll) && i+1 < len(lines) {
+-			joined := ll
+-			for j := 1; j <= 2 && i+j < len(lines); j++ {
+-				joined += " " + strings.TrimSpace(lines[i+j])
+-				if matchesGmailAttribution(joined) {
+-					cut = i
+-					break
+-				}
+-			}
+-			if cut == i {
+-				break
+-			}
+-		}
+-
+-		// (2) Outlook dividers
+-		if ll == "-----Original Message-----" ||
+-			ll == "________________________________" ||
+-			outlookDividerRE.MatchString(ll) {
+-			cut = i
+-			break
+-		}
+-
+-		// (3) Outlook header block: `From: ...` followed by `Sent:`/`Date:`/`To:`/`Subject:`
+-		if strings.HasPrefix(ll, "From: ") && i+1 < len(lines) {
+-			next := strings.TrimSpace(lines[i+1])
+-			if strings.HasPrefix(next, "Sent: ") ||
+-				strings.HasPrefix(next, "Date: ") ||
+-				strings.HasPrefix(next, "To: ") ||
+-				strings.HasPrefix(next, "Subject: ") {
+-				cut = i
+-				break
+-			}
+-		}
+-	}
+-
+-	// (4) Trailing run of `>`-quoted lines (only if nothing else matched).
+-	if cut == len(lines) {
+-		j := len(lines) - 1
+-		// Skip trailing blanks.
+-		for j >= 0 && strings.TrimSpace(lines[j]) == "" {
+-			j--
+-		}
+-		// Walk backward while we see quoted lines (or blanks between quote blocks).
+-		end := j + 1
+-		sawQuote := false
+-		for j >= 0 {
+-			trimmed := strings.TrimSpace(lines[j])
+-			if trimmed == "" {
+-				j--
+-				continue
+-			}
+-			if strings.HasPrefix(trimmed, ">") {
+-				sawQuote = true
+-				j--
+-				continue
+-			}
+-			break
+-		}
+-		if sawQuote {
+-			cut = j + 1
+-			_ = end
+-		}
+-	}
+-
+-	out := strings.Join(lines[:cut], "\n")
+-	// Right-trim trailing blank lines and whitespace.
+-	out = strings.TrimRight(out, " \t\r\n")
+-	return out
+-}
+-
+-// gmailAttrRegexes matches Gmail / Apple Mail / Thunderbird attribution lines
+-// across the locales Google ships by default. Examples:
+-//
+-//	English:    On Mon, May 19, 2026 at 10:30 AM John Doe <john@example.com> wrote:
+-//	French:     Le mar. 19 mai 2026, à 09 h 19, Antoine Weill-Duflos <antoine@…> a écrit :
+-//	German:     Am Mo., 19. Mai 2026 um 10:30 schrieb John Doe <john@example.com>:
+-//	Spanish:    El lun, 19 may 2026 a las 10:30, John Doe <john@example.com> escribió:
+-//	Italian:    Il lun 19 mag 2026, 10:30 John Doe <john@example.com> ha scritto:
+-//	Portuguese: Em seg., 19 de mai. de 2026 às 10:30, John Doe <john@…> escreveu:
+-//	Dutch:      Op ma 19 mei 2026 om 10:30 schreef John Doe <john@example.com>:
+-//
+-// Each pattern is anchored — the line must start with the locale-specific
+-// connective ("On ", "Le ", "Am ", "El ", "Il ", "Em ", "Op ") and end with
+-// the locale-specific verb plus a colon (French uses a space before the
+-// colon per typographic convention, so `\s*:` is lenient).
+-var gmailAttrRegexes = []*regexp.Regexp{
+-	regexp.MustCompile(`^On .{3,400} wrote\s*:\s*$`),
+-	regexp.MustCompile(`^Le .{3,400} a écrit\s*:\s*$`),
+-	regexp.MustCompile(`^Am .{3,400} schrieb .{1,200}\s*:\s*$`),
+-	regexp.MustCompile(`^El .{3,400} escribió\s*:\s*$`),
+-	regexp.MustCompile(`^Il .{3,400} ha scritto\s*:\s*$`),
+-	regexp.MustCompile(`^Em .{3,400} escreveu\s*:\s*$`),
+-	regexp.MustCompile(`^Op .{3,400} schreef .{1,200}\s*:\s*$`),
+-}
+-
+-// gmailAttrPrefixes lists the leading connectives we consider for the
+-// multi-line soft-wrap path. Keep this in sync with gmailAttrRegexes.
+-var gmailAttrPrefixes = []string{"On ", "Le ", "Am ", "El ", "Il ", "Em ", "Op "}
+-
+-func matchesGmailAttribution(s string) bool {
+-	for _, re := range gmailAttrRegexes {
+-		if re.MatchString(s) {
+-			return true
+-		}
+-	}
+-	return false
+-}
+-
+-func hasGmailAttributionPrefix(s string) bool {
+-	for _, p := range gmailAttrPrefixes {
+-		if strings.HasPrefix(s, p) {
+-			return true
+-		}
+-	}
+-	return false
+-}
+-
+-// outlookDividerRE matches the long underscore divider Outlook injects above
+-// quoted blocks (12+ underscores on their own line).
+-var outlookDividerRE = regexp.MustCompile(`^_{12,}$`)
+-
+-// htmlQuoteMarkers lists case-insensitive substrings (already lower-cased) that
+-// open the quoted-history block in the HTML half of a reply. The first such
+-// marker found in the body is the cut point — everything from there to EOF is
+-// dropped. Markers cover Gmail, Apple Mail, and Outlook's web and desktop
+-// quote layouts.
+-var htmlQuoteMarkers = []string{
+-	`<div class="gmail_quote`,                            // Gmail (with optional gmail_quote_container suffix)
+-	`<blockquote class="gmail_quote`,                     // Gmail standalone blockquote variant
+-	`<blockquote type="cite"`,                            // Apple Mail
+-	`<div id="appendonsend"`,                             // Outlook web (above the quote)
+-	`<div id="mail-editor-reference-message-container"`, // New Outlook
+-	`<hr id="stopspelling"`,                              // Outlook quirk divider
+-	`<div style="border:none;border-top:solid`,           // Outlook desktop header block above quoted message
+-	`<div style="border-top:solid`,                       // Same, alternative spacing
+-}
+-
+-// StripQuotedReplyHTML removes the quoted history from the HTML body of a
+-// reply, returning only the new content the sender wrote above the
+-// quote-fold. Mirrors StripQuotedReply for the plain-text body so Matrix
+-// rooms don't render the whole thread chain twice (once per inbound message).
+-//
+-// We cut at the first occurrence of a known quote-container marker. Trailing
+-// `<br>` runs immediately preceding the cut are trimmed so the visible reply
+-// doesn't end on a hanging blank line. We do NOT attempt to balance unclosed
+-// tags — Matrix clients run the HTML through a sanitizer that handles
+-// truncated fragments gracefully, and the alternative (full DOM parse + walk)
+-// is significantly more code for marginal gain.
+-//
+-// If no marker is found, the input is returned unchanged.
+-func StripQuotedReplyHTML(htmlBody string) string {
+-	if htmlBody == "" {
+-		return ""
+-	}
+-	lower := strings.ToLower(htmlBody)
+-	cut := len(htmlBody)
+-	for _, m := range htmlQuoteMarkers {
+-		if idx := strings.Index(lower, m); idx >= 0 && idx < cut {
+-			cut = idx
+-		}
+-	}
+-	if cut == len(htmlBody) {
+-		return htmlBody
+-	}
+-	out := htmlBody[:cut]
+-	// Strip trailing whitespace and any run of <br> tags (with attribute /
+-	// self-closing variants) so the new reply body doesn't end on Gmail's
+-	// "blank line between body and quote" filler.
+-	out = strings.TrimRight(out, " \t\r\n")
+-	for {
+-		trimmed := trimTrailingBR(out)
+-		if trimmed == out {
+-			break
+-		}
+-		out = strings.TrimRight(trimmed, " \t\r\n")
+-	}
+-	return out
+-}
+-
+-// trimTrailingBR removes a single trailing <br>, <br/>, or <br ...> token
+-// (case-insensitive) from the end of s if present.
+-func trimTrailingBR(s string) string {
+-	if s == "" {
+-		return s
+-	}
+-	if s[len(s)-1] != '>' {
+-		return s
+-	}
+-	// Search backwards for the matching '<'. Stop at the closest one.
+-	lt := strings.LastIndexByte(s, '<')
+-	if lt < 0 {
+-		return s
+-	}
+-	tag := strings.ToLower(strings.TrimSpace(s[lt+1 : len(s)-1]))
+-	tag = strings.TrimSuffix(tag, "/")
+-	tag = strings.TrimSpace(tag)
+-	if tag == "br" || strings.HasPrefix(tag, "br ") {
+-		return s[:lt]
+-	}
+-	return s
+-}
+-
+ // FormatGmailQuoteText returns a Gmail-style plain-text quote block to be
+ // appended to a reply body. Layout:
+ //
+diff --git a/pkg/email/quote_test.go b/pkg/email/quote_test.go
+index 70008e4..8b2f0b3 100644
+--- a/pkg/email/quote_test.go
++++ b/pkg/email/quote_test.go
+@@ -6,217 +6,6 @@ import (
+ 	"time"
+ )
+ 
+-func TestStripQuotedReply_GmailAttribution(t *testing.T) {
+-	body := `Sounds good — let's go with option B.
+-
+-Thanks!
+-
+-On Mon, May 19, 2026 at 10:30 AM John Doe <john@example.com> wrote:
+-
+-> Hey, just checking which option you prefer.
+-> A or B?
+->
+-> Cheers,
+-> John`
+-	got := StripQuotedReply(body)
+-	want := "Sounds good — let's go with option B.\n\nThanks!"
+-	if got != want {
+-		t.Errorf("got %q\nwant %q", got, want)
+-	}
+-}
+-
+-func TestStripQuotedReply_GmailAttribution_French(t *testing.T) {
+-	body := `Dispo !
+-
+-Le mar. 19 mai 2026, à 09 h 19, Antoine Weill-Duflos <antoine@weill-duflos.fr> a écrit :
+-> Hello !
+->
+-> Avec ça on est bon ?
+->
+-> Merci,
+-> Antoine`
+-	got := StripQuotedReply(body)
+-	want := "Dispo !"
+-	if got != want {
+-		t.Errorf("got %q\nwant %q", got, want)
+-	}
+-}
+-
+-func TestStripQuotedReply_GmailAttribution_OtherLocales(t *testing.T) {
+-	cases := []struct {
+-		name string
+-		body string
+-	}{
+-		{
+-			name: "german",
+-			body: "Klar, passt!\n\nAm Mo., 19. Mai 2026 um 10:30 schrieb John Doe <john@example.com>:\n> hi",
+-		},
+-		{
+-			name: "spanish",
+-			body: "Vale.\n\nEl lun, 19 may 2026 a las 10:30, John Doe <john@example.com> escribió:\n> hola",
+-		},
+-		{
+-			name: "italian",
+-			body: "Ok!\n\nIl lun 19 mag 2026, 10:30 John Doe <john@example.com> ha scritto:\n> ciao",
+-		},
+-		{
+-			name: "portuguese",
+-			body: "Beleza.\n\nEm seg., 19 de mai. de 2026 às 10:30, John Doe <john@example.com> escreveu:\n> oi",
+-		},
+-		{
+-			name: "dutch",
+-			body: "Prima.\n\nOp ma 19 mei 2026 om 10:30 schreef John Doe <john@example.com>:\n> hoi",
+-		},
+-	}
+-	for _, tc := range cases {
+-		t.Run(tc.name, func(t *testing.T) {
+-			got := StripQuotedReply(tc.body)
+-			if strings.Contains(got, "wrote") || strings.Contains(got, "écrit") ||
+-				strings.Contains(got, "schrieb") || strings.Contains(got, "escribió") ||
+-				strings.Contains(got, "ha scritto") || strings.Contains(got, "escreveu") ||
+-				strings.Contains(got, "schreef") {
+-				t.Errorf("attribution leaked into stripped body: %q", got)
+-			}
+-			if strings.HasPrefix(got, ">") || strings.Contains(got, "\n>") {
+-				t.Errorf("quote leaked into stripped body: %q", got)
+-			}
+-		})
+-	}
+-}
+-
+-func TestStripQuotedReply_OutlookDivider(t *testing.T) {
+-	body := `Confirmed, I'll be there.
+-
+------Original Message-----
+-From: Jane <jane@example.com>
+-Sent: Monday, May 19, 2026 9:00 AM
+-To: me@example.com
+-Subject: Meeting Friday?
+-
+-Are you available Friday at 3?`
+-	got := StripQuotedReply(body)
+-	want := "Confirmed, I'll be there."
+-	if got != want {
+-		t.Errorf("got %q\nwant %q", got, want)
+-	}
+-}
+-
+-func TestStripQuotedReply_OutlookHeaderBlock(t *testing.T) {
+-	body := `Yes, that works.
+-
+-From: Jane <jane@example.com>
+-Sent: Monday, May 19, 2026 9:00 AM
+-To: me@example.com
+-Subject: Meeting Friday?
+-
+-Are you available Friday at 3?`
+-	got := StripQuotedReply(body)
+-	want := "Yes, that works."
+-	if got != want {
+-		t.Errorf("got %q\nwant %q", got, want)
+-	}
+-}
+-
+-func TestStripQuotedReply_TrailingQuoteOnly(t *testing.T) {
+-	body := `Approved.
+-
+-> please confirm the budget for Q3
+-> — finance team`
+-	got := StripQuotedReply(body)
+-	want := "Approved."
+-	if got != want {
+-		t.Errorf("got %q\nwant %q", got, want)
+-	}
+-}
+-
+-func TestStripQuotedReply_NoQuotePreserved(t *testing.T) {
+-	body := `Just a normal email with no quote.
+-
+-Multiple paragraphs.
+---
+-Sig line should stay`
+-	got := StripQuotedReply(body)
+-	if !strings.HasPrefix(got, "Just a normal email") {
+-		t.Errorf("body unexpectedly mutated: %q", got)
+-	}
+-	if !strings.Contains(got, "Sig line should stay") {
+-		t.Errorf("signature was stripped: %q", got)
+-	}
+-}
+-
+-func TestStripQuotedReply_EmptyAndWhitespace(t *testing.T) {
+-	if got := StripQuotedReply(""); got != "" {
+-		t.Errorf("empty input -> %q", got)
+-	}
+-	if got := StripQuotedReply("\n\n\n"); got != "" {
+-		t.Errorf("whitespace-only -> %q", got)
+-	}
+-}
+-
+-func TestStripQuotedReplyHTML_GmailDiv(t *testing.T) {
+-	body := `<div dir="ltr">Dispo !</div><br><div class="gmail_quote gmail_quote_container"><div dir="ltr" class="gmail_attr">Le mar. 19 mai 2026, à 09 h 19, Antoine Weill-Duflos &lt;antoine@weill-duflos.fr&gt; a écrit :<br></div><blockquote class="gmail_quote" style="margin:0px 0px 0px 0.8ex"><div>Hello !</div></blockquote></div>`
+-	got := StripQuotedReplyHTML(body)
+-	if strings.Contains(got, "gmail_quote") {
+-		t.Errorf("gmail_quote leaked into stripped HTML: %q", got)
+-	}
+-	if strings.Contains(got, "a écrit") {
+-		t.Errorf("attribution leaked: %q", got)
+-	}
+-	if !strings.Contains(got, "Dispo !") {
+-		t.Errorf("new body lost: %q", got)
+-	}
+-	if strings.HasSuffix(got, "<br>") {
+-		t.Errorf("trailing <br> not trimmed: %q", got)
+-	}
+-}
+-
+-func TestStripQuotedReplyHTML_GmailBlockquoteOnly(t *testing.T) {
+-	body := `<p>Ok</p><blockquote class="gmail_quote">previous content</blockquote>`
+-	got := StripQuotedReplyHTML(body)
+-	if strings.Contains(got, "previous content") {
+-		t.Errorf("quote leaked: %q", got)
+-	}
+-	if !strings.Contains(got, "<p>Ok</p>") {
+-		t.Errorf("new body lost: %q", got)
+-	}
+-}
+-
+-func TestStripQuotedReplyHTML_AppleMail(t *testing.T) {
+-	body := `<div>Got it.</div><br><blockquote type="cite"><div>On May 19, John wrote:</div></blockquote>`
+-	got := StripQuotedReplyHTML(body)
+-	if strings.Contains(got, "blockquote") || strings.Contains(got, "John wrote") {
+-		t.Errorf("apple mail quote not stripped: %q", got)
+-	}
+-	if !strings.Contains(got, "Got it.") {
+-		t.Errorf("new body lost: %q", got)
+-	}
+-}
+-
+-func TestStripQuotedReplyHTML_OutlookWeb(t *testing.T) {
+-	body := `<div>Confirmed.</div><div id="appendonsend"></div><hr><div><b>From:</b> Jane</div>`
+-	got := StripQuotedReplyHTML(body)
+-	if strings.Contains(got, "appendonsend") || strings.Contains(got, "From:") {
+-		t.Errorf("outlook quote not stripped: %q", got)
+-	}
+-	if !strings.Contains(got, "Confirmed.") {
+-		t.Errorf("new body lost: %q", got)
+-	}
+-}
+-
+-func TestStripQuotedReplyHTML_NoQuotePreserved(t *testing.T) {
+-	body := `<div>Just a normal HTML email.</div><p>Multiple paragraphs.</p>`
+-	got := StripQuotedReplyHTML(body)
+-	if got != body {
+-		t.Errorf("body unexpectedly mutated: %q", got)
+-	}
+-}
+-
+-func TestStripQuotedReplyHTML_EmptyAndWhitespace(t *testing.T) {
+-	if got := StripQuotedReplyHTML(""); got != "" {
+-		t.Errorf("empty input -> %q", got)
+-	}
+-}
+-
+ func TestFormatGmailQuoteText_Basic(t *testing.T) {
+ 	d := time.Date(2026, 5, 19, 10, 30, 0, 0, time.UTC)
+ 	got := FormatGmailQuoteText(d, "John Doe <john@example.com>", "Hey,\n\nWhat's the plan?\nThanks,\nJohn")
 diff --git a/pkg/email/rejoin.go b/pkg/email/rejoin.go
 new file mode 100644
 index 0000000..43fd1d4
