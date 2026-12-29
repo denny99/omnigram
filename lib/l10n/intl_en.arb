@@ -6576,6 +6576,14 @@
             }
         }
     },
+    "notificationBridgeAlert": "Network signed out",
+    "@notificationBridgeAlert": {
+        "description": "Name of the push rule for bridges that lost their login"
+    },
+    "notificationBridgeAlertDescription": "Notifies you when a connected network signs you out and you need to sign in again, even if the bot chat is muted.",
+    "@notificationBridgeAlertDescription": {
+        "description": "Description of the push rule for bridges that lost their login"
+    },
     "notificationBridgeInvites": "Invitations from bridges",
     "@notificationBridgeInvites": {
         "description": "Title of the switch that silences invitations sent by bridge bots and their ghost users"

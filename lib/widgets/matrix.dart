@@ -10,9 +10,9 @@ import 'package:collection/collection.dart';
 import 'package:fluffychat/home_widgets/home_widget_link.dart';
 import 'package:fluffychat/home_widgets/home_widgets.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/pages/chat_list/chat_swipe_actions.dart';
 import 'package:fluffychat/person_chat/delete_on_read_watcher.dart';
 import 'package:fluffychat/person_chat/person_chats.dart';
-import 'package:fluffychat/stickers/default_sticker_packs.dart';
 import 'package:fluffychat/utils/apns_push.dart';
 import 'package:fluffychat/utils/app_icon_menu.dart';
 import 'package:fluffychat/utils/client_manager.dart';
@@ -362,7 +362,8 @@ class MatrixState extends State<Matrix> {
   /// Messenger: Auf dem Mac und dem iPhone setzt nur eine neue Mitteilung
   /// die Zahl am App-Symbol, gelöscht wurde sie nie (auf dem iPhone blieb sie
   /// nach dem Lesen am Mac stehen). Deshalb nach jedem Sync die Zahl der
-  /// ungelesenen Chats setzen, auch 0. Spaces zählen nicht mit. Dazu das Menü
+  /// ungelesenen Chats setzen, auch 0, gezählt wie am Tab „Chats“
+  /// ([countsAsUnreadChat]: ohne Archiv und stumme Chats). Dazu das Menü
   /// am App-Symbol (lib/utils/app_icon_menu.dart).
   void _updateDockBadge() {
     // Messenger: Linux bekommt die Zahl an der Taskleiste (D-Bus) und das
@@ -375,13 +376,7 @@ class MatrixState extends State<Matrix> {
     AppIconMenu.update(L10n.of(context), widget.clients);
     final unread = widget.clients.fold<int>(
       0,
-      (sum, client) =>
-          sum +
-          client.rooms
-              .where(
-                (r) => !r.isSpace && !isStickerRoom(r) && r.isUnreadOrInvited,
-              )
-              .length,
+      (sum, client) => sum + client.rooms.where(countsAsUnreadChat).length,
     );
     if (unread == _dockBadge) return;
     _dockBadge = unread;

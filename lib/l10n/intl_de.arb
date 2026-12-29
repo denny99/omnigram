@@ -3517,6 +3517,8 @@
     "mcpRegenerateTokenHint": "Der alte Token gilt danach sofort nicht mehr",
     "contactsUnnamed": "Ohne Namen",
     "notificationUnreadChatsTicker": "{count, plural, =1{{appName}: 1 ungelesener Chat} other{{appName}: {count} ungelesene Chats}}",
+    "notificationBridgeAlert": "Netz abgemeldet",
+    "notificationBridgeAlertDescription": "Meldet sich, wenn ein verbundenes Netz dich abgemeldet hat und du dich neu anmelden musst, auch bei stummem Bot-Chat.",
     "notificationBridgeInvites": "Einladungen von Bridges",
     "notificationBridgeInvitesDescription": "Keine Mitteilung, wenn eine Bridge dich in einen Chat einlädt. Solche Einladungen werden ohnehin automatisch angenommen.",
     "notificationChatRules": "Chats mit eigener Einstellung",

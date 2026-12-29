@@ -14,6 +14,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
+import 'bridge_alert_push_rule.dart';
 import 'bridge_status.dart';
 import 'discord_login_page.dart';
 import 'google_chat_login_page.dart';
@@ -600,9 +601,14 @@ Future<String> bridgeCommandReply(
   // auslösen (am 15.12.2026 kamen sonst Dutzende von Steam), auch nicht als
   // Push auf andere Geräte. Die Regel gilt auf dem Server für alle Geräte.
   if (room.pushRuleState != PushRuleState.dontNotify) {
-    await room
-        .setEffectivePushRuleState(PushRuleState.dontNotify)
-        .catchError((Object e) => Logs().w('Bot-Chat nicht stumm', e));
+    try {
+      await room.setEffectivePushRuleState(PushRuleState.dontNotify);
+      // Die neue Regel steht jetzt ganz oben; Abmeldungen sollen trotzdem
+      // melden.
+      await ensureBridgeAlertPushRule(client, above: room.id);
+    } catch (e) {
+      Logs().w('Bot-Chat nicht stumm', e);
+    }
   }
   final candidates = <Event>[];
   final completer = Completer<Event>();

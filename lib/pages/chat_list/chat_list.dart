@@ -13,6 +13,7 @@ import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/contacts/messenger_links.dart';
 import 'package:fluffychat/home_widgets/home_widget_link.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/networks/bridge_alert_push_rule.dart';
 import 'package:fluffychat/networks/bridge_invite_push_rules.dart';
 import 'package:fluffychat/networks/room_display_name.dart';
 import 'package:fluffychat/pages/chat_list/chat_list_view.dart';
@@ -1079,7 +1080,12 @@ class ChatListController extends State<ChatList>
     StaleLastEvents.watch(client);
     await client.accountDataLoading;
     // Messenger: keine Mitteilungen für Einladungen von Bridges.
-    unawaited(ensureBridgeInvitePushRules(client));
+    // Danach, damit sie über allen steht: abgemeldete Bridges melden sich.
+    unawaited(
+      ensureBridgeInvitePushRules(
+        client,
+      ).then((_) => ensureBridgeAlertPushRule(client)),
+    );
     // Messenger: Weck-Regeln für verschlüsselte Räume auf „nur Erwähnungen“
     // (Upstream-PR #3160), auch für schon stumme und von Bridges stumm
     // geschaltete Räume.

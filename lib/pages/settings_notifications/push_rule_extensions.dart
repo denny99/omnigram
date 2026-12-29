@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/networks/bridge_alert_push_rule.dart';
 import 'package:matrix/matrix.dart';
 
 extension PushRuleExtension on PushRule {
@@ -49,6 +50,8 @@ extension PushRuleExtension on PushRule {
         return l10n.notificationRuleServerAcl;
       case '.im.vector.jitsi':
         return l10n.notificationRuleJitsi;
+      case bridgeAlertRuleId:
+        return l10n.notificationBridgeAlert;
       default:
         return ruleId.split('.').last.replaceAll('_', ' ').capitalize();
     }
@@ -96,6 +99,8 @@ extension PushRuleExtension on PushRule {
         return l10n.notificationRuleServerAclDescription;
       case '.im.vector.jitsi':
         return l10n.notificationRuleJitsiDescription;
+      case bridgeAlertRuleId:
+        return l10n.notificationBridgeAlertDescription;
       default:
         return l10n.unknownPushRule(ruleId);
     }
